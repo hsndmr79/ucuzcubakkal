@@ -1,24 +1,24 @@
 # Ucuzcubakkal Raporlama ve Mağaza Büyütme Rehberi
 
 ## Rapor Türleri
-- Günlük döküm: bugünkü satış adedi, gelir, komisyon ve net kazanç.
+- Günlük döküm: bugünkü satış adedi, gelir ve net kazanç.
 - Haftalık döküm: son 7 günün günlük listesi ve toplamları.
 - 15 günlük döküm: son 15 gün; güçlü ve zayıf günleri görmek için.
-- Genel mağaza raporu: satış, gelir, komisyon, net kâr, kritik stok,
+- Genel mağaza raporu: satış, gelir, net kâr, kritik stok,
   kargoya verilecek siparişler ve cevap bekleyen yorumlar tek metinde.
 - Dönem karşılaştırması: son 7 gün ile önceki 7 günün gelir farkı (%).
 - Ürün bazlı rapor: ürün başına satış adedi, puan ve net kâr.
-- Komisyon takibi: ürün bazında ve dönemsel komisyon dökümü.
+- Komisyon takibi: platform komisyonu alınmaz; komisyon dökümü oluşmaz.
 
 ## Kâr ve Zarar
-Net kâr = Toplam gelir - ürün maliyeti - komisyon (%10) - giderler.
+Net kâr = Toplam gelir - ürün maliyeti - giderler.
 Muhasebe özeti maliyetsiz neti gösterir; kâr/zarar özeti ürün maliyetini
 de düşerek gerçek kârı hesaplar. Marj = net kâr / gelir.
 
 ## Mağazayı Büyütme ve Satışı Yükseltme Adımları
 1. En çok satan ürününde stoğu ve görseli canlı tut.
 2. Başlık ve açıklamada anahtar kelimeler kullan; gerçek fotoğraf yükle.
-3. Fiyatı komisyonu hesaba katarak belirle (net için fiyat = net / 0,90).
+3. Fiyatı maliyetini ve kargo giderini hesaba katarak belirle.
 4. Kupon ve kampanya ile sepette avantaj sun.
 5. Yorumlara hızlı cevap ver; cevapsız yorum bırakma.
 6. Siparişleri aynı gün kargoya ver; hazırlık süresi puanı etkiler.

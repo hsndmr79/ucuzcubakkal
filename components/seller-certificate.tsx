@@ -41,7 +41,7 @@ const CERT_LEVELS = [
     minSales: 200,
     maxSales: 500,
     icon: "🥇",
-    perks: ["Ana sayfada one cikma", "Ozel kampanya destegi", "Dusuk komisyon orani (%3)", "Ozel profil rozeti"],
+    perks: ["Ana sayfada one cikma", "Ozel kampanya destegi", "Öncelikli listeleme", "Ozel profil rozeti"],
   },
   {
     id: "platinum",

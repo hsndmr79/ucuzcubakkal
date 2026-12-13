@@ -7,7 +7,7 @@ tamamlandığında sipariş oluşur.
 Fiyatlar π cinsinden gösterilir ve sepete eklenen ürünlerin tutarı π olarak hesaplanır.
 
 ## Komisyon
-Platform komisyonu %10'dur. Satış tutarının %90'ı satıcıya π olarak aktarılır.
+Platform komisyonu alınmaz. Satış tutarının tamamı satıcıya π olarak aktarılır.
 Komisyon simülatörüyle kazanç önceden hesaplanabilir.
 Satıcı panelindeki aylık kazanç hedefi kartı, π cinsinden ilerlemeyi gösterir.
 
@@ -23,8 +23,8 @@ Kargo tutarı sepette ve ödeme adımında ayrıca gösterilir.
 Ücretsiz kargo seçeneği bulunan ürünlerde ayrıca belirtilir.
 
 ## Kâr, Zarar ve Komisyon Takibi
-Net kâr hesabı: Toplam gelir − ürün maliyeti − komisyon (%10) − giderler (kargo/paketleme).
-Ürün bazında kâr; satış adedi × (fiyat − birim maliyet) − komisyon ile bulunur.
+Net kâr hesabı: Toplam gelir − ürün maliyeti − giderler (kargo/paketleme).
+Ürün bazında kâr; satış adedi × (fiyat − birim maliyet) ile bulunur.
 Komisyon, her ürünün gelirinin %10'u olarak ayrı ayrı takip edilir.
 En kârlı ürün, net kârı en yüksek olan üründür; marj yüzde olarak
 net kârın gelire oranıdır. Zarar edilen ürünlerde fiyat, maliyet veya

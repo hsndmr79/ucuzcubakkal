@@ -3,12 +3,12 @@
 ## Hesap Mantığı
 Her dönem için temel hesap şudur:
 - Toplam gelir: dönem içindeki satışların π toplamı
-- Platform komisyonu: toplam gelirin %10'u
+- Platform komisyonu: alınmaz (%0)
 - Giderler: kargo ve paketleme giderleri
-- Net kazanç: toplam gelir - komisyon - giderler
+- Net kazanç: toplam gelir - giderler
 
 ## Dönemsel Dökümler
-- Günlük döküm: bugünkü satış adedi, gelir, komisyon ve net kazanç
+- Günlük döküm: bugünkü satış adedi, gelir ve net kazanç
 - Haftalık döküm: son 7 günün günlük satış ve gelir listesi, toplamları
 - 15 günlük döküm: son 15 günün günlük dökümü; hangi günlerin güçlü
   olduğu (örneğin hafta sonları) bu listeden görülür
@@ -17,7 +17,7 @@ Her dönem için temel hesap şudur:
 Komisyon %10 olduğu için hedef net kazanç için satış fiyatı şöyle bulunur:
 Fiyat = Hedef net / 0,90
 Örnek: 90π net kazanmak istiyorsan fiyat 100π olmalıdır
-(100π - %10 komisyon = 90π).
+(100π gelirin tamamı sana aktarılır).
 Fiyat belirlerken kargo ve paketleme giderini de eklemeyi unutma.
 
 ## Muhasebe Kayıtları

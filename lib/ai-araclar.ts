@@ -48,10 +48,10 @@ export function satisOzeti() {
   };
 }
 
-// Muhasebe özeti: gelir, komisyon (%10) ve demo giderlerle net kazanç
+// Muhasebe özeti: gelir ve demo giderlerle net kazanç (platform komisyonu alınmaz)
 export function muhasebeOzeti() {
   const o = satisOzeti();
-  const komisyon = Math.round(o.toplamGelir * 0.1);
+  const komisyon = 0;
   const giderler = 540; // demo: kargo ve paketleme gideri
   return {
     ...o,
@@ -124,7 +124,7 @@ export function donemselOzet(gun: number) {
     toplamGelir += gelir;
     gunler.push({ etiket: i === 0 ? "Bugün" : `${i} gün önce`, satis, gelir });
   }
-  const komisyon = Math.round((toplamGelir * 0.1) / 1);
+  const komisyon = 0;
   const giderler = adet * 36;
   return { gunler, toplamSatis, toplamGelir, komisyon, giderler, net: toplamGelir - komisyon - giderler };
 }
@@ -133,10 +133,10 @@ export function hazirlananSiparisler(): DemoSiparis[] {
   return DEMO_SIPARISLER.filter((s) => s.durum === "Hazırlanıyor");
 }
 
-// Net kazanç hedefinden satış fiyatı hesabı (komisyon %10)
+// Net kazanç hedefinden satış fiyatı hesabı (komisyon alınmaz: fiyat = net hedef)
 export function fiyatHesapla(netHedef: number) {
-  const fiyat = Math.ceil(netHedef / 0.9);
-  return { net: netHedef, fiyat, komisyon: fiyat - netHedef };
+  const fiyat = netHedef;
+  return { net: netHedef, fiyat, komisyon: 0 };
 }
 
 // Genel mağaza raporu: satış + muhasebe + kâr/zarar + stok + sipariş + yorumlar tek metinde
@@ -178,13 +178,13 @@ export function raporOzeti() {
 // Ürün bazlı satış dağılımı (paneldeki satış adetleriyle aynı)
 const SATIS_DAGILIMI: Record<number, number> = { 1: 45, 2: 23, 3: 17, 4: 9 };
 
-// Kâr/zarar özeti: gelir - ürün maliyeti - komisyon (%10) - giderler = net kâr
+// Kâr/zarar özeti: gelir - ürün maliyeti - giderler = net kâr (komisyon alınmaz)
 export function karZararOzeti() {
   const urunler = DEMO_URUNLER.map((u) => {
     const satis = SATIS_DAGILIMI[u.id] ?? 0;
     const gelir = satis * u.fiyat;
     const maliyetToplam = satis * u.maliyet;
-    const komisyon = Math.round(gelir * 0.1);
+    const komisyon = 0;
     const net = gelir - maliyetToplam - komisyon;
     return { ...u, satis, gelir, maliyetToplam, komisyon, net, marj: gelir ? Math.round((net / gelir) * 100) : 0 };
   });
@@ -203,12 +203,12 @@ export function karZararOzeti() {
   };
 }
 
-// Komisyon takibi: ürün bazlı + son 15 gün
+// Komisyon takibi: platform komisyonu alınmadığı için tüm değerler 0 (alan uyumluluğu için tutulur)
 export function komisyonTakibi() {
   const urunler = DEMO_URUNLER.map((u) => {
     const satis = SATIS_DAGILIMI[u.id] ?? 0;
     const gelir = satis * u.fiyat;
-    return { ad: u.ad, satis, gelir, komisyon: Math.round(gelir * 0.1) };
+    return { ad: u.ad, satis, gelir, komisyon: 0 };
   });
   const toplam = urunler.reduce((s, u) => s + u.komisyon, 0);
   const son15 = donemselOzet(15);

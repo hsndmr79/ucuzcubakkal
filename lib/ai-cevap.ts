@@ -82,13 +82,13 @@ const KURALLAR: Kural[] = [
   {
     anahtarlar: ["komisyon", "kesinti", "yüzde kaç", "%10", "platform ücreti"],
     cevap:
-      "Platform komisyonu %10'dur. Satış tutarının %90'ı Pi (π) olarak sana aktarılır. Komisyon simülatörüyle panelden kazancını önceden hesaplayabilirsin.",
+      "Platform komisyonu alınmaz; satış tutarının tamamı Pi (π) olarak sana aktarılır. Kazancını panelden muhasebe özetiyle takip edebilirsin.",
     rol: "satici",
   },
   {
     anahtarlar: ["pi ile ödeme", "ödeme nasıl", "ödeme pi", "para ne zaman", "kazancım", "tahsilat"],
     cevap:
-      "Tüm ödemeler yalnızca Pi (π) ile yapılır. Müşteri Pi Browser üzerinden ödemeyi onaylar; ödeme sunucuda onaylanıp tamamlandığında sipariş oluşur ve tutarın %90'ı (komisyon sonrası) sana π olarak aktarılır.",
+      "Tüm ödemeler yalnızca Pi (π) ile yapılır. Müşteri Pi Browser üzerinden ödemeyi onaylar; ödeme sunucuda onaylanıp tamamlandığında sipariş oluşur ve tutarın tamamı sana π olarak aktarılır.",
     rol: "ikisi",
   },
   {
@@ -100,7 +100,7 @@ const KURALLAR: Kural[] = [
   {
     anahtarlar: ["satışlarımı nasıl artırabilirim", "satış yükselt", "mağazayı büyüt", "magazayi buyut", "daha çok satmak", "satış artır", "satis artir", "nasıl daha çok satarım"],
     cevap:
-      "Mağazayı büyütmek için sırayla şunlara odaklan:\n1. En çok satan ürününde stoğu ve görseli canlı tut (genel raporu isteyebilirsin)\n2. Başlık ve açıklamada anahtar kelimeler kullan, gerçek ve net fotoğraf yükle\n3. Fiyatı komisyonu (%10) hesaba katarak belirle; gerekiyorsa kupon/kampanya aç\n4. Yorumlara hızlı cevap ver; cevapsız yorum bırakma\n5. Siparişleri aynı gün kargoya ver\n6. Haftalık raporla hangi ürünün büyüdüğünü takip et\nİstersen şimdi sana genel rapor, stok ve kâr durumunu çıkarayım.",
+      "Mağazayı büyütmek için sırayla şunlara odaklan:\n1. En çok satan ürününde stoğu ve görseli canlı tut (genel raporu isteyebilirsin)\n2. Başlık ve açıklamada anahtar kelimeler kullan, gerçek ve net fotoğraf yükle\n3. Fiyatı maliyetini ve kargo giderini hesaba katarak belirle; gerekiyorsa kupon/kampanya aç\n4. Yorumlara hızlı cevap ver; cevapsız yorum bırakma\n5. Siparişleri aynı gün kargoya ver\n6. Haftalık raporla hangi ürünün büyüdüğünü takip et\nİstersen şimdi sana genel rapor, stok ve kâr durumunu çıkarayım.",
     rol: "satici",
   },
   {
@@ -294,7 +294,7 @@ export function bilgiCevabi(soruRaw: string, kisi: string, rol: "satici" | "must
 
   const konular =
     rol === "satici"
-      ? "ürün ekleme, fiyat güncelleme, sipariş takibi, komisyon (%10), Pi ile ödeme, XML feed, mağaza düzeni, analitik ve panel girişi"
+      ? "ürün ekleme, fiyat güncelleme, sipariş takibi, komisyonsuz satış, Pi ile ödeme, XML feed, mağaza düzeni, analitik ve panel girişi"
       : "sipariş takibi, iade, Pi ile ödeme, favoriler, puanlar, adresler ve satıcıya mesaj";
   return (
     prefix +
@@ -388,12 +388,12 @@ function aracCevabi(soruNorm: string, rol: "satici" | "musteri"): string | null 
     return "Bu işlemi yapmadan önce sana söylemek istedim: hiçbir değişikliği kendi başıma yapmıyorum. Önce adım adım ne yapılacağını sana anlatırım, sen onaylarsın, sonra birlikte yaparız. Onaylıyor musun?";
   }
 
-  // Fiyat hesaplama: net hedef → satış fiyatı (komisyon %10)
+  // Fiyat hesaplama: net hedef → satış fiyatı (komisyon yok)
   const fiyatM = soruNorm.match(/(\d+)\s*(?:π|pi)/);
   if (fiyatM && /net|kazan|kalsın|kalsin/.test(soruNorm)) {
     const hedef = parseInt(fiyatM[1], 10);
     const f = fiyatHesapla(hedef);
-    return `${f.net}π net kazanmak için ürün fiyatını ${f.fiyat}π yapmalısın. Hesap: %10 komisyon ${f.komisyon}π düşer, sana ${f.net}π kalır. Kargo/paketleme giderini de eklemeyi unutma.`;
+    return `${f.net}π net kazanmak için ürün fiyatını ${f.fiyat}π yapmalısın. Platform komisyonu alınmaz, sana ${f.net}π kalır. Kargo/paketleme giderini de eklemeyi unutma.`;
   }
 
   // Dönemsel hesap dökümü (günlük / haftalık / 15 günlük)
@@ -403,7 +403,7 @@ function aracCevabi(soruNorm: string, rol: "satici" | "musteri"): string | null 
     const satirlar = d.gunler.map((g) => `• ${g.etiket}: ${g.satis} satış, ${g.gelir}π`).join("\n");
     return (
       `Son ${gun === 1 ? "1 günün" : `${gun} günün`} hesap dökümün:\n${satirlar}\n` +
-      `Toplam: ${d.toplamSatis} satış, ${d.toplamGelir}π gelir. Komisyon (%10) ${d.komisyon}π, giderler ${d.giderler}π, net kazanç ${d.net}π.`
+      `Toplam: ${d.toplamSatis} satış, ${d.toplamGelir}π gelir. Komisyon: 0π (alınmaz), giderler ${d.giderler}π, net kazanç ${d.net}π.`
     );
   }
 
@@ -423,7 +423,7 @@ function aracCevabi(soruNorm: string, rol: "satici" | "musteri"): string | null 
     const liste = k.urunler.map((u) => `• ${u.ad}: ${u.satis} satış, net ${u.net}π (marj %${u.marj})`).join("\n");
     return (
       `Kâr/zarar özetin:\n${liste}\n` +
-      `Toplam gelir ${k.toplamGelir}π − ürün maliyeti ${k.toplamMaliyet}π − komisyon (${k.toplamKomisyon}π) − giderler (${k.giderler}π) = Net kâr ${k.netKar}π. ` +
+      `Toplam gelir ${k.toplamGelir}π − ürün maliyeti ${k.toplamMaliyet}π − giderler (${k.giderler}π) = Net kâr ${k.netKar}π (komisyon alınmaz). ` +
       `En kârlı ürünün: ${k.enKarli.ad} (${k.enKarli.net}π net).`
     );
   }
@@ -433,8 +433,8 @@ function aracCevabi(soruNorm: string, rol: "satici" | "musteri"): string | null 
     const t = komisyonTakibi();
     const liste = t.urunler.map((u) => `• ${u.ad}: ${u.komisyon}π`).join("\n");
     return (
-      `Komisyon takibin:\n${liste}\n` +
-      `Toplam komisyon (tüm zamanlar): ${t.toplam}π. Son 15 günün komisyonu: ${t.son15Komisyon}π (${t.son15Gelir}π gelir üzerinden %10).`
+      `Platform komisyonu alınmıyor; komisyon dökümü oluşmuyor.\n${liste}\n` +
+      `Toplam komisyon: 0π. Son 15 günün geliri: ${t.son15Gelir}π — tamamı sana net aktarılır.`
     );
   }
 
@@ -442,7 +442,7 @@ function aracCevabi(soruNorm: string, rol: "satici" | "musteri"): string | null 
   if (/muhasebe|gelir gider|komisyon hesabı|komisyon hesabi|net kazanç|net kazanc/.test(soruNorm)) {
     const m = muhasebeOzeti();
     return (
-      `Muhasebe özetin:\n• Toplam gelir: ${m.toplamGelir}π\n• Komisyon (%10): ${m.komisyon}π\n• Giderler (kargo/paketleme): ${m.giderler}π\n• Net kazanç: ${m.net}π\nToplam satış: ${m.toplamSatis}, ortalama puan: ${m.ortalamaPuan}.`
+      `Muhasebe özetin:\n• Toplam gelir: ${m.toplamGelir}π\n• Komisyon: 0π (alınmaz)\n• Giderler (kargo/paketleme): ${m.giderler}π\n• Net kazanç: ${m.net}π\nToplam satış: ${m.toplamSatis}, ortalama puan: ${m.ortalamaPuan}.`
     );
   }
 
@@ -471,7 +471,7 @@ function aracCevabi(soruNorm: string, rol: "satici" | "musteri"): string | null 
     return (
       `Mağaza genel raporun:\n` +
       `• Satış: ${g.satis.toplamSatis} adet, gelir ${g.satis.toplamGelir}π, ortalama puan ${g.satis.ortalamaPuan}\n` +
-      `• Komisyon: ${g.muhasebe.komisyon}π, net kazanç (giderler sonrası): ${g.muhasebe.net}π, net kâr (maliyet sonrası): ${g.karZarar.netKar}π\n` +
+      `• Komisyon: 0π (alınmaz), net kazanç (giderler sonrası): ${g.muhasebe.net}π, net kâr (maliyet sonrası): ${g.karZarar.netKar}π\n` +
       `• Kritik stok: ${g.kritikStok.length ? g.kritikStok.map((u) => `${u.ad} (${u.stok} adet)`).join(", ") : "yok"}\n` +
       `• Kargoya verilecek sipariş: ${g.bekleyenSiparis.length} (${g.bekleyenSiparis.map((s) => `#${s.id}`).join(", ") || "-"})\n` +
       `• Cevap bekleyen yorum: ${g.cevapsizYorum.length}\n` +
@@ -543,7 +543,7 @@ const YEDEK_PARCALAR: Parca[] = [
   {
     baslik: "Satıcı Paneli",
     rol: "satici",
-    metin: "Satıcı paneli ürün, sipariş, analitik, mağaza düzenleme ve profil sekmelerinden oluşur. Ürün eklemek için Ürünlerim sekmesinden Yeni Ürün Ekle kullanılır, fiyatlar π cinsindendir, platform komisyonu %10'dur.",
+    metin: "Satıcı paneli ürün, sipariş, analitik, mağaza düzenleme ve profil sekmelerinden oluşur. Ürün eklemek için Ürünlerim sekmesinden Yeni Ürün Ekle kullanılır, fiyatlar π cinsindendir, platform komisyonu alınmaz, satış tutarının tamamı satıcıya aktarılır.",
   },
 ];
 

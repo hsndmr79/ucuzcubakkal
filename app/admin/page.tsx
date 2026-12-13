@@ -19,7 +19,6 @@ import { AdminLiveStats } from "@/components/admin-live-stats";
 import { AdminProductModeration } from "@/components/admin-product-moderation";
 import { AdminEmailTemplates } from "@/components/admin-email-templates";
 import { AdminSellerComparison } from "@/components/admin-seller-comparison";
-import { AdminPricingRules } from "@/components/admin-pricing-rules";
 import { AdminSentimentAnalysis } from "@/components/admin-sentiment";
 import { AdminTaskManager } from "@/components/admin-task-manager";
 import { AdminABTest } from "@/components/admin-ab-test";
@@ -27,7 +26,6 @@ import { AdminReportExport } from "@/components/admin-report-export";
 import { AdminCustomerLifecycle } from "@/components/admin-customer-lifecycle";
 import { AdminPredictiveSales } from "@/components/admin-predictive-sales";
 import { AdminPaymentCalendar } from "@/components/admin-payment-calendar";
-import { AdminCommissionSim } from "@/components/admin-commission-sim";
 import { AdminHelpdesk } from "@/components/admin-helpdesk";
 import { AdminWaitlist } from "@/components/admin-waitlist";
 import { AdminRoleManagement } from "@/components/admin-role-management";
@@ -969,7 +967,7 @@ function SellersSection({ sellers, setSellers }: { sellers:Seller[]; setSellers:
                       <Avatar className="w-8 h-8 flex-shrink-0"><AvatarFallback className="bg-orange-100 text-orange-700 font-bold text-xs">{s.name[0]}</AvatarFallback></Avatar>
                       <div>
                         <div className="flex items-center gap-1"><p className="text-xs font-semibold">{s.name}</p>{s.verified&&<ShieldCheck className="h-3 w-3 text-blue-500"/>}</div>
-                        <p className="text-xs text-muted-foreground">%{s.commission} komisyon</p>
+                        <p className="text-xs text-muted-foreground">{s.phone || "—"}</p>
                       </div>
                     </div>
                   </td>
@@ -1007,7 +1005,6 @@ function SellersSection({ sellers, setSellers }: { sellers:Seller[]; setSellers:
               {editSeller.phone && <div className="flex items-center gap-2 text-xs text-muted-foreground"><Phone className="h-3.5 w-3.5"/>{editSeller.phone}</div>}
               {editSeller.bank  && <div className="flex items-center gap-2 text-xs text-muted-foreground"><CreditCard className="h-3.5 w-3.5"/>{editSeller.bank}</div>}
               <Separator/>
-              <div className="space-y-1.5"><Label className="text-xs">Komisyon Oranı (%)</Label><Input type="number" className="h-9 text-sm" value={editSeller.commission} onChange={e=>setEditSeller({...editSeller,commission:+e.target.value})}/></div>
               <div className="space-y-1.5">
                 <Label className="text-xs">Durum</Label>
                 <Select value={editSeller.status} onValueChange={v=>setEditSeller({...editSeller,status:v as UserStatus})}>
@@ -1569,12 +1566,12 @@ function FinanceSection({ payments, setPayments }: { payments:Payment[]; setPaym
           <div className="grid grid-cols-3 gap-4 mt-6 pt-4 border-t border-white/20">
             <div><p className="text-orange-100 text-xs">Bu ay gelen</p><p className="font-bold mt-0.5">+7.200π</p></div>
             <div><p className="text-orange-100 text-xs">Bu ay giden</p><p className="font-bold mt-0.5">-4.850π</p></div>
-            <div><p className="text-orange-100 text-xs">Komisyon geliri</p><p className="font-bold mt-0.5">+892π</p></div>
+            <div><p className="text-orange-100 text-xs">Komisyon</p><p className="font-bold mt-0.5">0π (alınmaz)</p></div>
           </div>
         </CardContent>
       </Card>
       <div className="grid grid-cols-3 gap-3">
-        {[{l:"Bekleyen Ödemeler",v:`${totalPending.toLocaleString()}π`,c:"text-amber-600",bg:"bg-amber-50"},{l:"Ödenen Toplam",v:`${totalPaid.toLocaleString()}π`,c:"text-green-600",bg:"bg-green-50"},{l:"Komisyon Kazancı",v:"892π",c:"text-primary",bg:"bg-orange-50"}].map(s=>(
+        {[{l:"Bekleyen Ödemeler",v:`${totalPending.toLocaleString()}π`,c:"text-amber-600",bg:"bg-amber-50"},{l:"Ödenen Toplam",v:`${totalPaid.toLocaleString()}π`,c:"text-green-600",bg:"bg-green-50"},{l:"Komisyon (alınmaz)",v:"0π",c:"text-primary",bg:"bg-orange-50"}].map(s=>(
           <Card key={s.l} className={`border border-border shadow-none ${s.bg}`}><CardContent className="p-4"><p className={`text-xl font-bold ${s.c}`}>{s.v}</p><p className="text-xs text-muted-foreground mt-0.5">{s.l}</p></CardContent></Card>
         ))}
       </div>
@@ -1881,9 +1878,9 @@ function LogsSection({ logs }: { logs:LogEntry[] }) {
 function SettingsSection({ adminKimlik }: { adminKimlik?: { email: string; password: string } }) {
   const [s, setS] = useState({
     siteName:"Ucuzcubakkal", siteDesc:"Elektronikten modaya tüm kategorilerde milyonlarca ürün; ödemeler yalnızca Pi (π) ile, Güvenli Emanet güvencesiyle.", contactEmail:"destek@ucuzcubakkal.com", supportPhone:"0850 123 4567",
-    defaultCommission:10, maxProductImages:8, minOrderAmount:10, autoApproveProducts:false, maintenanceMode:false,
+    maxProductImages:8, minOrderAmount:10, autoApproveProducts:false, maintenanceMode:false,
     emailNotifs:true, orderNotifs:true, sellerNotifs:true, refundNotifs:true, smsNotifs:false,
-    piWallet:"GBST...UCB7", piCommission:5, piAutoSettle:true, apiKey:"ucb_live_sk_2026_xK9mP3nR7qW2", webhookUrl:"https://ucuzcubakkal.com/api/webhook",
+    piWallet:"GBST...UCB7", piAutoSettle:true, apiKey:"ucb_live_sk_2026_xK9mP3nR7qW2", webhookUrl:"https://ucuzcubakkal.com/api/webhook",
   });
   const ss = (k:string, v:unknown) => setS(prev=>({...prev,[k]:v}));
   const { toast } = useToast();
@@ -1951,8 +1948,7 @@ function SettingsSection({ adminKimlik }: { adminKimlik?: { email: string; passw
           <Card className="border border-border shadow-none">
             <CardHeader className="px-5 pt-5 pb-3"><CardTitle className="text-sm font-semibold">Ticaret Ayarları</CardTitle></CardHeader>
             <CardContent className="px-5 pb-5 space-y-4">
-              <div className="grid grid-cols-3 gap-4">
-                <div className="space-y-1.5"><Label className="text-xs">Varsayılan Komisyon (%)</Label><Input type="number" className="h-9 text-sm" value={s.defaultCommission} onChange={e=>ss("defaultCommission",+e.target.value)}/></div>
+              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5"><Label className="text-xs">Maks. Ürün Görseli</Label><Input type="number" className="h-9 text-sm" value={s.maxProductImages} onChange={e=>ss("maxProductImages",+e.target.value)}/></div>
                 <div className="space-y-1.5"><Label className="text-xs">Min. Sipariş (π)</Label><Input type="number" className="h-9 text-sm" value={s.minOrderAmount} onChange={e=>ss("minOrderAmount",+e.target.value)}/></div>
               </div>
@@ -1997,10 +1993,8 @@ function SettingsSection({ adminKimlik }: { adminKimlik?: { email: string; passw
               </div>
               <div className="space-y-1.5"><Label className="text-xs">Webhook URL</Label><Input className="h-9 text-sm" value={s.webhookUrl} onChange={e=>ss("webhookUrl",e.target.value)}/></div>
               <Separator/>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5"><Label className="text-xs">Pi Cüzdan Adresi</Label><Input className="h-9 text-sm font-mono" value={s.piWallet} onChange={e=>ss("piWallet",e.target.value)}/></div>
-                <div className="space-y-1.5"><Label className="text-xs">Pi Komisyon (%)</Label><Input type="number" className="h-9 text-sm" value={s.piCommission} onChange={e=>ss("piCommission",+e.target.value)}/></div>
-              </div>
+              <div className="space-y-1.5"><Label className="text-xs">Pi Cüzdan Adresi</Label><Input className="h-9 text-sm font-mono" value={s.piWallet} onChange={e=>ss("piWallet",e.target.value)}/></div>
+              <p className="text-xs text-muted-foreground">Platform komisyonu alınmaz; satış tutarının tamamı satıcıya aktarılır.</p>
               <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
                 <div><Label className="text-sm font-medium">Otomatik Ödeme Tasfiyesi</Label><p className="text-xs text-muted-foreground mt-0.5">Ödemeler otomatik olarak satıcılara aktarılır</p></div>
                 <Switch checked={s.piAutoSettle} onCheckedChange={v=>ss("piAutoSettle",v)}/>
@@ -2634,11 +2628,11 @@ export default function AdminPage() {
           )}
           {section==="orders"        && <OrdersSection       orders={orders}       setOrders={setOrders} onDbStatus={dbSiparisGuncelle}/>}
           {section==="products"      && <div className="space-y-4"><ProductsSection products={products} setProducts={setProducts} onDbStatus={dbUrunDurumGuncelle}/><AdminProductModeration /></div>}
-          {section==="sellers"       && <div className="space-y-4"><SellersSection sellers={sellers} setSellers={setSellers}/><AdminSellerComparison /><AdminPaymentCalendar /><AdminCommissionSim /></div>}
+          {section==="sellers"       && <div className="space-y-4"><SellersSection sellers={sellers} setSellers={setSellers}/><AdminSellerComparison /><AdminPaymentCalendar /></div>}
           {section==="members"       && <div className="space-y-4"><MembersSection members={members} setMembers={setMembers} onOpenDetail={(m)=>{ setSelectedMember(m); setMemberDetailOpen(true); }}/><AdminCustomerLifecycle /><AdminHelpdesk /></div>}
           {section==="applications"  && <ApplicationsSection applications={applications} setApplications={setApplications} adminKimlik={{ email: ADMIN_EMAIL.email, password: ADMIN_EMAIL.password }}/>}
           {section==="returns"       && <ReturnsSection      refunds={refunds}     setRefunds={setRefunds} onDbStatus={dbIadeGuncelle}/>}
-          {section==="finance"       && <div className="space-y-4"><FinanceSection payments={payments} setPayments={setPayments}/><AdminFinanceAdvanced /><AdminPricingRules /></div>}
+          {section==="finance"       && <div className="space-y-4"><FinanceSection payments={payments} setPayments={setPayments}/><AdminFinanceAdvanced /></div>}
           {section==="coupons"       && <CouponsSection      coupons={coupons}     setCoupons={setCoupons}/>}
           {section==="reports"       && <div className="space-y-4"><ReportsSection orders={orders} members={members} products={products}/><AdminPredictiveSales /><AdminServiceHealth /><AdminReportExport /></div>}
           {section==="marketing"     && <div className="space-y-4"><MarketingSection/><AdminContentManager /><AdminABTest /><AdminEmailTemplates /><AdminWeeklyEmail /><AdminWaitlist /></div>}
