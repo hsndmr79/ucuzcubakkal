@@ -2223,6 +2223,25 @@ export default function AdminPage() {
         }
       })
       .catch(() => {});
+    // Bildirimler (admin duyuruları bildirim zilini besler)
+    fetch("/api/db/bildirimler", {
+      headers: { "x-admin-email": ADMIN_EMAIL.email, "x-admin-password": ADMIN_EMAIL.password },
+    })
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.ok && Array.isArray(j.bildirimler) && j.bildirimler.length) {
+          setNotifs(
+            j.bildirimler.map((b: any) => ({
+              id: String(b.id),
+              text: `${b.title} — ${b.body}`.slice(0, 90),
+              time: (b.created_at || "").slice(0, 16),
+              read: false,
+              type: "system" as const,
+            }))
+          );
+        }
+      })
+      .catch(() => {});
     // İade kuyruğu (gerçek DB kayıtları)
     fetch("/api/db/iadeler", {
       headers: { "x-admin-email": ADMIN_EMAIL.email, "x-admin-password": ADMIN_EMAIL.password },
@@ -2608,7 +2627,7 @@ export default function AdminPage() {
           {section==="broadcast"     && (
             <div className="space-y-4">
               <div><h2 className="text-lg font-bold tracking-tight">Duyuru & Bildirim Sistemi</h2><p className="text-sm text-muted-foreground mt-0.5">Üyelere ve satıcılara toplu bildirim, e-posta veya SMS gönderin</p></div>
-              <AdminBroadcast memberCount={members.length} sellerCount={sellers.length}/>
+              <AdminBroadcast memberCount={members.length} sellerCount={sellers.length} adminKimlik={{ email: ADMIN_EMAIL.email, password: ADMIN_EMAIL.password }}/>
             </div>
           )}
           {section==="ai-assistant"  && (

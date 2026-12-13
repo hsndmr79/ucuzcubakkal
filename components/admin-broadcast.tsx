@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,7 +41,7 @@ const statusColor: Record<string, string> = {
 };
 const statusLabel: Record<string, string> = { gonderildi: "Gönderildi", taslak: "Taslak", planli: "Planlı" };
 
-export function AdminBroadcast({ memberCount, sellerCount }: { memberCount: number; sellerCount: number }) {
+export function AdminBroadcast({ memberCount, sellerCount, adminKimlik }: { memberCount: number; sellerCount: number; adminKimlik?: { email: string; password: string } }) {
   const [campaigns, setCampaigns] = useState<Campaign[]>(INIT_CAMPAIGNS);
   const [form, setForm] = useState({ title: "", message: "", channel: "push", target: "all", scheduleDate: "", scheduleTime: "" });
   const [preview, setPreview] = useState(false);
@@ -49,6 +49,34 @@ export function AdminBroadcast({ memberCount, sellerCount }: { memberCount: numb
 
   const update = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
   const estimatedReach = form.target === "all" ? memberCount : form.target === "vip" ? 3 : form.target === "passive" ? 2 : sellerCount;
+
+  // Geçmiş duyuruları DB'den yükle (varsa örnek kayıtların yerine geçer)
+  useEffect(() => {
+    if (!adminKimlik) return;
+    fetch("/api/db/bildirimler", {
+      headers: { "x-admin-email": adminKimlik.email, "x-admin-password": adminKimlik.password },
+    })
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.ok && Array.isArray(j.bildirimler) && j.bildirimler.length) {
+          setCampaigns(
+            j.bildirimler.map((b: any) => ({
+              id: String(b.id),
+              title: b.title,
+              message: b.body,
+              channel: b.channel || "push",
+              target: TARGETS.find((t) => t.value === b.target)?.label || b.target || "—",
+              sentAt: b.status === "taslak" ? "—" : (b.created_at || "").slice(0, 16),
+              reach: b.target === "sellers" ? sellerCount : b.target === "all" ? memberCount : 0,
+              opened: 0,
+              status: b.status === "taslak" ? "taslak" : "gonderildi",
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleSend = (draft = false) => {
     if (!form.title || !form.message) { toast({ title: "Başlık ve mesaj zorunludur", variant: "destructive" }); return; }
@@ -61,6 +89,22 @@ export function AdminBroadcast({ memberCount, sellerCount }: { memberCount: numb
     };
     setCampaigns(p => [newC, ...p]);
     setForm({ title: "", message: "", channel: "push", target: "all", scheduleDate: "", scheduleTime: "" });
+    // Gerçek gönderim: bildirim kaydını DB'ye yaz (uygulama içi kanalda üyeler görür)
+    if (adminKimlik) {
+      fetch("/api/db/bildirimler", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          adminEmail: adminKimlik.email,
+          adminPassword: adminKimlik.password,
+          title: newC.title,
+          body: newC.message,
+          channel: form.channel,
+          target: form.target,
+          status: draft ? "taslak" : "gonderildi",
+        }),
+      }).catch(() => {});
+    }
     toast({ title: draft ? "Taslak kaydedildi" : `Bildirim ${estimatedReach} kişiye gönderildi` });
   };
 

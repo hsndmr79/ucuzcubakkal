@@ -79,6 +79,17 @@ export const SCHEMA_SQL: string[] = [
     status TEXT NOT NULL DEFAULT 'bekliyor',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
+  `CREATE TABLE IF NOT EXISTS notifications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER REFERENCES users(id),
+    title TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    type TEXT NOT NULL DEFAULT 'broadcast',
+    target TEXT NOT NULL DEFAULT 'all',
+    channel TEXT NOT NULL DEFAULT 'push',
+    status TEXT NOT NULL DEFAULT 'gonderildi',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
 ];
 
 type DbLike = {

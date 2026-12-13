@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Bell, Package, MessageCircle, Star, ShoppingBag, CheckCheck } from "lucide-react";
 import { Header } from "@/components/header";
+import { useAuth } from "@/lib/auth-context";
 
 type Notification = {
   id: string;
@@ -68,6 +69,30 @@ const MOCK_NOTIFICATIONS: Notification[] = [
 export default function BildirimlerPage() {
   const [notifications, setNotifications] = useState<Notification[]>(MOCK_NOTIFICATIONS);
   const [filter, setFilter] = useState<"all" | "unread">("all");
+  const { user } = useAuth();
+
+  // Gerçek bildirimler: duyurular (herkese/satıcılara) + kişiye özel kayıtlar
+  useEffect(() => {
+    const uid = (user as any)?.id;
+    if (!uid) return;
+    fetch(`/api/db/bildirimler?userId=${uid}&role=${encodeURIComponent((user as any)?.role || "buyer")}`)
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.ok && Array.isArray(j.bildirimler) && j.bildirimler.length) {
+          setNotifications(
+            j.bildirimler.map((b: any) => ({
+              id: String(b.id),
+              type: "system" as const,
+              title: b.title,
+              message: b.body,
+              read: false,
+              created_at: (b.created_at || "").replace(" ", "T"),
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+  }, [user]);
 
   const handleMarkAsRead = (id: string) => {
     setNotifications((prev) =>
