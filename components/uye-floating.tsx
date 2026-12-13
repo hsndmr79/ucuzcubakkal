@@ -52,11 +52,12 @@ export function UyeFloating() {
   const quickQuestions = [
     "Siparişim nerede?",
     "Kargodaki siparişim hangisi?",
-    "Siparişlerimi listele",
-    "İade nasıl yapılır?",
-    "Puanım kaç?",
+    "İade başlatmak istiyorum",
+    "Ne kadar harcadım?",
+    "Puanım kaç, seviyem ne?",
+    "Kupon kodlarım neler?",
     "Favorilerim nerede?",
-    "Adresimi nasıl düzenlerim?",
+    "Bildirim ayarlarım nasıl?",
   ];
 
   const { messages, sendMessage, status } = useChat({

@@ -56,6 +56,15 @@ export function uyeSiparisBul(sorgu: string): UyeSiparis | null {
 }
 
 export function uyeAracCevabi(soruNorm: string): string | null {
+  // İade başlatma isteği: önce anlat, onay bekle
+  if (/iade/.test(soruNorm) && /(başlat|istiyorum)/.test(soruNorm) && !/nasıl|nasil/.test(soruNorm)) {
+    return (
+      "İade başlatmadan önce sana söylemek istedim: İade, teslimden itibaren 14 gün içinde açılabilir (kişiye özel ürünler kapsam dışındadır). " +
+      "Adımlar: 1) Profil > Siparişler'de iade edeceğin siparişi aç, 2) İade talebi oluştur ve sebebini yaz, 3) Ürünü satıcının verdiği kargo ile geri gönder, 4) Satıcı kontrol edince ücret Pi olarak hesabına döner. " +
+      "Onaylıyor musun? Hangi sipariş için olduğunu söylersen (örn. ORD-002) adım adım ilerleriz."
+    );
+  }
+
   // İptal isteği: önce anlat, onay bekle (yalnızca hazırlanan sipariş iptal edilebilir)
   if (/iptal/.test(soruNorm) && !/nasıl|nasil|şart|kosul|koşul|edilebilir mi|edilir mi/.test(soruNorm)) {
     return (
@@ -77,6 +86,26 @@ export function uyeAracCevabi(soruNorm: string): string | null {
     if (/(?:ord|ub)[-\s]?\d+/i.test(soruNorm)) {
       return "O numarada sipariş bulamadım. Sipariş numaranı kontrol edip tekrar sorabilirsin; Profil > Siparişler bölümünde tüm siparişlerin listelenir.";
     }
+  }
+
+  // Toplam harcama (Pi Cüzdanı özeti)
+  if (/ne kadar harcadım|toplam harcam|kaç π harcad|harcamam ne/.test(soruNorm)) {
+    const toplam = UYE_SIPARISLER.reduce((s, o) => s + o.tutar, 0);
+    return `Toplam harcaman: ${toplam}π (${UYE_SIPARISLER.length} sipariş). Aynı özeti üye panelindeki Pi Cüzdanı kartında da görebilirsin. Bakkal puanın bu alışverişlerle ${UYE_PUAN.toLocaleString("tr-TR")} puana ulaştı.`;
+  }
+
+  // Teslim edilen siparişlerim
+  if (/teslim edilen siparişlerim|teslim edilenler/.test(soruNorm)) {
+    const list = UYE_SIPARISLER.filter((s) => s.durum === "Teslim Edildi");
+    if (!list.length) return "Teslim edilmiş siparişin görünmüyor.";
+    return "Teslim edilen siparişlerin:\n" + list.map(siparisSatiri).join("\n") + "\nBunlar için yorum yazabilirsin; yorum başına 20 puan bonus kazanırsın.";
+  }
+
+  // Hazırlanan siparişim
+  if (/hazırlanan siparişim|hazırlık aşamasındaki/.test(soruNorm)) {
+    const list = UYE_SIPARISLER.filter((s) => s.durum === "Hazırlanıyor");
+    if (!list.length) return "Şu an hazırlık aşamasında siparişin yok.";
+    return "Hazırlık aşamasındaki siparişlerin:\n" + list.map(siparisSatiri).join("\n") + "\nSatıcı kargoya verince takip numarası burada görünür; istersen bu aşamada iptal de edebilirsin.";
   }
 
   // Kargom nerede / kargodaki siparişlerim — birden fazla aktif sipariş varsa hepsi listelenir
@@ -117,11 +146,11 @@ export function uyeAracCevabi(soruNorm: string): string | null {
   }
 
   // Puan ve kupon
-  if (/puanım kaç|puanlarım|bakkal puanım|kaç puanım var/.test(soruNorm)) {
-    return `Bakkal puanın: ${UYE_PUAN.toLocaleString("tr-TR")} puan. Puan geçmişini ve seviyeni Puanlar sayfasından görebilirsin; puanlar sonraki alışverişlerde avantaj sağlar.`;
+  if (/puanım kaç|puanlarım|bakkal puanım|kaç puanım var|puan seviyem/.test(soruNorm)) {
+    return `Bakkal puanın: ${UYE_PUAN.toLocaleString("tr-TR")} puan, seviyen Gümüş (1.000–2.999 puan; alışveriş başına 1,25 puan kazanırsın). Altın seviyeye (3.000 puan) 1.750 puan kaldı. Puan kazanma: her 1π alışveriş = 1 puan, yorum = 20 puan, arkadaş daveti = 50 puan. Puanlarını Puanlar sayfasındaki ödüllerle değiştirebilirsin (örn. 1.000 puan = 35π indirim).`;
   }
-  if (/kuponlarım|kuponum|kuponlarım nerede|aktif kupon/.test(soruNorm)) {
-    return `Aktif ${UYE_AKTIF_KUPON} kuponun var. Kuponlarını Kampanyalar sayfasından görebilir, ödeme adımında "Kupon kodu" alanına yazarak uygulayabilirsin.`;
+  if (/kuponlarım|kuponum|kuponlarım nerede|aktif kupon|kupon kod/.test(soruNorm)) {
+    return `Aktif ${UYE_AKTIF_KUPON} kuponun var:\n• PI10 — 3 ürün alana %10 Pi indirimi\n• UCUZ1 — İlk siparişe ücretsiz kargo\nKodu ödeme adımında "Kupon kodu" alanına yazıp Uygula demen yeterli. Yeni kuponları Kampanyalar sayfasından takip edebilirsin.`;
   }
 
   // Yazdığım yorumlar
@@ -131,6 +160,27 @@ export function uyeAracCevabi(soruNorm: string): string | null {
       UYE_YORUMLARIM.map((y) => `• ${y.urun} (${y.puan}/5, ${y.tarih}): "${y.metin}"`).join("\n") +
       "\nYorumlarını Profil > Yorumlar bölümünden düzenleyebilir veya silebilirsin."
     );
+  }
+
+  // Bildirim ayarlarım (kişisel tercihler)
+  if (/bildirim ayarlarım|bildirim tercihlerim|hangi bildirimlerim açık/.test(soruNorm)) {
+    return "Bildirim ayarların: Sipariş bildirimi açık, Mesaj bildirimi açık, Kampanya bildirimi kapalı, Haftalık özet kapalı. Değiştirmek için Profil > Ayarlar bölümündeki anahtarları kullanabilirsin.";
+  }
+
+  // Yorum yazma rehberi
+  if (/yorum yazmak istiyorum|yorum yazacağım|nasıl yorum yazarım|yorum yazmayı/.test(soruNorm)) {
+    const teslim = UYE_SIPARISLER.find((s) => s.durum === "Teslim Edildi");
+    return `Yorum yazmak için: Profil > Siparişler'de teslim edilmiş siparişi aç${teslim ? ` (örn. ${teslim.id} — ${teslim.urun})` : ""}, "Yorum Yaz" düğmesine dokun, yıldız puanını ve yorumunu yazıp gönder. Yorum başına 20 puan bonus kazanırsın. Yazdığın yorumları Yorumlar sekmesinden düzenleyebilir veya silebilirsin.`;
+  }
+
+  // Tekrar sipariş rehberi
+  if (/tekrar sipariş|yeniden sipariş ver/.test(soruNorm)) {
+    return "Tekrar sipariş vermek için: Profil > Siparişler'de sipariş kartını açıp \"Tekrar Sipariş Ver\" düğmesine dokun; ürünler sepete eklenir. Ayrıca Siparişler sekmesinin altındaki Hızlı Tekrar Sipariş bölümünden geçmiş siparişlerini seçip tek seferde sepete ekleyebilirsin.";
+  }
+
+  // Yeni adres ekleme adımları
+  if (/yeni adres ekle|adres eklemek istiyorum/.test(soruNorm)) {
+    return "Yeni adres eklemek için: Profil > Adresler bölümünde \"Yeni Adres\" düğmesine dokun; etiket (Ev/İş), ad soyad, telefon, şehir, ilçe ve açık adres bilgilerini doldurup Kaydet. Dilersen bu adresi varsayılan teslimat adresi olarak işaretleyebilirsin.";
   }
 
   return null;

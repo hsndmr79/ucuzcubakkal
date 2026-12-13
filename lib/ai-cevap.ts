@@ -218,6 +218,36 @@ const KURALLAR: Kural[] = [
     rol: "musteri",
   },
   {
+    anahtarlar: ["güvenli emanet", "emanet sistemi", "escrow"],
+    cevap:
+      "Güvenli Emanet, ödemenin satıcıya teslim onayından sonra aktarılmasını sağlayan koruma sistemidir: Pi ile ödemen emanete alınır, siparişin teslim edilince tutar satıcıya geçer. Böylece hem sen hem satıcı güvende olur. Detay, Siparişler sekmesinin altındaki Güvenli Emanet bölümünde görünür.",
+    rol: "musteri",
+  },
+  {
+    anahtarlar: ["mağazayı takip", "satıcıyı takip", "takip et", "takip ederim", "takip ettiklerim"],
+    cevap:
+      "Bir mağazayı takip etmek için mağaza sayfasındaki \"Takip Et\" düğmesine dokun. Takip ettiğin mağazaların yeni ürün ve kampanyaları sana gösterilir; mobilde mağaza sayfasının altında sabit Takip Et / Mesaj çubuğu bulunur.",
+    rol: "musteri",
+  },
+  {
+    anahtarlar: ["sepetimde ne var", "sepetim nerede", "sepet sayfası"],
+    cevap:
+      "Sepetindeki ürünleri Sepet sayfasında görebilir, adet ve toplam tutarı (π) kontrol edip Pi ile ödemeye geçebilirsin. Ürün kartlarındaki \"Sepete Ekle\" düğmesiyle ürün eklenir; favorilerinden de tek dokunuşla sepete ekleyebilirsin.",
+    rol: "musteri",
+  },
+  {
+    anahtarlar: ["görüş", "forum", "öneri paylaş", "fikrimi paylaş"],
+    cevap:
+      "Görüş ve önerilerini üye panelindeki Görüş sekmesinden paylaşabilirsin: başlık ve mesaj yazarak yeni konu açabilir, diğer üyelerin konularına katılabilirsin.",
+    rol: "musteri",
+  },
+  {
+    anahtarlar: ["bildirimlerim nerede", "bildirim mesaj", "okunmamış bildirim"],
+    cevap:
+      "Bildirimlerin Bildirimler sayfasında toplanır; sipariş durumu, mesaj ve kampanya bildirimlerini buradan okuyabilirsin. Bildirim tercihlerini Profil > Ayarlar bölümünden açıp kapatabilirsin.",
+    rol: "musteri",
+  },
+  {
     anahtarlar: ["sen kimsin", "yapay zeka", "yapay zekâ", "asistan mısın"],
     cevap:
       "Ben Umay, Ucuzcubakkal'ın yapay zekâ asistanıyım. Üyelerimize sipariş, kargo, iade, favori ve puan konularında; mağaza sahiplerimize ürün, muhasebe, sipariş ve mağaza yönetimi konularında yardımcı olurum.",

@@ -32,3 +32,24 @@ Bildirim tercihleri (sipariş, mesaj, kampanya, haftalık özet) buradan açıl�
 
 ## Pi ile Ödeme
 Tüm ödemeler yalnızca Pi (π) ile yapılır. Pi Browser üzerinden ödeme onaylanır; ödeme sunucuda onaylanıp tamamlandığında sipariş oluşur. Pi bakiyesi ve işlemler Pi cüzdanından takip edilir.
+
+## Puan Seviyeleri ve Ödüller
+Bakkal Puanı seviyeleri: Bronz (0–999 puan, alışveriş başına 1 puan), Gümüş (1.000–2.999 puan, 1,25 puan), Altın (3.000–7.999 puan, 1,5 puan, ayda 2 ücretsiz kargo hakkı), Platin (8.000+ puan, 2 puan, sınırsız kargo). Puan kazanma: 1π alışveriş = 1 puan (seviyeye göre çarpan uygulanır), yorum yazma = 20 puan, arkadaş daveti = 50 puan, doğum günü bonusu seviyeye göre değişir. Puanlar Puanlar sayfasındaki ödüllerle indirime çevrilebilir (örn. 200 puan = 5π, 1.000 puan = 35π indirim). Toplam harcanan tutar Pi Cüzdanı kartında görünür.
+
+## Mesajlar ve Bildirimler
+Satıcıya ürün sayfasından veya mağaza sayfasından mesaj gönderilebilir; cevaplar Mesajlar bölümüne düşer. Bildirimler sayfası sipariş durumu, mesaj ve kampanya bildirimlerini toplar. Bildirim tercihleri (sipariş, mesaj, kampanya, haftalık özet) Profil > Ayarlar sekmesinden yönetilir.
+
+## Sepet ve Ödeme Adımları
+Sepete ürün kartlarındaki Sepete Ekle düğmesiyle veya favorilerden tek dokunuşla ürün eklenir. Sepet sayfasında adet değiştirilebilir, toplam π tutarı ve kupon uygulanabilir. Ödemede Pi Browser onayı sonrası Güvenli Emanet devreye girer: tutar teslim onayına kadar emanette bekler.
+
+## Güvenli Emanet (Escrow)
+Güvenli Emanet, ödemenin satıcıya teslim onayından sonra aktarılmasını sağlar. Üye ödemesi emanete alınır; sipariş teslim edildiğinde tutar satıcıya geçer. Sorun yaşanırsa anlaşmazlık süreci üzerinden ilerlenir. Detay Siparişler sekmesinin altındaki Güvenli Emanet bölümünde görünür.
+
+## Mağaza Takibi
+Mağaza sayfasındaki Takip Et düğmesi satıcıyı takip eder; yeni ürün ve kampanyalardan haberdar olunur. Mobilde mağaza sayfasının altında sabit Takip Et / Mesaj çubuğu bulunur. Takip edilen mağazaların ürünleri ana sayfa keşif bölümlerinde öne çıkar.
+
+## Görüş (Forum) Sekmesi
+Üye panelindeki Görüş sekmesi üyelerin görüş ve öneri paylaştığı forumdur. Başlık ve mesaj ile yeni konu açılır, mevcut konulara katılım sağlanır. Satıcıların da kendi Görüş sekmesinden konu açabileceği satıcı forumuyla aynı altyapıyı kullanır.
+
+## Hızlı Tekrar Sipariş
+Siparişler sekmesinin altındaki Hızlı Tekrar Sipariş bölümü geçmiş siparişlerdeki ürünleri tek seferde sepete ekler. Sipariş kartındaki Tekrar Sipariş Ver düğmesi de aynı ürünü yeniden sepete taşır.
