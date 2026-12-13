@@ -107,7 +107,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           <AuthProvider>
             <CartProvider>
-              <div className="pb-16 md:pb-0">
+              <div>
                 {children}
                 <SiteFooter />
               </div>

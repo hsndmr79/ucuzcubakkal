@@ -636,7 +636,7 @@ export default function HomePage() {
       {/* Sticky header — bileşen kendi sticky mantığını yönetiyor */}
       <Header />
 
-      <main className="pb-20">
+      <main className="pb-4">
         <h1 className="sr-only">Ucuzcubakkal — Pi (π) ile Alışverişin Pazaryeri</h1>
 
         {/* ── Hikâyeler çubuğu ── */}
