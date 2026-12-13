@@ -80,7 +80,7 @@ type ProductStatus = "aktif"|"taslak"|"beklemede";
 interface Order   { id:string; user:string; product:string; seller:string; amount:number; status:OrderStatus; date:string; trackingNo?:string; address?:string; payMethod?:string; items?:number; city?:string; }
 interface Member  { id:string; name:string; email:string; role:string; orders:number; joinDate:string; status:UserStatus; totalSpent:number; city:string; phone?:string; segment?:string; }
 interface Seller  { id:string; name:string; category:string; city:string; joinDate:string; status:UserStatus; products:number; sales:number; rating:number; verified:boolean; commission:number; totalRevenue:number; badge:string; phone?:string; bank?:string; }
-interface Product { id:string; name:string; seller:string; category:string; price:number; stock:number; status:ProductStatus; sales:number; rating:number; views:number; }
+interface Product { id:string; name:string; seller:string; category:string; price:number; stock:number; status:ProductStatus; sales:number; rating:number; views:number; image?:string; description?:string; }
 interface Coupon  { id:string; code:string; type:"percentage"|"fixed"; value:number; minPurchase:number; validUntil:string; usedCount:number; limit:number; active:boolean; }
 interface Refund  { id:string; orderId:string; user:string; product:string; amount:number; reason:string; status:"bekliyor"|"onaylandi"|"reddedildi"; date:string; images?:number; }
 interface Notif   { id:string; text:string; time:string; read:boolean; type:"order"|"seller"|"refund"|"system"; }
@@ -694,40 +694,58 @@ function OrdersSection({ orders, setOrders, onDbStatus }: { orders:Order[]; setO
 }
 
 // ─── Products ─────────────────────────────────────────────────────────────────
-function ProductsSection({ products, setProducts }: { products:Product[]; setProducts:React.Dispatch<React.SetStateAction<Product[]>> }) {
+function ProductsSection({ products, setProducts, onDbStatus }: { products:Product[]; setProducts:React.Dispatch<React.SetStateAction<Product[]>>; onDbStatus?: (id:string, aktif:boolean)=>void }) {
   const [search,   setSearch]   = useState("");
-  const [statusF,  setStatusF]  = useState<"all"|ProductStatus>("all");
+  const [reasonF,  setReasonF]  = useState<"all"|"eksik"|"puan"|"satis"|"stok">("all");
   const [catF,     setCatF]     = useState("all");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [view,     setView]     = useState<Product|null>(null);
   const { toast } = useToast();
 
+  // Denetim bayrakları: şikâyet / yasaklı içerik / uyuşmazlık / veri sağlığı sinyalleri.
+  // Tüm ürünler değil, yalnızca işaretli olanlar kuyruğa girer.
+  const bayraklar = (p: Product): string[] => {
+    const list: string[] = [];
+    if (p.image === "") list.push("Görsel yok");
+    if (p.description !== undefined && p.description.trim().length < 30) list.push("Açıklama eksik");
+    if (p.sales > 0 && p.rating > 0 && p.rating < 3.5) list.push("Düşük puan");
+    if (p.sales === 0) list.push("Satış yok");
+    if (p.stock === 0) list.push("Stok bitti");
+    else if (p.stock <= 3) list.push("Kritik stok");
+    if (/test/i.test(p.name)) list.push("Test ürünü");
+    return list;
+  };
+  const kuyruk = useMemo(()=>products.filter(p=>bayraklar(p).length>0),[products]);
+
   const cats = ["all", ...Array.from(new Set(products.map(p=>p.category)))];
-  const filtered = useMemo(()=>products.filter(p=>{
+  const filtered = useMemo(()=>kuyruk.filter(p=>{
     const q=search.toLowerCase();
-    return (p.name.toLowerCase().includes(q)||p.seller.toLowerCase().includes(q))&&(statusF==="all"||p.status===statusF)&&(catF==="all"||p.category===catF);
-  }),[products,search,statusF,catF]);
+    const b=bayraklar(p);
+    const reasonOk = reasonF==="all"||(reasonF==="eksik"&&(b.includes("Görsel yok")||b.includes("Açıklama eksik")))||(reasonF==="puan"&&b.includes("Düşük puan"))||(reasonF==="satis"&&b.includes("Satış yok"))||(reasonF==="stok"&&(b.includes("Kritik stok")||b.includes("Stok bitti")));
+    return (p.name.toLowerCase().includes(q)||p.seller.toLowerCase().includes(q))&&reasonOk&&(catF==="all"||p.category===catF);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }),[kuyruk,search,reasonF,catF]);
 
   const toggleSelect = (id:string) => setSelected(prev=>{const n=new Set(prev);n.has(id)?n.delete(id):n.add(id);return n;});
-  const bulkActivate = () => { setProducts(prev=>prev.map(p=>selected.has(p.id)?{...p,status:"aktif" as ProductStatus}:p)); toast({title:`${selected.size} ürün aktifleştirildi`}); setSelected(new Set()); };
-  const bulkDelete   = () => { setProducts(prev=>prev.filter(p=>!selected.has(p.id))); toast({title:`${selected.size} ürün silindi`,variant:"destructive"}); setSelected(new Set()); };
+  const bulkActivate = () => { setProducts(prev=>prev.map(p=>selected.has(p.id)?{...p,status:"aktif" as ProductStatus}:p)); selected.forEach(id=>onDbStatus?.(id,true)); toast({title:`${selected.size} ürün yayına alındı`}); setSelected(new Set()); };
+  const bulkDeactivate = () => { setProducts(prev=>prev.map(p=>selected.has(p.id)?{...p,status:"taslak" as ProductStatus}:p)); selected.forEach(id=>onDbStatus?.(id,false)); toast({title:`${selected.size} ürün yayından kaldırıldı`,variant:"destructive"}); setSelected(new Set()); };
   const stockColor   = (s:number) => s===0?"text-red-600 font-bold":s<=3?"text-amber-600 font-bold":"text-foreground";
 
   return (
     <div className="space-y-4">
-      <SectionHeader title="Ürün Yönetimi" desc={`${products.length} ürün`}
+      <SectionHeader title="Denetim Kuyruğu" desc={`${kuyruk.length} işaretli ürün — şikâyet, yasaklı içerik, uyuşmazlık ve veri sağlığı için. Tüm ürünler satıcı panelindedir`}
         action={<Button size="sm" variant="outline" className="h-8 text-xs gap-1.5" onClick={()=>{const csv=["ID,Ad,Satıcı,Kategori,Fiyat,Stok,Satış",...filtered.map(p=>`${p.id},"${p.name}","${p.seller}","${p.category}",${p.price},${p.stock},${p.sales}`)].join("\n");const a=document.createElement("a");a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(csv);a.download="urunler.csv";a.click();}}><Download className="h-3.5 w-3.5"/>CSV</Button>}
       />
       <div className="grid grid-cols-4 gap-3">
-        {[{l:"Toplam",c:"text-foreground",v:products.length},{l:"Aktif",c:"text-green-600",v:products.filter(p=>p.status==="aktif").length},{l:"Kritik Stok",c:"text-amber-600",v:products.filter(p=>p.stock>0&&p.stock<=3).length},{l:"Tükenen",c:"text-red-600",v:products.filter(p=>p.stock===0).length}].map(s=>(
+        {[{l:"Kuyrukta",c:"text-foreground",v:kuyruk.length},{l:"Eksiği Var",c:"text-amber-600",v:kuyruk.filter(p=>bayraklar(p).some(b=>b==="Görsel yok"||b==="Açıklama eksik")).length},{l:"Düşük Puanlı",c:"text-red-600",v:kuyruk.filter(p=>bayraklar(p).includes("Düşük puan")).length},{l:"Satışsız",c:"text-muted-foreground",v:kuyruk.filter(p=>bayraklar(p).includes("Satış yok")).length}].map(s=>(
           <Card key={s.l} className="border border-border shadow-none"><CardContent className="p-4 text-center"><p className={`text-2xl font-bold ${s.c}`}>{s.v}</p><p className="text-xs text-muted-foreground mt-0.5">{s.l}</p></CardContent></Card>
         ))}
       </div>
       <div className="flex items-center gap-2 flex-wrap">
         <div className="flex gap-1 flex-wrap">
-          {(["all","aktif","taslak","beklemede"] as const).map(s=>(
-            <button key={s} onClick={()=>setStatusF(s)} className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${statusF===s?"bg-primary text-primary-foreground border-primary":"bg-card border-border hover:bg-muted"}`}>
-              {s==="all"?"Tümü":pStatusLabel[s]}
+          {([["all","Tümü"],["eksik","Eksik İlan"],["puan","Düşük Puan"],["satis","Satış Yok"],["stok","Kritik Stok"]] as const).map(([k,l])=>(
+            <button key={k} onClick={()=>setReasonF(k)} className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${reasonF===k?"bg-primary text-primary-foreground border-primary":"bg-card border-border hover:bg-muted"}`}>
+              {l}
             </button>
           ))}
         </div>
@@ -739,8 +757,8 @@ function ProductsSection({ products, setProducts }: { products:Product[]; setPro
         {selected.size>0 && (
           <div className="flex items-center gap-2">
             <span className="text-xs font-medium bg-primary/10 text-primary px-2 py-1 rounded-lg">{selected.size} seçili</span>
-            <Button size="sm" className="h-8 text-xs" onClick={bulkActivate}>Aktifleştir</Button>
-            <Button size="sm" variant="outline" className="h-8 text-xs text-destructive hover:text-destructive" onClick={bulkDelete}>Sil</Button>
+            <Button size="sm" className="h-8 text-xs" onClick={bulkActivate}>Yayına Al</Button>
+            <Button size="sm" variant="outline" className="h-8 text-xs text-destructive hover:text-destructive" onClick={bulkDeactivate}>Yayından Kaldır</Button>
           </div>
         )}
       </div>
@@ -757,7 +775,7 @@ function ProductsSection({ products, setProducts }: { products:Product[]; setPro
               {filtered.map(p=>(
                 <tr key={p.id} className={`hover:bg-muted/30 transition-colors ${selected.has(p.id)?"bg-primary/5":""}`}>
                   <td className="p-3"><Checkbox checked={selected.has(p.id)} onCheckedChange={()=>toggleSelect(p.id)}/></td>
-                  <td className="p-3"><p className="text-xs font-semibold max-w-[160px] truncate">{p.name}</p><p className="text-xs text-muted-foreground">{p.seller}</p></td>
+                  <td className="p-3"><p className="text-xs font-semibold max-w-[160px] truncate">{p.name}</p><p className="text-xs text-muted-foreground">{p.seller}</p><div className="flex flex-wrap gap-1 mt-1">{bayraklar(p).map(b=>(<span key={b} className="text-[9px] font-bold bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 px-1.5 py-0.5 rounded-full">{b}</span>))}</div></td>
                   <td className="p-3 text-xs">{p.category}</td>
                   <td className="p-3 text-xs font-bold text-primary">{p.price.toLocaleString()}π</td>
                   <td className="p-3 text-xs">
@@ -772,12 +790,16 @@ function ProductsSection({ products, setProducts }: { products:Product[]; setPro
                   <td className="p-3">
                     <div className="flex gap-1">
                       <Button size="icon" variant="ghost" className="h-7 w-7" onClick={()=>setView(p)} title="Görüntüle"><Eye className="h-3.5 w-3.5"/></Button>
-                      <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive" onClick={()=>{setProducts(prev=>prev.filter(x=>x.id!==p.id));toast({title:"Ürün silindi",variant:"destructive"});}} title="Sil"><Trash2 className="h-3.5 w-3.5"/></Button>
+                      {p.status==="aktif" ? (
+                        <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive" onClick={()=>{setProducts(prev=>prev.map(x=>x.id===p.id?{...x,status:"taslak" as ProductStatus}:x)); onDbStatus?.(p.id,false); toast({title:"Ürün yayından kaldırıldı",variant:"destructive"});}} title="Yayından kaldır"><Ban className="h-3.5 w-3.5"/></Button>
+                      ) : (
+                        <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600 hover:text-green-600" onClick={()=>{setProducts(prev=>prev.map(x=>x.id===p.id?{...x,status:"aktif" as ProductStatus}:x)); onDbStatus?.(p.id,true); toast({title:"Ürün yayına alındı"});}} title="Yayına al"><CheckCircle2 className="h-3.5 w-3.5"/></Button>
+                      )}
                     </div>
                   </td>
                 </tr>
               ))}
-              {filtered.length===0&&<tr><td colSpan={10} className="p-8 text-center text-sm text-muted-foreground">Ürün bulunamadı</td></tr>}
+              {filtered.length===0&&<tr><td colSpan={10} className="p-8 text-center text-sm text-muted-foreground">Denetim kuyruğu boş — işaretli ürün yok</td></tr>}
             </tbody>
           </table>
         </div>
@@ -796,7 +818,8 @@ function ProductsSection({ products, setProducts }: { products:Product[]; setPro
                 {[1,2,3,4,5].map(i=><Star key={i} className={`h-4 w-4 ${i<=Math.round(view.rating)?"text-amber-400 fill-amber-400":"text-gray-200 fill-gray-200"}`}/>)}
                 <span className="text-sm font-bold ml-1">{view.rating>0?view.rating:"Değerlendirme yok"}</span>
               </div>
-              <Select value={view.status} onValueChange={v=>{setProducts(prev=>prev.map(p=>p.id===view.id?{...p,status:v as ProductStatus}:p));setView({...view,status:v as ProductStatus});toast({title:"Ürün durumu güncellendi"});}}>
+              {view.description ? <p className="text-xs text-muted-foreground leading-relaxed bg-muted/50 p-3 rounded-lg">{view.description}</p> : null}
+              <Select value={view.status} onValueChange={v=>{setProducts(prev=>prev.map(p=>p.id===view.id?{...p,status:v as ProductStatus}:p));setView({...view,status:v as ProductStatus});onDbStatus?.(view.id, v==="aktif");toast({title:"Ürün durumu güncellendi"});}}>
                 <SelectTrigger className="h-9 text-sm"><SelectValue/></SelectTrigger>
                 <SelectContent>{(["aktif","taslak","beklemede"] as const).map(s=><SelectItem key={s} value={s}>{pStatusLabel[s]}</SelectItem>)}</SelectContent>
               </Select>
@@ -2010,6 +2033,8 @@ export default function AdminPage() {
               sales: Number(p.sold) || 0,
               rating: Number(p.rating) || 0,
               views: Number(p.views) || 0,
+              image: p.image || "",
+              description: p.description || "",
             }))
           );
         }
@@ -2079,6 +2104,16 @@ export default function AdminPage() {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: Number(id), status: map[status], email: user, password: pass }),
+    }).catch(() => {});
+  };
+
+  // DB ürün durumu kalıcılaştırma (denetim: yayına al / yayından kaldır)
+  const dbUrunDurumGuncelle = (id: string, aktif: boolean) => {
+    if (!/^\d+$/.test(id)) return;
+    fetch("/api/db/urunler", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: Number(id), status: aktif ? "active" : "draft", email: user, password: pass }),
     }).catch(() => {});
   };
 
@@ -2339,7 +2374,7 @@ export default function AdminPage() {
             </div>
           )}
           {section==="orders"        && <OrdersSection       orders={orders}       setOrders={setOrders} onDbStatus={dbSiparisGuncelle}/>}
-          {section==="products"      && <div className="space-y-4"><ProductsSection products={products} setProducts={setProducts}/><AdminProductModeration /></div>}
+          {section==="products"      && <div className="space-y-4"><ProductsSection products={products} setProducts={setProducts} onDbStatus={dbUrunDurumGuncelle}/><AdminProductModeration /></div>}
           {section==="sellers"       && <div className="space-y-4"><SellersSection sellers={sellers} setSellers={setSellers}/><AdminSellerComparison /><AdminPaymentCalendar /><AdminCommissionSim /></div>}
           {section==="members"       && <div className="space-y-4"><MembersSection members={members} setMembers={setMembers} onOpenDetail={(m)=>{ setSelectedMember(m); setMemberDetailOpen(true); }}/><AdminCustomerLifecycle /><AdminHelpdesk /></div>}
           {section==="applications"  && <ApplicationsSection applications={applications} setApplications={setApplications}/>}
