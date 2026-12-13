@@ -2,12 +2,16 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { UcbLogo } from "@/components/ucb-logo";
 import { Home, Search, ArrowLeft } from "lucide-react";
 
 export default function NotFound() {
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center px-4">
       <div className="text-center max-w-md">
+        <div className="flex justify-center mb-6">
+          <UcbLogo size="lg" asLink={false} />
+        </div>
         {/* Büyük 404 Yazısı */}
         <div className="font-serif text-[120px] md:text-[160px] font-bold text-primary/10 leading-none select-none mb-2">
           404
