@@ -77,7 +77,7 @@ type OrderStatus  = "hazirlaniyor"|"kargoda"|"teslim_edildi"|"iptal";
 type UserStatus   = "aktif"|"askida"|"yasakli";
 type ProductStatus = "aktif"|"taslak"|"beklemede";
 
-interface Order   { id:string; user:string; product:string; seller:string; amount:number; status:OrderStatus; date:string; trackingNo?:string; address?:string; payMethod?:string; items?:number; city?:string; }
+interface Order   { id:string; user:string; product:string; seller:string; amount:number; status:OrderStatus; date:string; trackingNo?:string; address?:string; payMethod?:string; items?:number; city?:string; saat?:string; }
 interface Member  { id:string; name:string; email:string; role:string; orders:number; joinDate:string; status:UserStatus; totalSpent:number; city:string; phone?:string; segment?:string; }
 interface Seller  { id:string; name:string; category:string; city:string; joinDate:string; status:UserStatus; products:number; sales:number; rating:number; verified:boolean; commission:number; totalRevenue:number; badge:string; phone?:string; bank?:string; }
 interface Product { id:string; name:string; seller:string; category:string; price:number; stock:number; status:ProductStatus; sales:number; rating:number; views:number; image?:string; description?:string; }
@@ -129,7 +129,7 @@ const HOURLY = [
   { saat:"00-04",v:8},{saat:"04-08",v:15},{saat:"08-12",v:52},{saat:"12-16",v:78},
   { saat:"16-20",v:91},{saat:"20-24",v:64},
 ];
-const CAT_DATA = [
+const kategoriDagilim = [
   { name:"Elektronik", value:28, color:"#f27a1a" },
   { name:"Moda",       value:22, color:"#3b82f6" },
   { name:"Ev & Yaşam", value:19, color:"#10b981" },
@@ -309,34 +309,120 @@ function KpiCard({ title, value, sub, icon, trend, trendUp, onClick }: { title:s
 }
 
 // ─── Dashboard ────────────────────────────────────────────────────────────────
+// ─── Gerçek veri serileri (sipariş/üye/ürün listesinden hesaplanır) ───────────
+function gunAnahtari(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function aylikSeriHesapla(orders: Order[], members: Member[]) {
+  const simdi = new Date();
+  const ayAdlari = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+  const seri: Array<{ ay: string; gelir: number; siparis: number; iade: number; uye: number }> = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(simdi.getFullYear(), simdi.getMonth() - i, 1);
+    const anahtar = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const filt = orders.filter((o) => (o.date || "").startsWith(anahtar));
+    seri.push({
+      ay: ayAdlari[d.getMonth()],
+      gelir: filt.filter((o) => o.status !== "iptal").reduce((s, o) => s + o.amount, 0),
+      siparis: filt.length,
+      iade: filt.filter((o) => o.status === "iptal").length,
+      uye: members.filter((m) => (m.joinDate || "").startsWith(anahtar)).length,
+    });
+  }
+  return seri;
+}
+
+function kategoriDagilimHesapla(products: Product[]) {
+  const sayac = new Map<string, number>();
+  products.forEach((p) => {
+    const k = p.category || "Genel";
+    sayac.set(k, (sayac.get(k) ?? 0) + 1);
+  });
+  const toplam = products.length || 1;
+  const renkler = ["#f27a1a", "#3b82f6", "#10b981", "#8b5cf6", "#ec4899", "#6b7280"];
+  const etiket: Record<string, string> = {
+    "ev-dekorasyonu": "Ev & Yaşam",
+    elektronik: "Elektronik",
+    "giyim-aksesuar": "Moda",
+    spor: "Spor",
+    market: "Süpermarket",
+    bebek: "Anne & Çocuk",
+    kitap: "Kitap & Hobi",
+    mucevher: "Mücevher & Saat",
+    "dogal-organik": "Doğal & Organik",
+    "el-sanatlari": "El Sanatları",
+    Genel: "Genel",
+  };
+  return [...sayac.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([k, v], i) => ({ name: etiket[k] || k, value: Math.round((v / toplam) * 100), color: renkler[i % renkler.length] }));
+}
+
+function saatlikHesapla(orders: Order[]) {
+  const kovalar = [
+    { saat: "00-04", v: 0 },
+    { saat: "04-08", v: 0 },
+    { saat: "08-12", v: 0 },
+    { saat: "12-16", v: 0 },
+    { saat: "16-20", v: 0 },
+    { saat: "20-24", v: 0 },
+  ];
+  for (const o of orders) {
+    const h = parseInt((o.saat || "").slice(0, 2), 10);
+    if (isNaN(h)) continue;
+    const idx = Math.min(5, Math.floor(h / 4));
+    kovalar[idx].v++;
+  }
+  return kovalar;
+}
+
+function deltaMetni(bugun: number, dun: number): string {
+  if (!dun) return "—";
+  const f = Math.round(((bugun - dun) / dun) * 100);
+  return `${f >= 0 ? "+" : ""}%${f}`;
+}
+
 function DashboardSection({ orders, products, sellers, members, applications, onNav, hiddenWidgets = [] }: {
   orders:Order[]; products:Product[]; sellers:Seller[]; members:Member[]; applications:Application[]; onNav:(s:Section)=>void; hiddenWidgets?: string[];
 }) {
   const [clock, setClock] = useState(new Date());
   useEffect(() => { const t = setInterval(() => setClock(new Date()), 1000); return () => clearInterval(t); }, []);
 
+  const aylik = aylikSeriHesapla(orders, members);
+  const kategoriDagilim = kategoriDagilimHesapla(products);
+  const saatlik = saatlikHesapla(orders);
+  const buAy = aylik[aylik.length - 1];
+
   const pendingOrders  = orders.filter(o=>o.status==="hazirlaniyor").length;
-  const totalRevenue   = MONTHLY.reduce((s,m)=>s+m.gelir, 0);
+  const totalRevenue   = aylik.reduce((s,m)=>s+m.gelir, 0);
   const criticalStock  = products.filter(p=>p.stock<=3&&p.status==="aktif").length;
   const pendingApps    = applications.filter(a => a.status === "bekliyor" || a.status === "incelemede").length;
 
   const goals = [
-    { label:"Aylık Ciro Hedefi",   current:32400,  target:40000, unit:"π",  color:"bg-orange-400"  },
-    { label:"Yeni Üye Hedefi",     current:201,    target:250,   unit:" üye", color:"bg-blue-500"  },
-    { label:"Sipariş Hedefi",      current:589,    target:700,   unit:" sipariş", color:"bg-green-500" },
+    { label:"Aylık Ciro Hedefi",   current:buAy?.gelir ?? 0,  target:40000, unit:"π",  color:"bg-orange-400"  },
+    { label:"Yeni Üye Hedefi",     current:buAy?.uye ?? 0,    target:250,   unit:" üye", color:"bg-blue-500"  },
+    { label:"Sipariş Hedefi",      current:buAy?.siparis ?? 0,    target:700,   unit:" sipariş", color:"bg-green-500" },
     { label:"Satıcı Hedefi",       current:sellers.filter(s=>s.status==="aktif").length, target:20, unit:" satıcı", color:"bg-purple-500" },
   ];
 
   const topProducts = [...products].sort((a,b)=>b.sales-a.sales).slice(0,5);
   const topSellers  = [...sellers].sort((a,b)=>b.totalRevenue-a.totalRevenue).slice(0,5);
 
+  const gecerliSiparisler = orders.filter(o=>o.status!=="iptal");
+  const ortSepet = gecerliSiparisler.length ? Math.round(gecerliSiparisler.reduce((s,o)=>s+o.amount,0)/gecerliSiparisler.length) : 0;
+  const iadeOrani = orders.length ? Math.round((orders.filter(o=>o.status==="iptal").length/orders.length)*1000)/10 : 0;
+  const donusumOrani = (() => { const g = products.reduce((s,p)=>s+p.views,0); return g>0 ? Math.round((orders.length/g)*1000)/10 : 0; })();
+  const ortPuan = (() => { const d = products.filter(p=>p.rating>0); return d.length ? Math.round((d.reduce((s,p)=>s+p.rating,0)/d.length)*10)/10 : 0; })();
+  const tekrarAlim = members.length ? Math.round((members.filter(m=>m.orders>1).length/members.length)*100) : 0;
   const miniMetrics = [
-    { label:"Dönüşüm Oranı",    value:"%3.8",   up:true,  delta:"+0.4%"  },
-    { label:"Ortalama Sepet",   value:"248π",   up:true,  delta:"+12π"   },
-    { label:"İade Oranı",       value:"%5.7",   up:false, delta:"+0.8%"  },
-    { label:"Müşteri Memnun.",  value:"4.7/5",  up:true,  delta:"+0.2"   },
-    { label:"Tekrar Alım",      value:"%42",    up:true,  delta:"+3%"    },
-    { label:"Aktif Satıcı",     value:`${sellers.filter(s=>s.status==="aktif").length}`, up:true, delta:"+2"  },
+    { label:"Dönüşüm Oranı",    value:`%${donusumOrani}`,   up:true,  delta:"—"  },
+    { label:"Ortalama Sepet",   value:`${ortSepet}π`,   up:true,  delta:"—"   },
+    { label:"İade Oranı",       value:`%${iadeOrani}`,       up:false, delta:"—"  },
+    { label:"Müşteri Memnun.",  value:`${ortPuan}/5`,  up:true,  delta:"—"   },
+    { label:"Tekrar Alım",      value:`%${tekrarAlim}`,    up:true,  delta:"—"    },
+    { label:"Aktif Satıcı",     value:`${sellers.filter(s=>s.status==="aktif").length}`, up:true, delta:"—"  },
   ];
 
   return (
@@ -371,8 +457,8 @@ function DashboardSection({ orders, products, sellers, members, applications, on
 
       {/* KPI Cards */}
       {!hiddenWidgets.includes("stats") && <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <KpiCard title="Toplam Ciro" value={`${(totalRevenue/1000).toFixed(1)}k π`} sub="Son 6 ay" icon={<TrendingUp className="h-5 w-5 text-primary"/>} trend="+21%" trendUp onClick={()=>onNav("reports")}/>
-        <KpiCard title="Toplam Sipariş" value={MONTHLY.reduce((s,m)=>s+m.siparis,0).toString()} sub="Son 6 ay" icon={<ShoppingBag className="h-5 w-5 text-blue-600"/>} trend="+18%" trendUp onClick={()=>onNav("orders")}/>
+        <KpiCard title="Toplam Ciro" value={`${(totalRevenue/1000).toFixed(1)}k π`} sub="Son 6 ay" icon={<TrendingUp className="h-5 w-5 text-primary"/>} trend={deltaMetni(buAy?.gelir ?? 0, aylik[aylik.length-2]?.gelir ?? 0)} trendUp={(buAy?.gelir ?? 0) >= (aylik[aylik.length-2]?.gelir ?? 0)} onClick={()=>onNav("reports")}/>
+        <KpiCard title="Toplam Sipariş" value={aylik.reduce((s,m)=>s+m.siparis,0).toString()} sub="Son 6 ay" icon={<ShoppingBag className="h-5 w-5 text-blue-600"/>} trend={deltaMetni(buAy?.siparis ?? 0, aylik[aylik.length-2]?.siparis ?? 0)} trendUp={(buAy?.siparis ?? 0) >= (aylik[aylik.length-2]?.siparis ?? 0)} onClick={()=>onNav("orders")}/>
         <KpiCard title="Aktif Üye" value={members.filter(m=>m.status==="aktif").length.toString()} sub={`${members.filter(m=>m.segment==="VIP").length} VIP üye`} icon={<Users className="h-5 w-5 text-purple-600"/>} trend="+14%" trendUp onClick={()=>onNav("members")}/>
         <KpiCard title="Aktif Satıcı" value={sellers.filter(s=>s.status==="aktif").length.toString()} sub={`${sellers.filter(s=>s.verified).length} doğrulanmış`} icon={<Store className="h-5 w-5 text-green-600"/>} trend="+8%" trendUp onClick={()=>onNav("sellers")}/>
       </div>}
@@ -385,7 +471,7 @@ function DashboardSection({ orders, products, sellers, members, applications, on
           </CardHeader>
           <CardContent className="px-2 pb-4">
             <ResponsiveContainer width="100%" height={200}>
-              <ComposedChart data={MONTHLY}>
+              <ComposedChart data={aylik}>
                 <defs>
                   <linearGradient id="gelirGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#f27a1a" stopOpacity={0.15}/>
@@ -408,14 +494,14 @@ function DashboardSection({ orders, products, sellers, members, applications, on
           <CardContent className="px-4 pb-4">
             <ResponsiveContainer width="100%" height={110}>
               <PieChart>
-                <Pie data={CAT_DATA} cx="50%" cy="50%" innerRadius={30} outerRadius={50} dataKey="value" paddingAngle={3}>
-                  {CAT_DATA.map((e,i)=><Cell key={i} fill={e.color}/>)}
+                <Pie data={kategoriDagilim} cx="50%" cy="50%" innerRadius={30} outerRadius={50} dataKey="value" paddingAngle={3}>
+                  {kategoriDagilim.map((e,i)=><Cell key={i} fill={e.color}/>)}
                 </Pie>
                 <RTooltip formatter={(v:number)=>`%${v}`} contentStyle={{fontSize:11,borderRadius:8}}/>
               </PieChart>
             </ResponsiveContainer>
             <div className="space-y-1.5 mt-1">
-              {CAT_DATA.map(c=>(
+              {kategoriDagilim.map(c=>(
                 <div key={c.name} className="flex items-center justify-between text-xs">
                   <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{background:c.color}}/><span className="text-muted-foreground">{c.name}</span></div>
                   <span className="font-bold">%{c.value}</span>
@@ -451,7 +537,7 @@ function DashboardSection({ orders, products, sellers, members, applications, on
           <CardHeader className="px-5 pt-5 pb-3"><CardTitle className="text-sm font-semibold">Saatlik Sipariş Yoğunluğu</CardTitle></CardHeader>
           <CardContent className="px-2 pb-4">
             <ResponsiveContainer width="100%" height={158}>
-              <BarChart data={HOURLY} barSize={28}>
+              <BarChart data={saatlik} barSize={28}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9"/>
                 <XAxis dataKey="saat" tick={{fontSize:10}} axisLine={false} tickLine={false}/>
                 <YAxis tick={{fontSize:10}} axisLine={false} tickLine={false}/>
@@ -1582,14 +1668,18 @@ function CouponsSection({ coupons, setCoupons }: { coupons:Coupon[]; setCoupons:
 }
 
 // ─── Reports ──────────────────────────────────────────────────────────────────
-function ReportsSection() {
-  const topProds = [
-    {name:"Spor Koşu Ayakkabısı",  sales:91,  revenue:132000, pct:91 },
-    {name:"Kablosuz Fare",          sales:203, revenue:65000,  pct:100},
-    {name:"Galaxy S24 Ultra",       sales:48,  revenue:470400, pct:47 },
-    {name:"Yoga Matı Premium",      sales:156, revenue:90480,  pct:76 },
-    {name:"Deri Cüzdan",           sales:127, revenue:48260,  pct:62 },
-  ];
+function ReportsSection({ orders, members, products }: { orders:Order[]; members:Member[]; products:Product[] }) {
+  const aylik = aylikSeriHesapla(orders, members);
+  const kategoriDagilim = kategoriDagilimHesapla(products);
+  const buAyR = aylik[aylik.length - 1];
+  const oncekiAyR = aylik[aylik.length - 2];
+  const toplamGelirR = aylik.reduce((s,m)=>s+m.gelir,0);
+  const gecerliR = orders.filter(o=>o.status!=="iptal");
+  const ortSiparisR = gecerliR.length ? Math.round(gecerliR.reduce((s,o)=>s+o.amount,0)/gecerliR.length) : 0;
+  const iptalOraniR = orders.length ? Math.round((orders.filter(o=>o.status==="iptal").length/orders.length)*1000)/10 : 0;
+  const tamamlananR = orders.filter(o=>o.status==="teslim_edildi").length;
+  const maksSatis = Math.max(1, ...products.map(p=>p.sales));
+  const topProds = [...products].sort((a,b)=>b.sales-a.sales).slice(0,5).map(p=>({ name:p.name, sales:p.sales, revenue:p.sales*p.price, pct: Math.round((p.sales/maksSatis)*100) }));
   return (
     <div className="space-y-4">
       <SectionHeader title="Raporlar & Analiz" desc="Platform performans analizleri"
@@ -1602,7 +1692,7 @@ function ReportsSection() {
         </TabsList>
         <TabsContent value="sales" className="space-y-4 mt-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {[{l:"Toplam Ciro",v:"151.8k π",t:"+21%",up:true},{l:"Ort. Sipariş",v:"248π",t:"+5%",up:true},{l:"İptal Oranı",v:"%6.2",t:"+0.4%",up:false},{l:"Brüt Kar",v:"37.9k π",t:"+22%",up:true}].map(m=>(
+            {[{l:"Toplam Ciro",v:`${(toplamGelirR/1000).toFixed(1)}k π`,t:deltaMetni(buAyR?.gelir ?? 0, oncekiAyR?.gelir ?? 0),up:true},{l:"Ort. Sipariş",v:`${ortSiparisR}π`,t:"—",up:true},{l:"İptal Oranı",v:`%${iptalOraniR}`,t:"—",up:false},{l:"Tamamlanan Sipariş",v:`${tamamlananR}`,t:"—",up:true}].map(m=>(
               <Card key={m.l} className="border border-border shadow-none"><CardContent className="p-4"><p className="text-xl font-bold">{m.v}</p><p className="text-xs text-muted-foreground">{m.l}</p><p className={`text-xs mt-1 font-medium ${m.up?"text-green-600":"text-red-500"}`}>{m.t} önceki döneme</p></CardContent></Card>
             ))}
           </div>
@@ -1610,7 +1700,7 @@ function ReportsSection() {
             <CardHeader className="px-5 pt-5 pb-2"><CardTitle className="text-sm font-semibold">Aylık Gelir & Sipariş Trendi</CardTitle></CardHeader>
             <CardContent className="px-2 pb-4">
               <ResponsiveContainer width="100%" height={220}>
-                <LineChart data={MONTHLY}>
+                <LineChart data={aylik}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9"/>
                   <XAxis dataKey="ay" tick={{fontSize:11}} axisLine={false} tickLine={false}/>
                   <YAxis tick={{fontSize:11}} axisLine={false} tickLine={false}/>
@@ -1627,13 +1717,13 @@ function ReportsSection() {
             <CardHeader className="px-5 pt-5 pb-2"><CardTitle className="text-sm font-semibold">Kategori Satış Dağılımı</CardTitle></CardHeader>
             <CardContent className="px-2 pb-4">
               <ResponsiveContainer width="100%" height={180}>
-                <BarChart data={CAT_DATA} layout="vertical" barSize={14}>
+                <BarChart data={kategoriDagilim} layout="vertical" barSize={14}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9"/>
                   <XAxis type="number" tick={{fontSize:10}} axisLine={false} tickLine={false} tickFormatter={v=>`%${v}`}/>
                   <YAxis dataKey="name" type="category" tick={{fontSize:11}} axisLine={false} tickLine={false} width={80}/>
                   <RTooltip formatter={(v:number)=>`%${v}`} contentStyle={{fontSize:12,borderRadius:8}}/>
                   <Bar dataKey="value" radius={[0,4,4,0]}>
-                    {CAT_DATA.map((e,i)=><Cell key={i} fill={e.color}/>)}
+                    {kategoriDagilim.map((e,i)=><Cell key={i} fill={e.color}/>)}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
@@ -1642,7 +1732,7 @@ function ReportsSection() {
         </TabsContent>
         <TabsContent value="members" className="space-y-4 mt-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {[{l:"Toplam Üye",v:"1.247",t:"+14%",up:true},{l:"Bu Ay Yeni",v:"201",t:"+29%",up:true},{l:"VIP Üye",v:"89",t:"+12%",up:true},{l:"Pasif Üye",v:"143",t:"+3%",up:false}].map(m=>(
+            {[{l:"Toplam Üye",v:`${members.length}`,t:"—",up:true},{l:"Bu Ay Yeni",v:`${buAyR?.uye ?? 0}`,t:"—",up:true},{l:"VIP Üye",v:`${members.filter(m=>m.segment==="VIP").length}`,t:"—",up:true},{l:"Pasif Üye",v:`${members.filter(m=>m.status!=="aktif").length}`,t:"—",up:false}].map(m=>(
               <Card key={m.l} className="border border-border shadow-none"><CardContent className="p-4"><p className="text-xl font-bold">{m.v}</p><p className="text-xs text-muted-foreground">{m.l}</p><p className={`text-xs mt-1 font-medium ${m.up?"text-green-600":"text-red-500"}`}>{m.t}</p></CardContent></Card>
             ))}
           </div>
@@ -1650,7 +1740,7 @@ function ReportsSection() {
             <CardHeader className="px-5 pt-5 pb-2"><CardTitle className="text-sm font-semibold">Aylık Yeni Üye Kazanımı</CardTitle></CardHeader>
             <CardContent className="px-2 pb-4">
               <ResponsiveContainer width="100%" height={200}>
-                <AreaChart data={MONTHLY}>
+                <AreaChart data={aylik}>
                   <defs><linearGradient id="uyeGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#3b82f6" stopOpacity={0.15}/><stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/></linearGradient></defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9"/>
                   <XAxis dataKey="ay" tick={{fontSize:11}} axisLine={false} tickLine={false}/>
@@ -1664,7 +1754,7 @@ function ReportsSection() {
         </TabsContent>
         <TabsContent value="products" className="space-y-4 mt-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {[{l:"Toplam Ürün",v:"247",t:"+8%",up:true},{l:"Aktif",v:"201",t:"+5%",up:true},{l:"Stok Kritik",v:"12",t:"+4",up:false},{l:"Bu Ay Satış",v:"589",t:"+21%",up:true}].map(m=>(
+            {[{l:"Toplam Ürün",v:`${products.length}`,t:"—",up:true},{l:"Aktif",v:`${products.filter(p=>p.status==="aktif").length}`,t:"—",up:true},{l:"Stok Kritik",v:`${products.filter(p=>p.stock>0&&p.stock<=3).length}`,t:"—",up:false},{l:"Bu Ay Satış",v:`${buAyR?.siparis ?? 0}`,t:"—",up:true}].map(m=>(
               <Card key={m.l} className="border border-border shadow-none"><CardContent className="p-4"><p className="text-xl font-bold">{m.v}</p><p className="text-xs text-muted-foreground">{m.l}</p><p className={`text-xs mt-1 font-medium ${m.up?"text-green-600":"text-red-500"}`}>{m.t}</p></CardContent></Card>
             ))}
           </div>
@@ -2081,6 +2171,7 @@ export default function AdminPage() {
               amount: Number(o.total) || 0,
               status: map[o.status] || "hazirlaniyor",
               date: (o.created_at || "").slice(0, 10),
+              saat: (o.created_at || "").slice(11, 16),
               trackingNo: o.tracking_no || undefined,
               items: o.items?.length || 1,
             }))
@@ -2219,6 +2310,20 @@ export default function AdminPage() {
       body: JSON.stringify({ id: Number(id), status: onay ? "onaylandi" : "reddedildi", email: user, password: pass }),
     }).catch(() => {});
   };
+
+  const bugunKey = gunAnahtari(new Date());
+  const dunKey = gunAnahtari(new Date(Date.now() - 86400000));
+  const canliBugunCiro = orders.filter((o) => o.date === bugunKey && o.status !== "iptal").reduce((s, o) => s + o.amount, 0);
+  const canliDunCiro = orders.filter((o) => o.date === dunKey && o.status !== "iptal").reduce((s, o) => s + o.amount, 0);
+  const canliAktifSiparis = orders.filter((o) => o.status === "hazirlaniyor" || o.status === "kargoda").length;
+  const canliBekleyenIade = refunds.filter((r) => r.status === "bekliyor").length;
+  const canliSehirler = (() => {
+    const sayac = new Map<string, number>();
+    orders.forEach((o) => { const s = o.city || "Bilinmiyor"; sayac.set(s, (sayac.get(s) ?? 0) + 1); });
+    const liste = [...sayac.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const maks = liste[0]?.[1] || 1;
+    return liste.map(([city, n]) => ({ city, orders: n, pct: Math.round((n / maks) * 100) }));
+  })();
 
   const navGroups = [
     { label:"Ana",   items:[{ id:"dashboard",    icon:<LayoutDashboard className="h-4 w-4"/>, label:"Genel Bakış" }]},
@@ -2472,7 +2577,7 @@ export default function AdminPage() {
                   </div>
                 </div>
               )}
-              <AdminLiveStats />
+              <AdminLiveStats bugunCiro={canliBugunCiro} dunCiro={canliDunCiro} aktifSiparis={canliAktifSiparis} kullaniciSayisi={members.length} bekleyenIade={canliBekleyenIade} sehirler={canliSehirler} />
               <DashboardSection orders={orders} products={products} sellers={sellers} members={members} applications={applications} onNav={navigate} hiddenWidgets={hiddenWidgets} />
             </div>
           )}
@@ -2484,7 +2589,7 @@ export default function AdminPage() {
           {section==="returns"       && <ReturnsSection      refunds={refunds}     setRefunds={setRefunds} onDbStatus={dbIadeGuncelle}/>}
           {section==="finance"       && <div className="space-y-4"><FinanceSection payments={payments} setPayments={setPayments}/><AdminFinanceAdvanced /><AdminPricingRules /></div>}
           {section==="coupons"       && <CouponsSection      coupons={coupons}     setCoupons={setCoupons}/>}
-          {section==="reports"       && <div className="space-y-4"><ReportsSection/><AdminPredictiveSales /><AdminServiceHealth /><AdminReportExport /></div>}
+          {section==="reports"       && <div className="space-y-4"><ReportsSection orders={orders} members={members} products={products}/><AdminPredictiveSales /><AdminServiceHealth /><AdminReportExport /></div>}
           {section==="marketing"     && <div className="space-y-4"><MarketingSection/><AdminContentManager /><AdminABTest /><AdminEmailTemplates /><AdminWeeklyEmail /><AdminWaitlist /></div>}
           {section==="logs"          && <div className="space-y-4"><LogsSection logs={logs}/><AdminSecurityPanel /><AdminSentimentAnalysis /></div>}
           {section==="settings"      && <div className="space-y-4"><SettingsSection/><AdminTaskManager /><AdminRoleManagement /><AdminBulkArchive /></div>}

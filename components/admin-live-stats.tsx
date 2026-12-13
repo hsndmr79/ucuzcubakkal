@@ -9,23 +9,34 @@ import { RefreshCw, TrendingUp, ShoppingBag, Users, Zap } from "lucide-react";
 
 interface LiveMetric { label: string; value: string; sub: string; delta: string; up: boolean; color: string; }
 
-function randomDelta(base: number, spread: number) {
-  return Math.round(base + (Math.random() - 0.5) * spread);
-}
-
-export function AdminLiveStats() {
+export function AdminLiveStats({
+  bugunCiro = 0,
+  dunCiro = 0,
+  aktifSiparis = 0,
+  kullaniciSayisi = 0,
+  bekleyenIade = 0,
+  sehirler = [],
+}: {
+  bugunCiro?: number;
+  dunCiro?: number;
+  aktifSiparis?: number;
+  kullaniciSayisi?: number;
+  bekleyenIade?: number;
+  sehirler?: Array<{ city: string; orders: number; pct: number }>;
+}) {
   const [tick,        setTick]        = useState(0);
   const [lastUpdated, setLastUpdated] = useState("Az once");
   const [auto,        setAuto]        = useState(true);
   const [countdown,   setCountdown]   = useState(30);
 
+  const ciroDelta = dunCiro > 0 ? `${bugunCiro >= dunCiro ? "+" : "-"}%${Math.abs(Math.round(((bugunCiro - dunCiro) / dunCiro) * 100))}` : "—";
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const metrics = useMemo((): LiveMetric[] => [
-    { label: "Bugun Ciro",       value: `${randomDelta(4820, 400)} π`,  sub: "Canli",        delta: `+${randomDelta(12, 6)}%`, up: true,  color: "text-primary"  },
-    { label: "Aktif Siparis",    value: `${randomDelta(34, 10)}`,        sub: "Isleniyor",    delta: `+${randomDelta(3, 2)}`,   up: true,  color: "text-blue-600" },
-    { label: "Sitedeki Kullan.", value: `${randomDelta(218, 40)}`,       sub: "Canli",        delta: `+${randomDelta(8, 5)}%`,  up: true,  color: "text-green-600"},
-    { label: "Bekleyen Iade",    value: `${randomDelta(7, 4)}`,          sub: "Onay bekliyor",delta: `-${randomDelta(2, 1)}`,   up: false, color: "text-red-500"  },
-  ], [tick]);
+    { label: "Bugun Ciro",       value: `${bugunCiro} π`,                 sub: "Bugün",        delta: ciroDelta, up: bugunCiro >= dunCiro, color: "text-primary"  },
+    { label: "Aktif Siparis",    value: `${aktifSiparis}`,                sub: "Isleniyor",    delta: "—",       up: true,                   color: "text-blue-600" },
+    { label: "Sitedeki Kullan.", value: `${kullaniciSayisi}`,             sub: "Kayıtlı üye",  delta: "—",       up: true,                   color: "text-green-600"},
+    { label: "Bekleyen Iade",    value: `${bekleyenIade}`,                sub: "Onay bekliyor",delta: "—",       up: false,                  color: "text-red-500"  },
+  ], [tick, bugunCiro, dunCiro, aktifSiparis, kullaniciSayisi, bekleyenIade, ciroDelta]);
 
   // Otomatik yenileme — 30 saniyede bir
   useEffect(() => {
@@ -45,15 +56,7 @@ export function AdminLiveStats() {
     setCountdown(30);
   };
 
-  const CITY_DATA = [
-    { city: "Istanbul",  orders: 312, pct: 100 },
-    { city: "Ankara",    orders: 189, pct: 61  },
-    { city: "Izmir",     orders: 142, pct: 46  },
-    { city: "Bursa",     orders: 98,  pct: 31  },
-    { city: "Antalya",   orders: 87,  pct: 28  },
-    { city: "Adana",     orders: 64,  pct: 21  },
-    { city: "Diger",     orders: 221, pct: 71  },
-  ];
+  const CITY_DATA = sehirler;
 
   return (
     <div className="space-y-4">
@@ -111,6 +114,7 @@ export function AdminLiveStats() {
           <CardDescription className="text-xs">Bu ayin toplam siparisi ile karsilastirmali</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
+          {CITY_DATA.length === 0 && <p className="text-xs text-muted-foreground">Şehir bilgisi bulunan sipariş yok.</p>}
           {CITY_DATA.map(d => (
             <div key={d.city} className="space-y-1">
               <div className="flex items-center justify-between text-xs">
