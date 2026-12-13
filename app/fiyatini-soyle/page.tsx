@@ -7,115 +7,53 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tag, Clock, ShieldCheck, TrendingDown, CheckCircle2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  seedTalepler,
+  teklifleriYukle,
+  teklifleriKaydet,
+  otomatikTeklifler,
+  kalanYazi,
+  TEKLIF_KATEGORILER,
+  type Talep,
+  type Teklif,
+  type TeklifKabul,
+} from "@/lib/teklifler";
 
-// Fiyatını Sen Söyle: üye bütçesini yazar, satıcılar Pi ile yarışarak teklif verir.
+// Fiyatını Söyle: üye bütçesini yazar, satıcılar Pi ile yarışarak teklif verir.
 // Üye en ucuz teklifi kabul edince sipariş oluşur; tutar Güvenli Emanet'e alınır.
-
-type Teklif = { satici: string; fiyat: number; mesaj: string };
-type Talep = {
-  id: string;
-  urun: string;
-  kategori: string;
-  butce: number;
-  alici: string;
-  sure: string;
-  teklifler: Teklif[];
-};
-type Kabul = { satici: string; fiyat: number; siparisNo: string };
-
-const KATEGORILER = ["Elektronik", "Moda", "Ev & Yaşam", "Süpermarket", "Spor & Outdoor", "Kozmetik", "Anne & Çocuk", "Diğer"];
-
-const SATICI_HAVUZU: Record<string, string[]> = {
-  Elektronik: ["Teknoloji Dünyası", "SesDükkanı", "MobilAksesuar"],
-  Moda: ["Spor34", "GiyimKale", "ModaCenter"],
-  "Ev & Yaşam": ["EvAletleri", "MutfakPro", "Dekor34"],
-};
-
-const SEED_TALEPLER: Talep[] = [
-  {
-    id: "seed-1", urun: "Kablosuz Kulaklık (ANC, 40 saat pil)", kategori: "Elektronik", butce: 450, alici: "m***t", sure: "2 gün kaldı",
-    teklifler: [
-      { satici: "SesDükkanı", fiyat: 430, mesaj: "Kargo ücretsiz, bugün kargoda." },
-      { satici: "Teknoloji Dünyası", fiyat: 438, mesaj: "2 yıl garanti, faturası ile." },
-      { satici: "MobilAksesuar", fiyat: 445, mesaj: "Stokta hemen teslim." },
-    ],
-  },
-  {
-    id: "seed-2", urun: "Spor Ayakkabı (42 numara, koşu)", kategori: "Moda", butce: 600, alici: "a***a", sure: "1 gün kaldı",
-    teklifler: [
-      { satici: "Spor34", fiyat: 575, mesaj: "Orijinal ürün, değişim hakkı var." },
-      { satici: "Ayakkabı Dünyası", fiyat: 590, mesaj: "Yarın kargoda." },
-    ],
-  },
-  {
-    id: "seed-3", urun: "Espresso Kahve Makinesi (19 bar)", kategori: "Ev & Yaşam", butce: 2800, alici: "k***e", sure: "3 gün kaldı",
-    teklifler: [
-      { satici: "EvAletleri", fiyat: 2650, mesaj: "Ücretsiz kurulum desteği." },
-      { satici: "MutfakPro", fiyat: 2720, mesaj: "1 yıl ek garanti hediye." },
-    ],
-  },
-  {
-    id: "seed-4", urun: "Akıllı Saat (Series 9, GPS)", kategori: "Elektronik", butce: 1250, alici: "s***l", sure: "5 saat kaldı",
-    teklifler: [
-      { satici: "Teknoloji Dünyası", fiyat: 1180, mesaj: "Kapalı kutu, seri numaralı." },
-      { satici: "MobilAksesuar", fiyat: 1210, mesaj: "Ek kordon hediyeli." },
-    ],
-  },
-  {
-    id: "seed-5", urun: "Kış Montu (M beden, su geçirmez)", kategori: "Moda", butce: 750, alici: "z***n", sure: "3 gün kaldı",
-    teklifler: [
-      { satici: "GiyimKale", fiyat: 710, mesaj: "Beden değişimi ücretsiz." },
-      { satici: "ModaCenter", fiyat: 735, mesaj: "Aynı gün kargo." },
-    ],
-  },
-];
-
-const LS_KEY = "ucuzcu-fiyatini-soyle-v1";
-
-function otomatikTeklifler(butce: number, kategori: string): Teklif[] {
-  const havuz = SATICI_HAVUZU[kategori] ?? ["UcuzcuStore", "PazarYeri", "MegaSatış"];
-  return [
-    { satici: havuz[0], fiyat: Math.max(1, Math.round(butce * 0.94)), mesaj: "Bütçenizin altında teklif veriyoruz, kargo ücretsiz." },
-    { satici: havuz[1] ?? havuz[0], fiyat: Math.max(1, Math.round(butce * 0.97)), mesaj: "Aynı gün kargoda, Güvenli Emanet güvencesiyle." },
-  ];
-}
+// Veriler lib/teklifler.ts üzerinden satıcı paneliyle paylaşılır (aynı kayıt).
 
 export default function FiyatiniSoylePage() {
-  const [kullaniciTalepleri, setKullaniciTalepleri] = useState<Talep[]>([]);
-  const [kabul, setKabul] = useState<Record<string, Kabul>>({});
+  const [talepler, setTalepler] = useState<Talep[]>(() => seedTalepler());
+  const [kabul, setKabul] = useState<Record<string, TeklifKabul>>({});
   const [yuklendi, setYuklendi] = useState(false);
+  const [simdi, setSimdi] = useState(() => Date.now());
   const [filtre, setFiltre] = useState("Tümü");
   const [urun, setUrun] = useState("");
   const [kategori, setKategori] = useState("Elektronik");
   const [butce, setButce] = useState("");
-  const [sure, setSure] = useState("3 gün");
+  const [sure, setSure] = useState("72");
   const [hata, setHata] = useState("");
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(LS_KEY);
-      if (raw) {
-        const p = JSON.parse(raw);
-        if (Array.isArray(p.talepler)) setKullaniciTalepleri(p.talepler);
-        if (p.kabul && typeof p.kabul === "object") setKabul(p.kabul);
-      }
-    } catch {
-      /* yok say */
-    }
+    const v = teklifleriYukle();
+    setTalepler(v.talepler);
+    setKabul(v.kabul);
     setYuklendi(true);
   }, []);
 
   useEffect(() => {
     if (!yuklendi) return;
-    try {
-      localStorage.setItem(LS_KEY, JSON.stringify({ talepler: kullaniciTalepleri, kabul }));
-    } catch {
-      /* yok say */
-    }
-  }, [kullaniciTalepleri, kabul, yuklendi]);
+    teklifleriKaydet(talepler, kabul);
+  }, [talepler, kabul, yuklendi]);
 
-  const tumu: Talep[] = [...kullaniciTalepleri, ...SEED_TALEPLER];
-  const gorunen = filtre === "Tümü" ? tumu : tumu.filter((t) => t.kategori === filtre);
+  // Canlı geri sayım: her saniye güncelle
+  useEffect(() => {
+    const iv = setInterval(() => setSimdi(Date.now()), 1000);
+    return () => clearInterval(iv);
+  }, []);
+
+  const gorunen = filtre === "Tümü" ? talepler : talepler.filter((t) => t.kategori === filtre);
 
   const talepOlustur = (e: React.FormEvent) => {
     e.preventDefault();
@@ -135,10 +73,10 @@ export default function FiyatiniSoylePage() {
       kategori,
       butce: b,
       alici: "Sen",
-      sure: `${sure} kaldı`,
+      bitisAt: Date.now() + parseInt(sure, 10) * 3600000,
       teklifler: otomatikTeklifler(b, kategori),
     };
-    setKullaniciTalepleri((p) => [yeni, ...p]);
+    setTalepler((p) => [yeni, ...p]);
     setFiltre("Tümü");
     setUrun("");
     setButce("");
@@ -201,7 +139,7 @@ export default function FiyatiniSoylePage() {
                   onChange={(e) => setKategori(e.target.value)}
                   className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
                 >
-                  {KATEGORILER.map((k) => (
+                  {TEKLIF_KATEGORILER.map((k) => (
                     <option key={k} value={k}>{k}</option>
                   ))}
                 </select>
@@ -214,9 +152,9 @@ export default function FiyatiniSoylePage() {
                   onChange={(e) => setSure(e.target.value)}
                   className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
                 >
-                  <option value="24 saat">24 saat</option>
-                  <option value="3 gün">3 gün</option>
-                  <option value="7 gün">7 gün</option>
+                  <option value="24">24 saat</option>
+                  <option value="72">3 gün</option>
+                  <option value="168">7 gün</option>
                 </select>
               </div>
             </div>
@@ -237,7 +175,7 @@ export default function FiyatiniSoylePage() {
 
         {/* Kategori filtreleri */}
         <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
-          {["Tümü", ...KATEGORILER].map((k) => (
+          {["Tümü", ...TEKLIF_KATEGORILER].map((k) => (
             <button
               key={k}
               type="button"
@@ -263,13 +201,16 @@ export default function FiyatiniSoylePage() {
           {gorunen.map((t) => {
             const enIyi = t.teklifler.length ? Math.min(...t.teklifler.map((x) => x.fiyat)) : null;
             const kabulEdildi = kabul[t.id];
+            const doldu = t.bitisAt <= simdi;
             return (
               <article key={t.id} className="bg-card border border-border rounded-3xl p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="font-bold text-sm leading-snug">{t.urun}</h3>
                     <p className="text-[11px] text-muted-foreground mt-1">
-                      {t.alici} · {t.kategori} · <Clock className="h-3 w-3 inline -mt-0.5" /> {t.sure}
+                      {t.alici} · {t.kategori} ·{" "}
+                      <Clock className={cn("h-3 w-3 inline -mt-0.5", doldu && "text-red-500")} />{" "}
+                      <span className={cn("font-semibold tabular-nums", doldu && "text-red-500")}>{kalanYazi(t.bitisAt, simdi)}</span>
                     </p>
                   </div>
                   <div className="text-right flex-shrink-0">
@@ -306,8 +247,8 @@ export default function FiyatiniSoylePage() {
                         </div>
                         <p className="font-black text-base flex-shrink-0">{tk.fiyat}π</p>
                         {!kabulEdildi && (
-                          <Button size="sm" className="flex-shrink-0 h-9 text-xs font-black" onClick={() => kabulEt(t.id, tk)}>
-                            Kabul Et
+                          <Button size="sm" className="flex-shrink-0 h-9 text-xs font-black" disabled={doldu} onClick={() => kabulEt(t.id, tk)}>
+                            {doldu ? "Süre Doldu" : "Kabul Et"}
                           </Button>
                         )}
                       </div>

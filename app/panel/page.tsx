@@ -10,11 +10,12 @@ import {
   Copy, Search, Upload, FileCode, AlertCircle, CheckCircle, X,
   Loader2, Link2, Image as ImageIcon,
   RefreshCw, Clock, ArrowRightLeft, GripVertical, AlertTriangle, Rss,
-  Play, Pause, CheckCircle2 as CheckCircle2Icon, XCircle, Info, Sparkles, MessageSquarePlus,
+  Play, Pause, CheckCircle2 as CheckCircle2Icon, XCircle, Info, Sparkles, MessageSquarePlus, Tag,
 } from "lucide-react";
 import { Header } from "@/components/header";
 import { useAuth, dbToken } from "@/lib/auth-context";
 import { DEMO_YORUMLAR, type DemoYorum } from "@/lib/ai-araclar";
+import { teklifleriYukle, teklifleriKaydet, kalanYazi, type Talep as TeklifTalebi, type TeklifKabul } from "@/lib/teklifler";
 import { SellerEmailLogin } from "@/components/seller-email-login";
 import dynamic from "next/dynamic";
 const AiChatPanel       = dynamic(() => import("@/components/ai-chat-panel").then(m => ({ default: m.AiChatPanel })), { ssr: false });
@@ -189,6 +190,45 @@ function ArtisanPanel() {
     if (urlTab) setActiveTab(urlTab);
   }, [urlTab]);
 
+  // Gelen Teklifler (Fiyatını Söyle): üye taleplerine satıcı teklifi verme
+  const [teklifTalepleri, setTeklifTalepleri] = useState<TeklifTalebi[]>([]);
+  const [teklifKabul, setTeklifKabul] = useState<Record<string, TeklifKabul>>({});
+  const [teklifFiyatlar, setTeklifFiyatlar] = useState<Record<string, string>>({});
+  const [teklifMesajlar, setTeklifMesajlar] = useState<Record<string, string>>({});
+  const [teklifVerildi, setTeklifVerildi] = useState<string | null>(null);
+
+  useEffect(() => {
+    const v = teklifleriYukle();
+    setTeklifTalepleri(v.talepler);
+    setTeklifKabul(v.kabul);
+  }, []);
+
+  const teklifVer = (talepId: string) => {
+    const fiyat = parseInt(teklifFiyatlar[talepId] ?? "", 10);
+    if (!fiyat || fiyat <= 0) return;
+    const saticiAdi = user?.name ?? user?.piUsername ?? "Mağazam";
+    setTeklifTalepleri((prev) => {
+      const guncel = prev.map((t) =>
+        t.id === talepId
+          ? {
+              ...t,
+              teklifler: [
+                ...t.teklifler,
+                {
+                  satici: saticiAdi,
+                  fiyat,
+                  mesaj: (teklifMesajlar[talepId] ?? "").trim() || "Teklifim hazır, hemen kargoya verebilirim.",
+                },
+              ],
+            }
+          : t
+      );
+      teklifleriKaydet(guncel, teklifKabul);
+      return guncel;
+    });
+    setTeklifVerildi(talepId);
+  };
+
   // Klavye kısayolları: 1-8 sekmeler, N yeni ürün (yazarken devre dışı)
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -200,7 +240,7 @@ function ArtisanPanel() {
       const t = e.target as HTMLElement | null;
       if (t && ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) return;
       if (t?.isContentEditable) return;
-      const tabs = ["products", "orders", "analytics", "xml-feed", "store-editor", "profile", "ai-asistan", "forum"];
+      const tabs = ["products", "orders", "analytics", "xml-feed", "store-editor", "profile", "ai-asistan", "forum", "teklifler"];
       const n = parseInt(e.key, 10);
       if (n >= 1 && n <= 8) setActiveTab(tabs[n - 1]);
       if (e.key.toLocaleLowerCase("tr-TR") === "n") setDialogOpen(true);
@@ -1099,7 +1139,7 @@ function ArtisanPanel() {
         </Card>
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="w-full sm:w-auto grid grid-cols-4 sm:grid-cols-8 sm:flex gap-0.5">
+          <TabsList className="w-full sm:w-auto grid grid-cols-4 sm:flex gap-0.5 overflow-x-auto">
             <TabsTrigger value="products">Ürünlerim</TabsTrigger>
             <TabsTrigger value="orders">
               Siparişler
@@ -1122,6 +1162,11 @@ function ArtisanPanel() {
               <MessageSquarePlus className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Görüş</span>
               <span className="sm:hidden">Görüş</span>
+            </TabsTrigger>
+            <TabsTrigger value="teklifler" className="flex items-center gap-1.5">
+              <Tag className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Gelen Teklifler</span>
+              <span className="sm:hidden">Teklifler</span>
             </TabsTrigger>
           </TabsList>
 
@@ -2594,6 +2639,86 @@ function ArtisanPanel() {
                 />
               </CardContent>
             </Card>
+          </TabsContent>
+
+          {/* ── Gelen Teklifler (Fiyatını Söyle) ── */}
+          <TabsContent value="teklifler" className="space-y-4">
+            <Card>
+              <CardContent className="p-4">
+                <h3 className="font-bold flex items-center gap-2"><Tag className="h-4 w-4 text-primary" /> Gelen Teklifler</h3>
+                <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
+                  Üyeler ürün ve bütçe yazar, satıcılar yarışır. Bütçenin altında teklif ver, siparişi al; tutar Güvenli Emanet&apos;e alınır ve
+                  teslim onayına kadar emanette güvende bekler.
+                </p>
+              </CardContent>
+            </Card>
+            {teklifTalepleri.length === 0 ? (
+              <Card>
+                <CardContent className="p-6 text-sm text-muted-foreground">Şu an açık teklif talebi yok.</CardContent>
+              </Card>
+            ) : (
+              teklifTalepleri.map((t) => {
+                const doldu = t.bitisAt <= Date.now();
+                const benimAdim = user?.name ?? user?.piUsername;
+                const teklifimVar = benimAdim ? t.teklifler.some((x) => x.satici === benimAdim) : false;
+                return (
+                  <Card key={t.id}>
+                    <CardContent className="p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-bold text-sm leading-snug">{t.urun}</p>
+                          <p className="text-[11px] text-muted-foreground mt-1">
+                            {t.alici} · {t.kategori} · <span className={doldu ? "text-red-500 font-bold" : "font-semibold"}>{kalanYazi(t.bitisAt, Date.now())}</span>
+                          </p>
+                        </div>
+                        <div className="text-right flex-shrink-0">
+                          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide">Üye Bütçesi</p>
+                          <p className="font-black text-lg text-primary leading-none">{t.butce}π</p>
+                        </div>
+                      </div>
+
+                      {t.teklifler.length > 0 && (
+                        <div className="mt-3 flex flex-wrap gap-1.5">
+                          {t.teklifler.map((tk, i) => (
+                            <span key={i} className="text-[11px] font-semibold bg-muted rounded-full px-2.5 py-1">
+                              {tk.satici}: {tk.fiyat}π
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="mt-3 flex flex-col sm:flex-row gap-2">
+                        <Input
+                          type="number"
+                          min={1}
+                          placeholder="Teklifin (π)"
+                          value={teklifFiyatlar[t.id] ?? ""}
+                          disabled={doldu}
+                          onChange={(e) => setTeklifFiyatlar((p) => ({ ...p, [t.id]: e.target.value }))}
+                          className="sm:w-36"
+                        />
+                        <Input
+                          placeholder="Kısa mesaj (isteğe bağlı)"
+                          value={teklifMesajlar[t.id] ?? ""}
+                          disabled={doldu}
+                          onChange={(e) => setTeklifMesajlar((p) => ({ ...p, [t.id]: e.target.value }))}
+                          className="flex-1"
+                        />
+                        <Button size="sm" className="h-10 px-4 font-bold flex-shrink-0" disabled={doldu} onClick={() => teklifVer(t.id)}>
+                          {doldu ? "Süre Doldu" : "Teklif Ver"}
+                        </Button>
+                      </div>
+                      {teklifVerildi === t.id && (
+                        <p className="text-xs font-bold text-green-600 mt-2">Teklifin yayınlandı. Üye kabul ederse siparişin oluşur.</p>
+                      )}
+                      {teklifimVar && (
+                        <p className="text-[11px] text-muted-foreground mt-1">Bu talebe zaten teklifin var; yeni teklif ekleyerek güncelleyebilirsin.</p>
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })
+            )}
           </TabsContent>
 
           {/* ── Forum / Görüş & Öneri ── */}

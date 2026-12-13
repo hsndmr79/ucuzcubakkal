@@ -106,6 +106,8 @@ const FLASH_SALE_PRODUCTS = [
   { id:"f4", name:"Akıllı Saat Fitness",     seller:"SmartGear",  price:175, originalPrice:320, discount:45, rating:4.9, reviews:3102, image:"https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=800&q=80",      badge:"flash" },
   { id:"f5", name:"Deri Çanta Kadın",        seller:"LeatherCo",  price:149, originalPrice:280, discount:47, rating:4.8, reviews:1254, image:"https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=800&q=80",     badge:"flash" },
   { id:"f6", name:"Robot Süpürge",           seller:"HomeBot",    price:299, originalPrice:599, discount:50, rating:4.7, reviews:4210, image:"https://images.unsplash.com/photo-1558317374-067fb5f30001?auto=format&fit=crop&w=800&q=80",   badge:"flash" },
+  { id:"f7", name:"Kompakt Fotoğraf Makinesi 4K", seller:"TechStore", price:240, originalPrice:420, discount:43, rating:4.7, reviews:987,  image:"https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=800&q=80",  badge:"flash" },
+  { id:"f8", name:"Deri Omuz Çantası Kadın",    seller:"ModaHouse", price:135, originalPrice:260, discount:48, rating:4.8, reviews:1102, image:"https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=800&q=80",  badge:"flash" },
 ];
 
 const FEATURED_PRODUCTS = [
@@ -117,6 +119,12 @@ const FEATURED_PRODUCTS = [
   { id:"6",  name:"Oyuncu Kulaklığı RGB",       seller:"GamerZone",     price:199, originalPrice:299, discount:33, rating:4.8, reviews:2876, image:"https://images.unsplash.com/photo-1583394838336-acd977736f90?auto=format&fit=crop&w=800&q=80",   badge:"cok-satan", freeShip:false },
   { id:"7",  name:"Çocuk Puzzle 500 Parça",    seller:"KidsToys",      price:35,  originalPrice:55,  discount:36, rating:4.9, reviews:4521, image:"https://images.unsplash.com/photo-1558060370-d644479cb6f7?auto=format&fit=crop&w=800&q=80",   badge:"yeni",      freeShip:true  },
   { id:"8",  name:"Güneş Gözlüğü UV400",      seller:"OpticPlus",     price:75,  originalPrice:120, discount:38, rating:4.7, reviews:1876, image:"https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=800&q=80",  badge:"indirim",   freeShip:false },
+  { id:"13", name:"Dizüstü Bilgisayar 14 inç", seller:"Teknoloji Dünyası", price:899, originalPrice:1299, discount:31, rating:4.8, reviews:3210, image:"https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=800&q=80",  badge:"cok-satan",  freeShip:true  },
+  { id:"14", name:"Klasik Kol Saati",         seller:"SaatTur",        price:320, originalPrice:450,  discount:29, rating:4.9, reviews:1876, image:"https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80",   badge:"yeni",       freeShip:true  },
+  { id:"15", name:"Parfüm 100ml",             seller:"BeautyShop",    price:145, originalPrice:230,  discount:37, rating:4.7, reviews:2450, image:"https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=800&q=80",   badge:"indirim",    freeShip:false },
+  { id:"16", name:"Makyaj Fırça Seti 12'li",  seller:"BeautyShop",    price:65,  originalPrice:110,  discount:41, rating:4.8, reviews:3102, image:"https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=800&q=80",   badge:"yeni",       freeShip:true  },
+  { id:"17", name:"Bluetooth Hoparlör",       seller:"SesDükkanı",     price:85,  originalPrice:150,  discount:43, rating:4.6, reviews:1540, image:"https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=800&q=80",   badge:"indirim",    freeShip:true  },
+  { id:"18", name:"Evde Spor Seti",           seller:"SportZone",     price:70,  originalPrice:115,  discount:39, rating:4.7, reviews:1120, image:"https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=800&q=80",   badge:"yeni",       freeShip:true  },
 ];
 
 const SELLERS = [
@@ -124,6 +132,8 @@ const SELLERS = [
   { id:"s2", name:"FashionHub", rating:4.8, products:876,  verified:true, color:"bg-rose-500"  },
   { id:"s3", name:"HomeBot",    rating:4.7, products:432,  verified:true, color:"bg-amber-500" },
   { id:"s4", name:"SportZone",  rating:4.9, products:654,  verified:true, color:"bg-green-600" },
+  { id:"s5", name:"Teknoloji Dünyası", rating:4.8, products:980, verified:true, color:"bg-sky-600" },
+  { id:"s6", name:"ModaCenter", rating:4.7, products:760, verified:true, color:"bg-fuchsia-500" },
 ];
 
 const ALL_PRODUCTS = [
