@@ -149,6 +149,94 @@ function ProfilePage() {
     label: "", fullName: "", phone: "", city: "", district: "", line: "",
   });
 
+  // ── Üye verisi kalıcılığı (yerel kayıt) + veritabanı siparişleri ──
+  const uyeKey = user?.piUsername ? `ucuzcubakkal_uye_${user.piUsername}` : null;
+  const [kayitYuklendi, setKayitYuklendi] = useState(false);
+
+  useEffect(() => {
+    if (!profileName && user?.name) setProfileName(user.name);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
+  useEffect(() => {
+    if (!uyeKey) return;
+    try {
+      const ham = localStorage.getItem(uyeKey);
+      if (ham) {
+        const k: any = JSON.parse(ham);
+        if (Array.isArray(k.adresler)) setAddresses(k.adresler);
+        if (Array.isArray(k.favoriler)) setProfileFavorites(k.favoriler);
+        if (Array.isArray(k.yorumlar)) setReviews(k.yorumlar);
+        if (k.bildirimler) setNotifications(k.bildirimler);
+        if (typeof k.profilAdi === "string" && k.profilAdi) setProfileName(k.profilAdi);
+        if (typeof k.avatar === "string" && k.avatar) setAvatarUrl(k.avatar);
+        if (Array.isArray(k.iptalEdilenler) && k.iptalEdilenler.length) {
+          setOrders((prev) => prev.map((o) =>
+            k.iptalEdilenler.includes(o.id) ? { ...o, status: "iptal", statusLabel: "İptal Edildi" } : o
+          ));
+        }
+      }
+    } catch { /* kayıt okunamazsa demo veriyle devam et */ }
+    setKayitYuklendi(true);
+  }, [uyeKey]);
+
+  useEffect(() => {
+    if (!kayitYuklendi || !uyeKey) return;
+    try {
+      const kayit = {
+        adresler: addresses,
+        favoriler: profileFavorites,
+        yorumlar: reviews,
+        bildirimler: notifications,
+        profilAdi: profileName,
+        avatar: avatarUrl,
+        iptalEdilenler: orders.filter((o) => o.status === "iptal").map((o) => o.id),
+      };
+      localStorage.setItem(uyeKey, JSON.stringify(kayit));
+    } catch { /* kota doluysa sessiz geç */ }
+  }, [kayitYuklendi, uyeKey, addresses, profileFavorites, reviews, notifications, profileName, avatarUrl, orders]);
+
+  // Veritabanındaki siparişleri üye paneline ekle (demo siparişlerle tekrar etmeden)
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/db/siparisler")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!alive || !d?.siparisler?.length) return;
+        let iptaller: string[] = [];
+        try {
+          if (uyeKey) {
+            const k: any = JSON.parse(localStorage.getItem(uyeKey) || "{}");
+            if (Array.isArray(k.iptalEdilenler)) iptaller = k.iptalEdilenler;
+          }
+        } catch { /* yoksay */ }
+        const durumMap: Record<string, { status: string; statusLabel: string }> = {
+          pending: { status: "hazirlaniyor", statusLabel: "Hazırlanıyor" },
+          shipped: { status: "kargoda", statusLabel: "Kargoda" },
+          delivered: { status: "teslim_edildi", statusLabel: "Teslim Edildi" },
+          cancelled: { status: "iptal", statusLabel: "İptal Edildi" },
+        };
+        const mapped = d.siparisler.map((o: any) => {
+          const id = `UB-${o.id}`;
+          const dm = durumMap[o.status] || durumMap.pending;
+          const iptalMi = iptaller.includes(id);
+          return {
+            id,
+            date: (o.created_at || "").slice(0, 10) ? new Date(o.created_at).toLocaleDateString("tr-TR") : "",
+            status: iptalMi ? "iptal" : dm.status,
+            statusLabel: iptalMi ? "İptal Edildi" : dm.statusLabel,
+            items: (o.items || []).map((it: any) => ({ name: it.name, qty: it.qty, price: it.price })),
+            total: o.total,
+            trackingNo: o.tracking_no || null,
+            artisan: "Ucuzcubakkal Satıcısı",
+          };
+        });
+        setOrders((prev) => [...mapped.filter((m: any) => !prev.some((p) => p.id === m.id)), ...prev]);
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [uyeKey]);
+
   if (!isLoggedIn) {
     return (
       <div className="min-h-screen bg-background flex flex-col">
@@ -202,12 +290,20 @@ function ProfilePage() {
   const handleSubmitReview = () => {
     if (!reviewText.trim() || !reviewOrder) return;
     setReviewSubmitting(true);
+    const urunAdi = reviewOrder.items?.[0]?.name ?? "Ürün";
+    const saticiAdi = reviewOrder.artisan ?? "";
+    const puan = reviewRating;
+    const metin = reviewText.trim();
     setTimeout(() => {
+      setReviews((prev) => [
+        { id: `r-${Date.now()}`, product: urunAdi, artisan: saticiAdi, rating: puan, text: metin, date: new Date().toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) },
+        ...prev,
+      ]);
       setReviewSubmitting(false);
       setReviewOrder(null);
       setReviewText("");
       setReviewRating(5);
-      toast({ title: "Yorumunuz gönderildi", description: "Teşekkürler! Yorumunuz incelendikten sonra yayınlanacak.", duration: 4000 });
+      toast({ title: "Yorumunuz gönderildi", description: "Teşekkürler! Yorumunuz Yorumlar sekmesinde görüntülenebilir.", duration: 4000 });
     }, 1000);
   };
 
@@ -452,7 +548,7 @@ function ProfilePage() {
         </DialogContent>
       </Dialog>
 
-      <div className="container mx-auto px-4 py-6 max-w-lg space-y-4">
+      <div className="container mx-auto px-4 py-6 max-w-3xl space-y-4">
 
         {/* Profil kartı */}
         <Card>
@@ -492,18 +588,18 @@ function ProfilePage() {
             </div>
 
             <div className="grid grid-cols-3 gap-4 mt-6 pt-4 border-t border-border">
-              <div className="text-center">
+              <button type="button" className="text-center hover:opacity-70 transition-opacity" onClick={() => setActiveTab("orders")}>
                 <p className="text-2xl font-bold text-primary">{orders.length}</p>
                 <p className="text-xs text-muted-foreground">Sipariş</p>
-              </div>
-              <div className="text-center">
+              </button>
+              <button type="button" className="text-center hover:opacity-70 transition-opacity" onClick={() => setActiveTab("favorites")}>
                 <p className="text-2xl font-bold text-primary">{profileFavorites.length}</p>
                 <p className="text-xs text-muted-foreground">Favori</p>
-              </div>
-              <div className="text-center">
-                <p className="text-2xl font-bold text-primary">5</p>
+              </button>
+              <button type="button" className="text-center hover:opacity-70 transition-opacity" onClick={() => setActiveTab("reviews")}>
+                <p className="text-2xl font-bold text-primary">{reviews.length}</p>
                 <p className="text-xs text-muted-foreground">Yorum</p>
-              </div>
+              </button>
             </div>
 
             {/* Profil tamamlanma */}
@@ -547,7 +643,7 @@ function ProfilePage() {
         </Card>
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-7 mb-4">
+          <TabsList className="flex w-full overflow-x-auto mb-4 gap-0.5 [&>button]:shrink-0 [&>button]:px-3 [&>button]:text-xs sm:[&>button]:text-sm">
             <TabsTrigger value="orders">Siparişler</TabsTrigger>
             <TabsTrigger value="favorites">Favoriler</TabsTrigger>
             <TabsTrigger value="reviews">Yorumlar</TabsTrigger>
@@ -618,6 +714,20 @@ function ProfilePage() {
                         </div>
                       ))}
                       <Separator className="my-3" />
+                      {(() => {
+                        const adimIdx = order.status === "hazirlaniyor" ? 1 : order.status === "kargoda" ? 2 : order.status === "teslim_edildi" ? 3 : -1;
+                        if (adimIdx < 0) return null;
+                        return (
+                          <div className="flex items-center gap-1 my-3" aria-label="Sipariş durumu">
+                            {["Alındı", "Hazırlanıyor", "Kargoda", "Teslim Edildi"].map((adim, i) => (
+                              <div key={adim} className="flex-1">
+                                <div className={`h-1.5 rounded-full ${i <= adimIdx ? "bg-primary" : "bg-muted"}`} />
+                                <p className={`text-center text-[10px] mt-1 ${i <= adimIdx ? "font-bold text-primary" : "text-muted-foreground"}`}>{adim}</p>
+                              </div>
+                            ))}
+                          </div>
+                        );
+                      })()}
                       {order.trackingNo ? (
                         <div className="flex items-center gap-2 text-sm">
                           <MapPin className="h-4 w-4 text-primary" />
@@ -639,7 +749,7 @@ function ProfilePage() {
                           variant="outline" size="sm" className="flex-1"
                           onClick={() => {
                             order.items.forEach((item) => {
-                              addItem({ productId: Number(order.id.replace("ORD-", "")), name: item.name, artisan: order.artisan, price: item.price, quantity: item.qty, image: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80" });
+                              addItem({ productId: Number(order.id.replace(/\D/g, "")) || 0, name: item.name, artisan: order.artisan, price: item.price, quantity: item.qty, image: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80" });
                             });
                           }}
                         >
@@ -683,6 +793,17 @@ function ProfilePage() {
                 </CardContent>
               </Card>
             ))}
+
+            {(orderStatusFilter === "all" ? orders : orders.filter((o) => o.status === orderStatusFilter)).length === 0 && (
+              <Card>
+                <CardContent className="p-8 text-center">
+                  <ShoppingBag className="h-10 w-10 mx-auto text-muted-foreground/50 mb-3" />
+                  <p className="font-bold text-sm mb-1">Bu durumda siparişiniz yok</p>
+                  <p className="text-xs text-muted-foreground mb-4">Alışverişe başlayarak ilk siparişinizi oluşturabilirsiniz.</p>
+                  <Link href="/"><Button size="sm">Alışverişe Başla</Button></Link>
+                </CardContent>
+              </Card>
+            )}
 
             {/* Guvenli Emanet Sistemi */}
             <EscrowPaymentPanel />
