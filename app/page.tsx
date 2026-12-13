@@ -40,11 +40,14 @@ import {
   Ticket,
   User,
   Footprints,
+  X,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCart } from "@/lib/cart-context";
 import { useAuth } from "@/lib/auth-context";
 import { Header } from "@/components/header";
+import { cn } from "@/lib/utils";
+import { UYE_PUAN, UYE_KARGODA_SAYI } from "@/lib/uye-araclar";
 
 const QuickViewModal = dynamic(() => import("@/components/quick-view-modal").then(m => ({ default: m.QuickViewModal })), { ssr: false });
 const RecentlyViewed = dynamic(() => import("@/components/recently-viewed").then(m => ({ default: m.RecentlyViewed })), { ssr: false });
@@ -364,7 +367,7 @@ export default function HomePage() {
   const [visibleCount, setVisibleCount]         = useState(PAGE_SIZE);
   const [loadingMore,  setLoadingMore]          = useState(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, user } = useAuth();
 
   // Günün Fırsatı: günün ürününe gece yarısına kadar canlı geri sayım
   const [gunBitis] = useState(() => {
@@ -380,6 +383,152 @@ export default function HomePage() {
   const gununFirsati = FLASH_SALE_PRODUCTS[Math.floor(Date.now() / 86400000) % FLASH_SALE_PRODUCTS.length];
   const kalanSn = Math.max(0, Math.floor((gunBitis - simdiTick) / 1000));
   const gunSayim = `${String(Math.floor(kalanSn / 3600)).padStart(2, "0")}:${String(Math.floor((kalanSn % 3600) / 60)).padStart(2, "0")}:${String(kalanSn % 60).padStart(2, "0")}`;
+
+  // Hikâyeler çubuğu + kişisel karşılama şeridi (demo)
+  const [acikHikaye, setAcikHikaye] = useState<string | null>(null);
+  const [gorulenler, setGorulenler] = useState<string[]>([]);
+  const hikayeler: Array<{ id: string; baslik: string; harf?: string }> = [
+    { id: "gunun", baslik: "Günün Fırsatı" },
+    { id: "flash", baslik: "Flaş İndirim" },
+    { id: "yeni", baslik: "Yeni Gelenler" },
+    { id: "fiyatini", baslik: "Fiyatını Söyle" },
+    { id: "ayse", baslik: "Ayşe Hanım", harf: "A" },
+    { id: "mehmet", baslik: "Mehmet Usta", harf: "M" },
+  ];
+  const hikayeAc = (id: string) => {
+    setAcikHikaye(id);
+    setGorulenler((p) => (p.includes(id) ? p : [...p, id]));
+  };
+  const hikayeIkon = (id: string) => {
+    switch (id) {
+      case "gunun": return Zap;
+      case "flash": return Flame;
+      case "yeni": return Sparkles;
+      case "fiyatini": return Percent;
+      default: return null;
+    }
+  };
+  const selamlama = (() => {
+    const s = new Date().getHours();
+    return s < 12 ? "Günaydın" : s < 18 ? "İyi günler" : "İyi akşamlar";
+  })();
+  const kisiAdi = user?.name?.split(" ")[0] ?? user?.piUsername ?? "";
+
+  const urunSatiri = (p: (typeof ALL_PRODUCTS)[number]) => (
+    <Link key={p.id} href={`/urun/${p.id}`} onClick={() => setAcikHikaye(null)} className="flex items-center gap-3 rounded-2xl border border-border p-2.5 hover:bg-muted/50 transition">
+      <img src={p.image} alt={p.name} className="h-12 w-12 rounded-xl object-cover flex-shrink-0" />
+      <span className="flex-1 min-w-0">
+        <span className="block text-sm font-bold leading-tight line-clamp-2">{p.name}</span>
+        <span className="block text-[11px] text-muted-foreground">{p.seller}</span>
+      </span>
+      <span className="text-right flex-shrink-0">
+        <span className="block font-black text-primary">{p.price}π</span>
+        {p.originalPrice > p.price && <span className="block text-[11px] text-muted-foreground line-through">{p.originalPrice}π</span>}
+      </span>
+    </Link>
+  );
+
+  const hikayeIcerik = (id: string) => {
+    if (id === "gunun") {
+      return (
+        <div>
+          <img src={gununFirsati.image} alt={gununFirsati.name} className="h-52 w-full object-cover" />
+          <div className="p-4">
+            <p className="font-black text-base leading-snug">{gununFirsati.name}</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              {gununFirsati.seller} · ★ {gununFirsati.rating} ({gununFirsati.reviews} yorum)
+            </p>
+            <div className="flex items-center gap-2 mt-2 flex-wrap">
+              <span className="font-black text-primary text-2xl">{gununFirsati.price}π</span>
+              <span className="text-sm text-muted-foreground line-through">{gununFirsati.originalPrice}π</span>
+              <span className="text-[10px] font-black bg-destructive text-destructive-foreground rounded-md px-1.5 py-0.5">-%{gununFirsati.discount}</span>
+              <span className="ml-auto text-xs font-black tabular-nums bg-primary/10 text-primary rounded-full px-2.5 py-1">Bitiş: {gunSayim}</span>
+            </div>
+            <Link href={`/urun/${gununFirsati.id}`} onClick={() => setAcikHikaye(null)} className="block mt-4 text-center pi-gradient text-white font-black rounded-full py-3">
+              Fırsatı Yakala
+            </Link>
+          </div>
+        </div>
+      );
+    }
+    if (id === "flash") {
+      return (
+        <div className="p-4">
+          <p className="font-black flex items-center gap-2">
+            <Flame className="h-5 w-5 text-destructive" /> Flaş İndirim
+          </p>
+          <p className="text-xs text-muted-foreground mt-1 mb-3">
+            Bugün fiyatı düşenler tükenmeden yakala. Bitiş: <span className="tabular-nums font-bold">{gunSayim}</span>
+          </p>
+          <div className="space-y-2">{FLASH_SALE_PRODUCTS.slice(0, 3).map((p) => urunSatiri(p))}</div>
+          <Link href="/kampanyalar" onClick={() => setAcikHikaye(null)} className="block mt-4 text-center pi-gradient text-white font-black rounded-full py-3">
+            Tüm Flaş Ürünler
+          </Link>
+        </div>
+      );
+    }
+    if (id === "yeni") {
+      return (
+        <div className="p-4">
+          <p className="font-black flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-primary" /> Yeni Gelenler
+          </p>
+          <p className="text-xs text-muted-foreground mt-1 mb-3">Taze fırsatları ilk sen keşfet.</p>
+          <div className="space-y-2">{FEATURED_PRODUCTS.filter((p) => p.badge === "yeni").slice(0, 3).map((p) => urunSatiri(p))}</div>
+        </div>
+      );
+    }
+    if (id === "fiyatini") {
+      return (
+        <div className="p-4 text-center">
+          <div className="mx-auto h-16 w-16 rounded-full pi-gradient text-white flex items-center justify-center">
+            <Percent className="h-8 w-8" />
+          </div>
+          <p className="font-black text-lg mt-3">Fiyatını Sen Söyle</p>
+          <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
+            Bütçeni yaz, satıcılar senin için yarışsın. En ucuz teklifi kabul et; paran Güvenli Emanet&apos;te güvende bekler.
+          </p>
+          <Link href="/fiyatini-soyle" onClick={() => setAcikHikaye(null)} className="block mt-4 pi-gradient text-white font-black rounded-full py-3">
+            Teklif Ver
+          </Link>
+        </div>
+      );
+    }
+    if (id === "ayse") {
+      const urun = ALL_PRODUCTS.find((p) => p.id === "11");
+      return (
+        <div className="p-4">
+          <div className="flex items-center gap-3">
+            <span className="h-12 w-12 rounded-full bg-gradient-to-tr from-amber-400 via-fuchsia-500 to-violet-600 text-white font-black flex items-center justify-center text-lg flex-shrink-0">A</span>
+            <div>
+              <p className="font-black">Ayşe Hanım Atölyesi</p>
+              <p className="text-xs text-muted-foreground">El dokuma · Menteşe</p>
+            </div>
+          </div>
+          <p className="text-sm text-muted-foreground leading-relaxed mt-3">
+            &ldquo;Annemin bana öğrettiği el dokuma tekniklerini yaşatmak için bu yola girdim. Her ürün, geleneksel motiflerin modern yorumunu taşıyor.&rdquo;
+          </p>
+          {urun && <div className="mt-3">{urunSatiri(urun)}</div>}
+        </div>
+      );
+    }
+    const urunM = ALL_PRODUCTS.find((p) => p.id === "12");
+    return (
+      <div className="p-4">
+        <div className="flex items-center gap-3">
+          <span className="h-12 w-12 rounded-full bg-gradient-to-tr from-amber-400 via-fuchsia-500 to-violet-600 text-white font-black flex items-center justify-center text-lg flex-shrink-0">M</span>
+          <div>
+            <p className="font-black">Bakırcı Mehmet Usta</p>
+            <p className="text-xs text-muted-foreground">Telkari &amp; bakır işleme</p>
+          </div>
+        </div>
+        <p className="text-sm text-muted-foreground leading-relaxed mt-3">
+          &ldquo;Bakırı telkari tekniğiyle tek tek işliyorum; her parça elimden çıkıyor, imzamı üzerinde taşıyor.&rdquo;
+        </p>
+        {urunM && <div className="mt-3">{urunSatiri(urunM)}</div>}
+      </div>
+    );
+  };
 
   // IntersectionObserver — infinite scroll
   useEffect(() => {
@@ -407,6 +556,49 @@ export default function HomePage() {
       <Header />
 
       <main className="pb-20">
+
+        {/* ── Kişisel karşılama şeridi ── */}
+        <section className="px-4 pt-3">
+          <div className="bg-card border border-border rounded-2xl px-4 py-3 flex items-center gap-3">
+            <img src="/asistan-profil.jpg" alt="Umay" className="h-11 w-11 rounded-full object-cover ring-2 ring-primary/30 flex-shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="font-black text-sm leading-tight truncate">
+                {selamlama}
+                {kisiAdi ? ` ${kisiAdi}` : ""}!
+              </p>
+              <p className="text-xs text-muted-foreground leading-snug">
+                {isLoggedIn
+                  ? `${UYE_PUAN.toLocaleString("tr-TR")} puan • ${UYE_KARGODA_SAYI} aktif siparişin var`
+                  : "Giriş yap; puanların ve siparişlerin burada görünsün."}
+              </p>
+            </div>
+            <Link href={isLoggedIn ? "/profil" : "/giris"} className="pi-gradient text-white text-xs font-black px-3.5 py-2 rounded-full flex-shrink-0 active:scale-95 transition">
+              {isLoggedIn ? "Panelim" : "Giriş Yap"}
+            </Link>
+          </div>
+        </section>
+
+        {/* ── Hikâyeler çubuğu ── */}
+        <section className="pt-4" aria-label="Hikâyeler">
+          <div className="flex gap-4 overflow-x-auto px-4 pb-1 scrollbar-hide">
+            {hikayeler.map((h) => {
+              const Icon = hikayeIkon(h.id);
+              const goruldu = gorulenler.includes(h.id);
+              return (
+                <button key={h.id} type="button" onClick={() => hikayeAc(h.id)} className="flex flex-col items-center gap-1.5 flex-shrink-0 active:scale-95 transition">
+                  <span className={cn("rounded-full p-[3px]", goruldu ? "bg-border" : "bg-gradient-to-tr from-amber-400 via-fuchsia-500 to-violet-600")}>
+                    <span className="block rounded-full bg-background p-[2px]">
+                      <span className="h-14 w-14 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+                        {Icon ? <Icon className="h-6 w-6" /> : <span className="text-lg font-black">{h.harf}</span>}
+                      </span>
+                    </span>
+                  </span>
+                  <span className="text-[10px] font-semibold w-16 text-center leading-tight line-clamp-1">{h.baslik}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
         {/* ── Hero Carousel + Yan Kampanya Kartları (Trendyol düzeni) ── */}
         <section className="px-3 pt-3 pb-0">
@@ -755,6 +947,27 @@ export default function HomePage() {
           </div>
         </section>
       </main>
+
+      {/* ── Hikâye tam ekran kartı ── */}
+      {acikHikaye && (
+        <div className="fixed inset-0 z-[80] bg-black/90 flex items-center justify-center p-4" onClick={() => setAcikHikaye(null)}>
+          <div
+            className="relative w-full max-w-sm bg-card rounded-[1.5rem] max-h-[88vh] overflow-y-auto animate-slide-up"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 via-fuchsia-500 to-violet-600 z-10" />
+            <button
+              type="button"
+              onClick={() => setAcikHikaye(null)}
+              aria-label="Hikâyeyi kapat"
+              className="absolute top-3 right-3 z-20 h-8 w-8 rounded-full bg-black/55 text-white flex items-center justify-center active:scale-95 transition"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            {hikayeIcerik(acikHikaye)}
+          </div>
+        </div>
+      )}
 
       {/* Quick view modal */}
       {quickViewProduct && (
