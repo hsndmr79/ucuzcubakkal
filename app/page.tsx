@@ -366,6 +366,21 @@ export default function HomePage() {
   const sentinelRef = useRef<HTMLDivElement>(null);
   const { isLoggedIn } = useAuth();
 
+  // Günün Fırsatı: günün ürününe gece yarısına kadar canlı geri sayım
+  const [gunBitis] = useState(() => {
+    const d = new Date();
+    d.setHours(23, 59, 59, 999);
+    return d.getTime();
+  });
+  const [simdiTick, setSimdiTick] = useState(() => Date.now());
+  useEffect(() => {
+    const iv = setInterval(() => setSimdiTick(Date.now()), 1000);
+    return () => clearInterval(iv);
+  }, []);
+  const gununFirsati = FLASH_SALE_PRODUCTS[Math.floor(Date.now() / 86400000) % FLASH_SALE_PRODUCTS.length];
+  const kalanSn = Math.max(0, Math.floor((gunBitis - simdiTick) / 1000));
+  const gunSayim = `${String(Math.floor(kalanSn / 3600)).padStart(2, "0")}:${String(Math.floor((kalanSn % 3600) / 60)).padStart(2, "0")}:${String(kalanSn % 60).padStart(2, "0")}`;
+
   // IntersectionObserver — infinite scroll
   useEffect(() => {
     const el = sentinelRef.current;
@@ -572,6 +587,36 @@ export default function HomePage() {
                 </Link>
               ))}
             </div>
+          </div>
+        </section>
+
+        {/* ── Günün Fırsatı ── */}
+        <section className="px-4 py-2">
+          <div className="rounded-2xl border border-primary/20 bg-card overflow-hidden">
+            <div className="pi-gradient text-white px-4 py-3 flex items-center justify-between">
+              <p className="font-black text-sm flex items-center gap-2">
+                <Zap className="h-4 w-4 text-[#FDBA42]" /> Günün Fırsatı
+              </p>
+              <p className="text-xs font-black tabular-nums bg-white/15 rounded-full px-2.5 py-1">Bitiş: {gunSayim}</p>
+            </div>
+            <Link href={`/urun/${gununFirsati.id}`} className="flex items-center gap-4 p-4">
+              <img src={gununFirsati.image} alt={gununFirsati.name} className="h-20 w-20 rounded-2xl object-cover flex-shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="font-bold text-sm leading-snug line-clamp-2">{gununFirsati.name}</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  {gununFirsati.seller} · ★ {gununFirsati.rating} ({gununFirsati.reviews})
+                </p>
+                <p className="mt-1">
+                  <span className="font-black text-primary text-lg">{gununFirsati.price}π</span>{" "}
+                  <span className="text-xs text-muted-foreground line-through">{gununFirsati.originalPrice}π</span>{" "}
+                  <span className="text-[10px] font-black bg-destructive text-destructive-foreground rounded-md px-1.5 py-0.5 align-middle">
+                    -%{gununFirsati.discount}
+                  </span>
+                </p>
+              </div>
+              <ChevronRight className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+            </Link>
+
           </div>
         </section>
 
