@@ -19,7 +19,7 @@ export async function generateMetadata({
   return generateSEO({
     title: product.name,
     description: product.description.slice(0, 160),
-    path: `/urun/${id}/${toSlug(product.name)}`,
+    path: `/urun/${id}`,
     image: product.images[0],
   });
 }

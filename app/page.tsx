@@ -577,6 +577,7 @@ export default function HomePage() {
       <Header />
 
       <main className="pb-20">
+        <h1 className="sr-only">Ucuzcubakkal — Pi (π) ile Alışverişin Pazaryeri</h1>
 
         {/* ── Kişisel karşılama şeridi ── */}
         <section className="px-4 pt-3">

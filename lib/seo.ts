@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 const SITE_URL = "https://ucuzcubakkal.com";
-const SITE_NAME = "Ucuzcu Bakkal";
+const SITE_NAME = "Ucuzcubakkal";
 
 // ─── Slug üretici ───────────────────────────────────────────────────────────
 // Kötü: /urun/12345   İyi: /urun/1/el-yapimi-deri-cuzdan
@@ -15,8 +15,10 @@ export function toSlug(text: string): string {
     .replace(/\s+/g, "-");
 }
 
-export function productCanonicalUrl(id: string, name: string): string {
-  return `${SITE_URL}/urun/${id}/${toSlug(name)}`;
+export function productCanonicalUrl(id: string, _name?: string): string {
+  // Ürün rotası tek segmentlidir (/urun/[id]); slug'lı kanonik 404'e işaret ederdi.
+  void _name;
+  return `${SITE_URL}/urun/${id}`;
 }
 
 export function categoryCanonicalUrl(slug: string): string {
@@ -33,7 +35,7 @@ interface SEOProps {
 
 export function generateSEO({ title, description, path = "", image }: SEOProps): Metadata {
   const url = encodeURI(`${SITE_URL}${path}`);
-  const ogImage = image ? encodeURI(image) : `${SITE_URL}/og-image.png`;
+  const ogImage = image ? encodeURI(image) : `${SITE_URL}/opengraph-image`;
 
   return {
     title: `${title} | ${SITE_NAME}`,
@@ -149,9 +151,9 @@ export function generateOrganizationSchema(): object {
     "@type": "Organization",
     name: SITE_NAME,
     url: SITE_URL,
-    logo: `${SITE_URL}/icon-192.png`,
+    logo: `${SITE_URL}/apple-icon.png`,
     description:
-      "Pi Network topluluğu için tasarlanmış, el sanatlarını ve özgün ürünleri buluşturan global e-ticaret platformu.",
+      "Elektronikten modaya tüm kategorilerde milyonlarca ürün; ödemeler yalnızca Pi (π) ile, Güvenli Emanet güvencesiyle.",
     contactPoint: {
       "@type": "ContactPoint",
       contactType: "customer service",

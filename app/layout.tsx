@@ -42,6 +42,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://ucuzcubakkal.com"),
   title: {
     default: "Ucuzcubakkal — Pi (π) ile Alışverişin Pazaryeri",
     template: "%s | Ucuzcubakkal",
@@ -54,18 +55,19 @@ export const metadata: Metadata = {
     siteName: "Ucuzcubakkal",
     title: "Ucuzcubakkal — Pi (π) ile Alışverişin Pazaryeri",
     description: "Milyonlarca ürün, yüz binlerce satıcı. Ödemeler yalnızca Pi (π) ile.",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Ucuzcubakkal — Pi (π) ile Alışverişin Pazaryeri" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "Ucuzcubakkal",
     description: "Pi (π) ile alışverişin pazaryeri — Güvenli Emanet ile güvenle alışveriş yapın.",
+    images: ["/opengraph-image"],
   },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
     title: "Ucuzcubakkal",
   },
-    generator: 'v0.app'
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -90,8 +92,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(generateWebSiteSchema()) }}
         />
-        <link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png" />
-        <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-icon.png" />
+        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
       </head>
       <body className={`${openSans.variable} ${playfair.variable} ${atma.variable} font-sans`}>
         <ThemeProvider

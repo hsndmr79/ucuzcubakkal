@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/panel", "/api/", "/sepet"],
+        disallow: ["/panel", "/admin", "/api/", "/sepet", "/profil", "/giris", "/mesajlar", "/bildirimler", "/odeme", "/favoriler"],
       },
     ],
     sitemap: "https://ucuzcubakkal.com/sitemap.xml",
