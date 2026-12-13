@@ -17,6 +17,7 @@ export const UYE_SIPARISLER: UyeSiparis[] = [
   { id: "ORD-001", urun: "El Dokuma Kilim Yastık", adet: 2, tutar: 265, durum: "Kargoda", durumAciklama: "Siparişin kargoya verildi, teslimat yolunda.", takipNo: "TR123456789", satici: "Ayşe Hanım Atölyesi", tarih: "28 Şubat 2026" },
   { id: "ORD-002", urun: "Seramik Vazo - Turkuaz", adet: 1, tutar: 104, durum: "Teslim Edildi", durumAciklama: "Siparişin teslim edildi. Dilersen yorum yazabilirsin.", takipNo: "TR987654321", satici: "Çömlek Sanatı", tarih: "20 Şubat 2026" },
   { id: "ORD-003", urun: "Ahşap Tepsi", adet: 1, tutar: 171, durum: "Hazırlanıyor", durumAciklama: "Satıcı siparişini hazırlıyor; kargoya verilince takip numarası görünür.", takipNo: null, satici: "Ahşap Dünyası", tarih: "10 Şubat 2026" },
+  { id: "ORD-004", urun: "El Örgüsü Çanta", adet: 1, tutar: 160, durum: "Kargoda", durumAciklama: "Siparişin kargoya verildi, teslimat yolunda.", takipNo: "TR555666777", satici: "El İşleri Atölyesi", tarih: "24 Şubat 2026" },
 ];
 
 export const UYE_FAVORILER = [
@@ -78,20 +79,23 @@ export function uyeAracCevabi(soruNorm: string): string | null {
     }
   }
 
-  // Kargodaki siparişim
+  // Kargom nerede / kargodaki siparişlerim — birden fazla aktif sipariş varsa hepsi listelenir
   if (/kargom nerede|kargodaki sipariş|kargoda olan sipariş|takip numaram|siparişim nerede|siparisim nerede/.test(soruNorm)) {
-    const list = UYE_SIPARISLER.filter((s) => s.durum === "Kargoda");
-    if (!list.length) return "Şu an kargoda siparişin görünmüyor.";
+    const aktif = UYE_SIPARISLER.filter((s) => s.durum === "Kargoda" || s.durum === "Hazırlanıyor");
+    const kargoda = UYE_SIPARISLER.filter((s) => s.durum === "Kargoda");
+    const liste = /kargodaki|kargoda olan/.test(soruNorm) ? kargoda : aktif;
+    if (!liste.length) return "Şu an aktif siparişin görünmüyor.";
+    const baslik = liste.length > 1 ? `${liste.length} aktif siparişin var:\n` : "Aktif siparişin:\n";
     return (
-      "Kargodaki siparişin:\n" +
-      list.map((s) => `• ${s.id} ${s.urun} — takip numaran: ${s.takipNo}`).join("\n") +
-      "\nSipariş detayını açtığında aşama göstergesinde (Alındı → Hazırlanıyor → Kargoda → Teslim) konumunu görebilirsin."
+      baslik +
+      liste.map((s) => `• ${s.id} ${s.urun} — ${s.durum}${s.takipNo ? ` • takip: ${s.takipNo}` : " • takip henüz oluşmadı"}`).join("\n") +
+      "\nBelirli bir siparişi sormak için numarasını yazabilirsin (örn. ORD-004). Sipariş detayında aşama göstergesini (Alındı → Hazırlanıyor → Kargoda → Teslim) görebilirsin."
     );
   }
 
   // Siparişlerim listesi
   if (/siparişlerim|siparişlerimi|siparişlerim nerede|sipariş durumum/.test(soruNorm)) {
-    return "Siparişlerin:\n" + UYE_SIPARISLER.map(siparisSatiri).join("\n") + "\nDetay için sipariş numarasını yazman yeterli (örn. ORD-001).";
+    return `${UYE_SIPARISLER.length} siparişin var:\n` + UYE_SIPARISLER.map(siparisSatiri).join("\n") + "\nDetay için sipariş numarasını yazman yeterli (örn. ORD-001).";
   }
 
   // Favorilerim
