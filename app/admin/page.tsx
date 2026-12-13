@@ -1156,7 +1156,7 @@ function ApplicationsSection({ applications, setApplications, token }: { applica
             if (j?.ok) {
               toast({
                 title: j.mevcut ? "Satıcı hesabı zaten mevcut" : "Satıcı hesabı oluşturuldu",
-                description: j.mevcut ? basvuru.email : `Geçici şifre: ${j.geciciSifre}`,
+                description: `${basvuru.email} — satıcı panele Pi hesabıyla (@${basvuru.piUsername || "?"}) giriş yapar.`,
               });
             }
           })

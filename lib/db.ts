@@ -1,6 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import { randomBytes, timingSafeEqual } from "crypto";
-import { SCHEMA_SQL, seedDb, hashPassword } from "./db-sql";
+import { SCHEMA_SQL, seedDb, hashPassword, TOHUM_EPOSTALARI } from "./db-sql";
 
 // Postgres (Neon) veri katmanı — DATABASE_URL ortam değişkeni (.env.local).
 // Sorgu yardımcıları: sorgu() = çok satır, tekil() = tek satır, calistir() = çalıştır.
@@ -28,6 +28,29 @@ async function tekHam(text: string, params: unknown[] = []): Promise<any | null>
 
 let hazirPromise: Promise<void> | null = null;
 
+// Eski sürümlerde tohum hesaplar herkese açık repoda yazılı bir şifreyle oluşturuluyordu.
+// Bir kez çalışır: bu hesapların şifresini rastgele (bilinmeyen) bir değerle değiştirir ve
+// açık oturumlarını kapatır. Girişler artık Pi hesabıyla yapılır.
+async function tohumSifreleriniIptalEt(): Promise<void> {
+  const ANAHTAR = "guvenlik_tohum_sifre_iptal_v1";
+  const yapildi = await tekHam("SELECT value FROM settings WHERE key = $1", [ANAHTAR]);
+  if (yapildi) return;
+  const hesaplar = await ham("SELECT id FROM users WHERE email = ANY($1)", [TOHUM_EPOSTALARI]);
+  for (const h of hesaplar) {
+    const salt = randomBytes(16).toString("hex");
+    await ham("UPDATE users SET password_hash = $1, password_salt = $2 WHERE id = $3", [
+      hashPassword(randomBytes(32).toString("hex"), salt),
+      salt,
+      h.id,
+    ]);
+    await ham("DELETE FROM sessions WHERE user_id = $1", [h.id]);
+  }
+  await ham("INSERT INTO settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO NOTHING", [
+    ANAHTAR,
+    new Date().toISOString(),
+  ]);
+}
+
 export async function hazirla(): Promise<void> {
   if (!hazirPromise) {
     hazirPromise = (async () => {
@@ -38,6 +61,7 @@ export async function hazirla(): Promise<void> {
           await ham(t, p);
         },
       });
+      await tohumSifreleriniIptalEt();
     })();
     hazirPromise.catch(() => {
       hazirPromise = null;
@@ -123,12 +147,16 @@ export async function saticiYetki(
 // Admin yetkisi (demo): ortam değişkenlerindeki admin bilgileri VEYA geçerli oturum (Bearer) tokenı.
 export async function adminYetki(authorization?: string, email?: string, password?: string): Promise<boolean> {
   const adminEmail = process.env.ADMIN_EMAIL || "seyirevihasan@gmail.com";
-  const adminPassword = process.env.ADMIN_PASSWORD || "12345678";
-  const adminUsername = process.env.ADMIN_USERNAME || "hanedan";
-  const adminUserPassword = process.env.ADMIN_USER_PASSWORD || "753159";
+  // Şifreler yalnızca ortam değişkenlerinden okunur; koda yazılı varsayılan yoktur.
+  const adminPassword = process.env.ADMIN_PASSWORD || "";
+  const adminUsername = process.env.ADMIN_USERNAME || "";
+  const adminUserPassword = process.env.ADMIN_USER_PASSWORD || "";
   if (email && password) {
     const e = email.trim().toLocaleLowerCase("tr-TR");
-    if ((e === adminEmail && password === adminPassword) || (email.trim() === adminUsername && password === adminUserPassword)) {
+    if (
+      (!!adminPassword && e === adminEmail && password === adminPassword) ||
+      (!!adminUsername && !!adminUserPassword && email.trim() === adminUsername && password === adminUserPassword)
+    ) {
       return true;
     }
   }

@@ -17,7 +17,7 @@ import { useAuth, dbToken } from "@/lib/auth-context";
 import { DEMO_YORUMLAR, type DemoYorum } from "@/lib/ai-araclar";
 import { teklifleriYukle, teklifleriKaydet, kalanYazi, type Talep as TeklifTalebi, type TeklifKabul } from "@/lib/teklifler";
 import { HIKAYE_MAGAZALARI, durumlariYukle, durumlariKaydet, magazaDurumlari, goreceliZaman, type MagazaDurum } from "@/lib/durumlar";
-import { SellerEmailLogin } from "@/components/seller-email-login";
+import { SellerPiLogin } from "@/components/seller-pi-login";
 import dynamic from "next/dynamic";
 const AiChatPanel       = dynamic(() => import("@/components/ai-chat-panel").then(m => ({ default: m.AiChatPanel })), { ssr: false });
 const ForumGorusPanel   = dynamic(() => import("@/components/forum-gorus-panel").then(m => ({ default: m.ForumGorusPanel })), { ssr: false });
@@ -141,8 +141,8 @@ function ProfileForm({ onSave }: { onSave: () => void }) {
 
 // ── Suspense wrapper — useSearchParams requires it ────────────────
 export default function ArtisanPanelPage() {
-  const { isLoggedIn } = useAuth();
-  if (!isLoggedIn) return <SellerEmailLogin />;
+  const { isLoggedIn, user } = useAuth();
+  if (!isLoggedIn || !user || (user.role !== "artisan" && user.role !== "admin")) return <SellerPiLogin />;
   return (
     <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="h-8 w-8 rounded-full border-4 border-primary border-t-transparent animate-spin" /></div>}>
       <ArtisanPanel />

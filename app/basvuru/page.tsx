@@ -309,9 +309,6 @@ export default function BasvuruPage() {
     if (emailVerif !== "verified") {
       toast({ title: "E-posta dogrulaması tamamlanmadı", variant: "destructive" }); return false;
     }
-    if (form.password.length < 8) {
-      toast({ title: "Şifre çok kısa", description: "Panel girişi için en az 8 karakter şifre belirleyin.", variant: "destructive" }); return false;
-    }
     return true;
   };
 
@@ -621,22 +618,10 @@ export default function BasvuruPage() {
                   )}
                 </div>
 
-                {/* Panel giriş şifresi */}
-                <div className="space-y-2">
-                  <Label className="flex items-center gap-1.5">
-                    <Lock className="h-3.5 w-3.5 text-primary" />
-                    Panel Giriş Şifresi <span className="text-destructive">*</span>
-                  </Label>
-                  <Input
-                    type="password"
-                    placeholder="En az 8 karakter"
-                    value={form.password}
-                    onChange={(e) => update("password", e.target.value)}
-                  />
-                  <p className="text-[11px] text-muted-foreground">
-                    Bu e-posta ve şifre ile satıcı paneline giriş yapacaksın.
-                  </p>
-                </div>
+                {/* Panel girişi: Pi hesabı */}
+                <p className="text-[11px] text-muted-foreground">
+                  Başvurun onaylanınca satıcı paneline bu Pi hesabınla giriş yapacaksın; ayrıca şifre gerekmez.
+                </p>
 
                 {/* Telefon */}
                 <div className="space-y-2">

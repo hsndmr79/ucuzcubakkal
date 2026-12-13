@@ -163,6 +163,8 @@ const IMG = {
   cerceve: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80&crop=top",
 };
 
+export const TOHUM_EPOSTALARI = ["seyirevihasan@gmail.com", "ayse@ucuzcubakkal.demo"];
+
 export function hashPassword(password: string, salt: string): string {
   return scryptSync(password, salt, 64).toString("hex");
 }
@@ -180,8 +182,10 @@ export async function seedDb(f: SorguTuslari): Promise<void> {
     return Number(res.id);
   };
 
-  const sellerId = await mkUser("seyirevihasan@gmail.com", "12345678", "hsndmr16", "hsndmr16", "artisan");
-  const buyerId = await mkUser("ayse@ucuzcubakkal.demo", "12345678", "Ayşe Y.", "aysepi", "buyer");
+  // Tohum hesapların şifresi rastgeledir (bilinmez); giriş Pi hesabıyla yapılır.
+  const rastgele = () => randomBytes(32).toString("hex");
+  const sellerId = await mkUser(TOHUM_EPOSTALARI[0], rastgele(), "hsndmr16", "hsndmr16", "artisan");
+  const buyerId = await mkUser(TOHUM_EPOSTALARI[1], rastgele(), "Ayşe Y.", "aysepi", "buyer");
   void buyerId;
 
   const urunler: any[] = [

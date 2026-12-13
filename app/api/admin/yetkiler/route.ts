@@ -17,7 +17,8 @@ import {
 // POST: yalnızca "yonetici_atama" izni olanlar (veya ana hesap) atama/güncelleme/iptal yapabilir.
 
 const adminEmail = () => process.env.ADMIN_EMAIL || "seyirevihasan@gmail.com";
-const adminPassword = () => process.env.ADMIN_PASSWORD || "12345678";
+// Ana hesap şifresi yalnızca ortam değişkeninden okunur; tanımlı değilse şifreyle giriş kapalıdır.
+const adminPassword = () => process.env.ADMIN_PASSWORD || "";
 
 function permTemizle(girdi: unknown, taban: PermMap): PermMap {
   const cikti = { ...taban };
@@ -54,7 +55,7 @@ async function cagiraniBul(request: NextRequest, body: Record<string, any>): Pro
   }
   const eposta = (body.adminEmail || request.headers.get("x-admin-email") || "").toString();
   const parola = (body.adminPassword || request.headers.get("x-admin-password") || "").toString();
-  if (eposta === adminEmail() && parola === adminPassword()) {
+  if (adminPassword() && eposta === adminEmail() && parola === adminPassword()) {
     const row: any = await tekil("SELECT id FROM users WHERE email = $1", [adminEmail()]);
     return { userId: row?.id ?? 1, perms: tumPermler(), isMain: true };
   }

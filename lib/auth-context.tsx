@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
-import { PI_NETWORK_CONFIG, BACKEND_URLS } from "@/lib/system-config";
+import { PI_NETWORK_CONFIG } from "@/lib/system-config";
 
 export type User = {
   id: string;
@@ -22,8 +22,6 @@ type AuthContextType = {
   status: AuthStatus;
   errorMessage: string | null;
   loginWithPi: () => Promise<void>;
-  loginWithQr: (name: string, piUsername?: string, piUid?: string) => void;
-  loginWithEmail: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
 };
 
@@ -43,12 +41,6 @@ export function dbToken(): string | null {
 const PI_SDK_URL = (PI_NETWORK_CONFIG.SDK_URL && !PI_NETWORK_CONFIG.SDK_URL.includes("PLACEHOLDER"))
   ? PI_NETWORK_CONFIG.SDK_URL
   : "https://sdk.minepi.com/pi-sdk.js";
-
-// Backend hazır mı?
-const BACKEND_READY =
-  BACKEND_URLS.LOGIN &&
-  !BACKEND_URLS.LOGIN.includes("PLACEHOLDER") &&
-  !BACKEND_URLS.LOGIN.includes("<");
 
 function isInPiBrowser(): boolean {
   if (typeof window === "undefined") return false;
@@ -97,37 +89,28 @@ function requestParentCredentials(): Promise<{ accessToken: string; appId: strin
   });
 }
 
-function buildDemoUser(username = "pi_kullanici"): User {
-  return {
-    id: `demo_${Date.now()}`,
-    name: username,
-    piUsername: username,
-    piUid: `uid_${Math.random().toString(36).slice(2, 10)}`,
-    role: "buyer",
-  };
-}
-
-async function authenticateWithBackend(accessToken: string, appId?: string | null): Promise<User> {
-  if (!BACKEND_READY) {
-    // Backend henüz yapılandırılmamış — demo kullanıcı döndür
-    return buildDemoUser("pi_misafir");
-  }
-  const endpoint = appId ? BACKEND_URLS.LOGIN_PREVIEW : BACKEND_URLS.LOGIN;
-  const body = appId ? { pi_auth_token: accessToken, app_id: appId } : { pi_auth_token: accessToken };
-  const res = await fetch(endpoint, {
+// Pi erişim belirtecini sunucuda (/api/pi/giris → Pi /v2/me) doğrular.
+// Doğrulanmamış kullanıcıyla oturum açılmaz; demo/yedek hesap yoktur.
+async function verifyOnServer(accessToken: string): Promise<{ user: User; token: string | null }> {
+  const res = await fetch("/api/pi/giris", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ accessToken }),
   });
-  if (!res.ok) throw new Error("Sunucu hatası, lütfen tekrar deneyin.");
-  const data = await res.json();
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.ok || !data.user) {
+    throw new Error(data?.error || "Pi girişi doğrulanamadı. Lütfen tekrar deneyin.");
+  }
+  const u = data.user;
   return {
-    id: data.uid ?? data.user?.uid ?? String(Date.now()),
-    name: data.username ?? data.user?.username ?? "Pi Kullanıcısı",
-    piUsername: data.username ?? data.user?.username ?? "pi_kullanici",
-    piUid: data.uid ?? data.user?.uid ?? "",
-    avatar: data.avatar ?? undefined,
-    role: data.role ?? "buyer",
+    token: data.token ?? null,
+    user: {
+      id: String(u.id),
+      name: u.name,
+      piUsername: u.piUsername,
+      piUid: u.piUid,
+      role: u.role === "artisan" || u.role === "admin" ? u.role : "buyer",
+    },
   };
 }
 
@@ -140,8 +123,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        setUser(JSON.parse(saved));
+      const parsed = saved ? JSON.parse(saved) : null;
+      // Eski sürümlerden kalan demo / QR oturumları geçersizdir
+      const gecersiz = !parsed || /^(demo_|qr_|uid_|seller_)/.test(String(parsed.id)) || /^(qr_|uid_|seller_)/.test(String(parsed.piUid || ""));
+      if (saved && gecersiz) {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(DB_TOKEN_KEY);
+      } else if (parsed) {
+        setUser(parsed);
         setStatus("authenticated");
         return;
       }
@@ -153,116 +142,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus("loading");
     setErrorMessage(null);
     try {
-      // Adım 1 — iframe üzerinden token al (App Studio / Pi Browser preview)
+      let accessToken: string | null = null;
+
+      // Adım 1 — iframe üzerinden token al (Pi Browser / pinet önizleme)
       const parentCreds = await requestParentCredentials();
-      if (parentCreds) {
-        const loggedUser = await authenticateWithBackend(parentCreds.accessToken, parentCreds.appId);
-        setUser(loggedUser);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(loggedUser));
-        setStatus("authenticated");
-        return;
-      }
+      if (parentCreds) accessToken = parentCreds.accessToken;
 
-      // Adım 2 — Pi SDK yükle ve authenticate et (Pi Browser ortamı)
-      const sdkLoaded = await loadPiSDK();
-      if (sdkLoaded && typeof window.Pi !== "undefined") {
-        try {
-          const piSdk: any = window.Pi;
-          await piSdk.init({ version: "2.0", sandbox: PI_NETWORK_CONFIG.SANDBOX });
-          const auth = await piSdk.authenticate(["username", "payments"], {
-            onIncompletePaymentFound: () => {},
-          });
-          const loggedUser = await authenticateWithBackend(auth.accessToken);
-          loggedUser.piUsername = auth.user.username;
-          loggedUser.piUid = auth.user.uid;
-          loggedUser.name = auth.user.username;
-          setUser(loggedUser);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(loggedUser));
-          setStatus("authenticated");
-          return;
-        } catch {
-          // SDK yüklendi ama authenticate başarısız — demo moda geç
+      // Adım 2 — Pi SDK ile kimlik doğrula (Pi Browser ortamı)
+      if (!accessToken) {
+        const sdkLoaded = await loadPiSDK();
+        if (!sdkLoaded || typeof window.Pi === "undefined" || !isInPiBrowser()) {
+          throw new Error("Giriş yalnızca Pi Browser içinde Pi hesabınızla yapılabilir.");
         }
+        const piSdk: any = window.Pi;
+        await piSdk.init({ version: "2.0", sandbox: PI_NETWORK_CONFIG.SANDBOX });
+        const auth: any = await Promise.race([
+          piSdk.authenticate(["username", "payments"], { onIncompletePaymentFound: () => {} }),
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error("Pi girişi zaman aşımına uğradı. Uygulamayı Pi Browser içinde açın.")), 60000)
+          ),
+        ]);
+        accessToken = auth?.accessToken ?? null;
       }
+      if (!accessToken) throw new Error("Pi girişi tamamlanamadı.");
 
-      // Adım 3 — Pi Browser dışı ortam (geliştirme / demo mod)
-      // Gerçek Pi Browser'da bu adıma gelinmez
-      const demoUser = buildDemoUser("demo_kullanici");
-      setUser(demoUser);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(demoUser));
+      // Adım 3 — sunucuda doğrula
+      const { user: loggedUser, token } = await verifyOnServer(accessToken);
+      setUser(loggedUser);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(loggedUser));
+        if (token) localStorage.setItem(DB_TOKEN_KEY, token);
+      } catch { /* */ }
       setStatus("authenticated");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Giriş sırasında bir hata oluştu.";
       setErrorMessage(msg);
       setStatus("error");
     }
-  }, []);
-
-  // Karekod ile telefondan onaylanan satıcı girişi
-  const loginWithQr = useCallback((name: string, piUsername?: string, piUid?: string) => {
-    const cleanName = (name || "").trim() || "Satıcı";
-    const loggedUser: User = {
-      id: piUid ? `pi_${piUid}` : `qr_${Date.now()}`,
-      name: cleanName,
-      piUsername: piUsername || cleanName.toLocaleLowerCase("tr").replace(/[^a-z0-9]/g, "") || "satici",
-      piUid: piUid || `qr_${Math.random().toString(36).slice(2, 10)}`,
-      role: "artisan",
-    };
-    setUser(loggedUser);
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(loggedUser)); } catch { /* */ }
-    setStatus("authenticated");
-    setErrorMessage(null);
-  }, []);
-
-  // Satıcı girişi: önce veritabanı (SQLite) doğrular, ulaşılamazsa demo hesaba düşer.
-  const loginWithEmail = useCallback(async (emailRaw: string, password: string) => {
-    const email = (emailRaw || "").trim().toLowerCase();
-    try {
-      const r = await fetch("/api/db/giris", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-      if (r.ok) {
-        const d = await r.json();
-        const u = d.user;
-        if (u && (u.role === "artisan" || u.role === "admin")) {
-          const loggedUser: User = {
-            id: String(u.id),
-            name: u.name,
-            email: u.email,
-            piUsername: u.piUsername,
-            piUid: u.piUid,
-            role: u.role,
-          };
-          setUser(loggedUser);
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(loggedUser));
-            if (d.token) localStorage.setItem(DB_TOKEN_KEY, d.token);
-          } catch { /* */ }
-          setStatus("authenticated");
-          setErrorMessage(null);
-          return true;
-        }
-        return false;
-      }
-    } catch { /* veritabanına ulaşılamazsa demo hesaba düş */ }
-    if (email === "seyirevihasan@gmail.com" && password === "12345678") {
-      const loggedUser: User = {
-        id: "seller_hsndmr16",
-        name: "hsndmr16",
-        email,
-        piUsername: "hsndmr16",
-        piUid: "seller_hsndmr16",
-        role: "artisan",
-      };
-      setUser(loggedUser);
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(loggedUser)); } catch { /* */ }
-      setStatus("authenticated");
-      setErrorMessage(null);
-      return true;
-    }
-    return false;
   }, []);
 
   const logout = useCallback(() => {
@@ -281,8 +197,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         status,
         errorMessage,
         loginWithPi,
-        loginWithQr,
-        loginWithEmail,
         logout,
       }}
     >

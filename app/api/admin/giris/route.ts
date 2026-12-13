@@ -15,13 +15,17 @@ export async function POST(request: NextRequest) {
   }
 
   const adminEmail = process.env.ADMIN_EMAIL || "seyirevihasan@gmail.com";
-  const adminPassword = process.env.ADMIN_PASSWORD || "12345678";
-  const adminUsername = process.env.ADMIN_USERNAME || "hanedan";
-  const adminUserPassword = process.env.ADMIN_USER_PASSWORD || "753159";
+  // Şifreler yalnızca ortam değişkenlerinden okunur (koda yazılı varsayılan yok).
+  // Tanımlı değilse ana hesapla şifreli giriş kapalıdır.
+  const adminPassword = process.env.ADMIN_PASSWORD || "";
+  const adminUsername = process.env.ADMIN_USERNAME || "";
+  const adminUserPassword = process.env.ADMIN_USER_PASSWORD || "";
 
   const epostaTamam =
-    kullanici.toLocaleLowerCase("tr-TR") === adminEmail.toLocaleLowerCase("tr-TR") && sifre === adminPassword;
-  const kullaniciTamam = kullanici === adminUsername && sifre === adminUserPassword;
+    !!adminPassword &&
+    kullanici.toLocaleLowerCase("tr-TR") === adminEmail.toLocaleLowerCase("tr-TR") &&
+    sifre === adminPassword;
+  const kullaniciTamam = !!adminUsername && !!adminUserPassword && kullanici === adminUsername && sifre === adminUserPassword;
 
   if (epostaTamam || kullaniciTamam) {
     const row: any = await tekil("SELECT id, name FROM users WHERE email = $1", [adminEmail]);

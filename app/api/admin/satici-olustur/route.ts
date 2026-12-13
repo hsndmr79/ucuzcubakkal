@@ -23,18 +23,37 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "E-posta ve ad gerekli" }, { status: 400 });
   }
 
-  const mevcut: any = await tekil("SELECT id FROM users WHERE email = $1", [email]);
-  if (mevcut) {
-    return NextResponse.json({ ok: true, id: mevcut.id, mevcut: true });
+  // Panel girişi Pi hesabıyla yapılır: Pi kullanıcı adı zaten kayıtlıysa (alıcı olarak
+  // Pi ile giriş yapmışsa) o hesabı satıcıya yükselt.
+  if (piUsername) {
+    const piHesap: any = await tekil(
+      "UPDATE users SET role = 'artisan', name = $2 WHERE pi_username = $1 AND role = 'buyer' RETURNING id",
+      [piUsername, ad]
+    );
+    if (piHesap) return NextResponse.json({ ok: true, id: Number(piHesap.id), mevcut: true });
   }
 
-  const geciciSifre =
-    (body.password || "").toString() || `ucuzcu-${Math.random().toString(36).slice(2, 8)}`;
+  const mevcut: any = await tekil("SELECT id FROM users WHERE email = $1", [email]);
+  if (mevcut) {
+    if (piUsername) {
+      await tekil(
+        "UPDATE users SET role = 'artisan', pi_username = COALESCE(pi_username, $2) WHERE id = $1 RETURNING id",
+        [mevcut.id, piUsername]
+      );
+    }
+    return NextResponse.json({ ok: true, id: mevcut.id, mevcut: true });
+  }
+  if (!piUsername) {
+    return NextResponse.json({ ok: false, error: "Satıcının Pi kullanıcı adı gerekli (panel girişi Pi ile yapılır)" }, { status: 400 });
+  }
+
+  // Şifreyle giriş yoktur; tablo zorunlu kıldığı için rastgele, bilinmeyen bir değer saklanır.
+  const geciciSifre = randomBytes(32).toString("hex");
   const salt = randomBytes(16).toString("hex");
   const res: any = await tekil(
     "INSERT INTO users (email, password_hash, password_salt, name, pi_username, role) VALUES ($1, $2, $3, $4, $5, 'artisan') RETURNING id",
     [email, hashPassword(geciciSifre, salt), salt, ad, piUsername || null]
   );
 
-  return NextResponse.json({ ok: true, id: Number(res.id), geciciSifre });
+  return NextResponse.json({ ok: true, id: Number(res.id) });
 }
