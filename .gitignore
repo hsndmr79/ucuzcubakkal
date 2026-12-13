@@ -40,3 +40,5 @@ dev-out.log
 build-test.log
 data/yedekleri/
 
+.vercel
+.env*
