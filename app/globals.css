@@ -178,6 +178,17 @@
   0%, 100% { opacity: 0.55; transform: translateX(-50%) scale(1); }
   50% { opacity: 1; transform: translateX(-50%) scale(1.35); }
 }
+/* Umay alt menü düğmesi: gif gibi nazik zıplama */
+@keyframes umayZipla {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+.umay-zipla {
+  animation: umayZipla 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .umay-zipla { animation: none; }
+}
 
 /* ============================================================
    MOBILE OPTIMIZATIONS (iOS Safari, Android WebView, Pi Browser)

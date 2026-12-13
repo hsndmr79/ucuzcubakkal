@@ -48,7 +48,7 @@ export function BottomNav() {
                 <img
                   src="/asistan-profil.jpg"
                   alt="Umay"
-                  className="h-12 w-12 rounded-full object-cover shadow-lg ring-2 ring-white active:scale-90 transition-transform"
+                  className="h-12 w-12 rounded-full object-cover shadow-lg ring-2 ring-white umay-zipla"
                 />
                 <span className="text-[10px] font-bold text-primary">Umay AI</span>
               </>
