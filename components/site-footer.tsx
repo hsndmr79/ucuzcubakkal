@@ -34,7 +34,6 @@ const FOOTER_COLS = [
       { label: "KVKK",                 href: "/kvkk" },
       { label: "Anlasmazlik Cozumu",  href: "/anlasmazlik" },
       { label: "Blog",                href: "/blog" },
-      { label: "Pi Hakkında",         href: "/pi-hakkinda" },
     ],
   },
   {
