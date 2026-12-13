@@ -90,6 +90,10 @@ export const SCHEMA_SQL: string[] = [
     status TEXT NOT NULL DEFAULT 'gonderildi',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
+  `CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL DEFAULT ''
+  )`,
 ];
 
 type DbLike = {

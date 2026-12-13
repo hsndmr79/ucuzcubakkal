@@ -1878,16 +1878,48 @@ function LogsSection({ logs }: { logs:LogEntry[] }) {
 }
 
 // ─── Settings ─────────────────────────────────────────────────────────────────
-function SettingsSection() {
+function SettingsSection({ adminKimlik }: { adminKimlik?: { email: string; password: string } }) {
   const [s, setS] = useState({
-    siteName:"Ucuzcubakkal", siteDesc:"Pi topluluğu için global e-ticaret platformu", contactEmail:"destek@ucuzcubakkal.com", supportPhone:"0850 123 4567",
+    siteName:"Ucuzcubakkal", siteDesc:"Elektronikten modaya tüm kategorilerde milyonlarca ürün; ödemeler yalnızca Pi (π) ile, Güvenli Emanet güvencesiyle.", contactEmail:"destek@ucuzcubakkal.com", supportPhone:"0850 123 4567",
     defaultCommission:10, maxProductImages:8, minOrderAmount:10, autoApproveProducts:false, maintenanceMode:false,
     emailNotifs:true, orderNotifs:true, sellerNotifs:true, refundNotifs:true, smsNotifs:false,
     piWallet:"GBST...UCB7", piCommission:5, piAutoSettle:true, apiKey:"ucb_live_sk_2026_xK9mP3nR7qW2", webhookUrl:"https://ucuzcubakkal.com/api/webhook",
   });
   const ss = (k:string, v:unknown) => setS(prev=>({...prev,[k]:v}));
   const { toast } = useToast();
-  const save = () => toast({title:"Ayarlar kaydedildi"});
+
+  // Kayıtlı ayarları yükle (varsa varsayılanların üzerine yazar; apiKey hariç)
+  useEffect(() => {
+    if (!adminKimlik) return;
+    fetch("/api/db/ayarlar", {
+      headers: { "x-admin-email": adminKimlik.email, "x-admin-password": adminKimlik.password },
+    })
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.ok && j.ayarlar) {
+          const { apiKey: _apiKey, ...rest } = j.ayarlar;
+          setS((prev) => ({ ...prev, ...rest }));
+        }
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const save = () => {
+    if (adminKimlik) {
+      const { apiKey: _apiKey, ...kaydedilecek } = s;
+      fetch("/api/db/ayarlar", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          adminEmail: adminKimlik.email,
+          adminPassword: adminKimlik.password,
+          ayarlar: kaydedilecek,
+        }),
+      }).catch(() => {});
+    }
+    toast({title:"Ayarlar kaydedildi"});
+  };
   return (
     <div className="space-y-4">
       <SectionHeader title="Platform Ayarları" desc="Site geneli yapılandırma"/>
@@ -2611,7 +2643,7 @@ export default function AdminPage() {
           {section==="reports"       && <div className="space-y-4"><ReportsSection orders={orders} members={members} products={products}/><AdminPredictiveSales /><AdminServiceHealth /><AdminReportExport /></div>}
           {section==="marketing"     && <div className="space-y-4"><MarketingSection/><AdminContentManager /><AdminABTest /><AdminEmailTemplates /><AdminWeeklyEmail /><AdminWaitlist /></div>}
           {section==="logs"          && <div className="space-y-4"><LogsSection logs={logs}/><AdminSecurityPanel /><AdminSentimentAnalysis /></div>}
-          {section==="settings"      && <div className="space-y-4"><SettingsSection/><AdminTaskManager /><AdminRoleManagement /><AdminBulkArchive /></div>}
+          {section==="settings"      && <div className="space-y-4"><SettingsSection adminKimlik={{ email: ADMIN_EMAIL.email, password: ADMIN_EMAIL.password }}/><AdminTaskManager /><AdminRoleManagement /><AdminBulkArchive /></div>}
           {section==="kanban"        && (
             <div className="space-y-4">
               <div><h2 className="text-lg font-bold tracking-tight">Kanban Sipariş Tahtası</h2><p className="text-sm text-muted-foreground mt-0.5">Siparişleri sürükleyerek durum güncelleyin</p></div>
