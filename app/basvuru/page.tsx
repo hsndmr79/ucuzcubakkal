@@ -351,6 +351,36 @@ export default function BasvuruPage() {
     setIsLoading(true);
     await new Promise((r) => setTimeout(r, 2000));
     setIsLoading(false);
+    // Başvuruyu admin panelin okuyacağı kayda yaz (aynı tarayıcıda localStorage)
+    try {
+      const yeni = {
+        id: `BASV-${Date.now()}`,
+        name: form.storeName || "Başvuru Sahibi",
+        email: form.email || (user as any)?.email || "",
+        phone: form.phone || "",
+        city: form.city || "",
+        country: form.country || "Türkiye",
+        category: form.craft || "",
+        date: new Date().toISOString().slice(0, 10),
+        status: "bekliyor",
+        bio: form.bio || "",
+        experience: "",
+        piUsername: form.piUsername || user?.piUsername || "",
+        piUid: form.piUid || user?.piUid || "",
+        walletAddress: form.walletAddress || "",
+        kycStatus: "pending",
+        livenessPhoto: form.livenessPhoto || "",
+        sellerType: form.sellerType === "corporate" ? "corporate" : "individual",
+        taxId: form.taxId || "",
+        storeName: form.storeName || "",
+        shippingCountries: form.shippingCountries || ["Türkiye"],
+        ownCargo: !!form.ownCargo,
+        portfolioImages: form.portfolioImages || [],
+      };
+      const ham = localStorage.getItem("seller_applications");
+      const liste = ham ? JSON.parse(ham) : [];
+      localStorage.setItem("seller_applications", JSON.stringify([yeni, ...liste]));
+    } catch {}
     localStorage.removeItem(DRAFT_KEY);
     router.push("/basvuru/tamamlandi");
   };

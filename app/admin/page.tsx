@@ -543,7 +543,7 @@ function DashboardSection({ orders, products, sellers, members, applications, on
 }
 
 // ─── Orders ───────────────────────────────────────────────────────────────────
-function OrdersSection({ orders, setOrders }: { orders:Order[]; setOrders:React.Dispatch<React.SetStateAction<Order[]>> }) {
+function OrdersSection({ orders, setOrders, onDbStatus }: { orders:Order[]; setOrders:React.Dispatch<React.SetStateAction<Order[]>>; onDbStatus?: (id:string, status:OrderStatus)=>void }) {
   const [search,   setSearch]   = useState("");
   const [statusF,  setStatusF]  = useState<"all"|OrderStatus>("all");
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -563,11 +563,13 @@ function OrdersSection({ orders, setOrders }: { orders:Order[]; setOrders:React.
   const updateStatus = useCallback((id:string, status:OrderStatus)=>{
     setOrders(prev=>prev.map(o=>o.id===id?{...o,status}:o));
     setDetail(prev=>prev?.id===id?{...prev,status}:prev);
+    onDbStatus?.(id, status);
     toast({title:`Sipariş ${orderStatusLabel[status]} olarak güncellendi`});
-  },[setOrders,toast]);
+  },[setOrders,toast,onDbStatus]);
 
   const bulkUpdate = (status:OrderStatus) => {
     setOrders(prev=>prev.map(o=>selected.has(o.id)?{...o,status}:o));
+    selected.forEach(id=>onDbStatus?.(id, status));
     toast({title:`${selected.size} sipariş güncellendi`}); setSelected(new Set());
   };
   const toggleSelect = (id:string) => setSelected(prev=>{const n=new Set(prev);n.has(id)?n.delete(id):n.add(id);return n;});
@@ -1989,6 +1991,69 @@ export default function AdminPage() {
   const [refunds,      setRefunds]      = useState<Refund[]>(INIT_REFUNDS);
   const [payments,     setPayments]     = useState<Payment[]>(INIT_PAYMENTS);
   const [applications, setApplications] = useState<Application[]>(INIT_APPLICATIONS);
+
+  // Gerçek veriler: DB ürünleri + DB siparişleri + kaydedilmiş başvurular (varsa mock yerine geçer)
+  useEffect(() => {
+    fetch("/api/db/urunler")
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.ok && Array.isArray(j.urunler) && j.urunler.length) {
+          setProducts(
+            j.urunler.map((p: any) => ({
+              id: String(p.id),
+              name: p.name,
+              seller: p.seller_name || "Satıcı",
+              category: p.category || "Genel",
+              price: Number(p.price) || 0,
+              stock: Number(p.stock) || 0,
+              status: p.status === "active" ? "aktif" : p.status === "draft" ? "taslak" : "beklemede",
+              sales: Number(p.sold) || 0,
+              rating: Number(p.rating) || 0,
+              views: Number(p.views) || 0,
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+    fetch("/api/db/siparisler")
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.ok && Array.isArray(j.siparisler) && j.siparisler.length) {
+          const map: Record<string, OrderStatus> = { pending: "hazirlaniyor", shipped: "kargoda", delivered: "teslim_edildi", cancelled: "iptal" };
+          setOrders(
+            j.siparisler.map((o: any) => ({
+              id: String(o.id),
+              user: o.customer_name || "Üye",
+              product: o.items?.[0]?.name || o.items?.[0]?.product_name || "Sipariş",
+              seller: o.seller_id ? `Satıcı #${o.seller_id}` : "Satıcı",
+              amount: Number(o.total) || 0,
+              status: map[o.status] || "hazirlaniyor",
+              date: (o.created_at || "").slice(0, 10),
+              trackingNo: o.tracking_no || undefined,
+              items: o.items?.length || 1,
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+    try {
+      const raw = localStorage.getItem("seller_applications");
+      if (raw) {
+        const kayitlar = JSON.parse(raw);
+        if (Array.isArray(kayitlar) && kayitlar.length) {
+          setApplications((prev) => [...kayitlar, ...prev.filter((a) => !kayitlar.some((k: any) => k.id === a.id))]);
+        }
+      }
+    } catch {}
+  }, []);
+
+  // Başvuru durum değişikliklerini kalıcılaştır (BASV- kayıtları)
+  useEffect(() => {
+    try {
+      const kayitli = applications.filter((a) => a.id.startsWith("BASV-"));
+      if (kayitli.length) localStorage.setItem("seller_applications", JSON.stringify(kayitli));
+    } catch {}
+  }, [applications]);
   const [logs]                          = useState<LogEntry[]>(INIT_LOGS);
   const [notifs,       setNotifs]       = useState<Notif[]>(INIT_NOTIFS);
 
@@ -2004,6 +2069,17 @@ export default function AdminPage() {
     } else {
       toast({ title: "Hatalı kullanıcı adı veya şifre", description: "Bilgilerinizi kontrol edin.", variant: "destructive" });
     }
+  };
+
+  // DB sipariş durumu kalıcılaştırma (admin yetkisiyle PATCH; mock siparişler atlanır)
+  const dbSiparisGuncelle = (id: string, status: OrderStatus) => {
+    if (!/^\d+$/.test(id)) return;
+    const map: Record<string, string> = { hazirlaniyor: "pending", kargoda: "shipped", teslim_edildi: "delivered", iptal: "cancelled" };
+    fetch("/api/db/siparisler", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: Number(id), status: map[status], email: user, password: pass }),
+    }).catch(() => {});
   };
 
   const navGroups = [
@@ -2262,7 +2338,7 @@ export default function AdminPage() {
               <DashboardSection orders={orders} products={products} sellers={sellers} members={members} applications={applications} onNav={navigate} hiddenWidgets={hiddenWidgets} />
             </div>
           )}
-          {section==="orders"        && <OrdersSection       orders={orders}       setOrders={setOrders}/>}
+          {section==="orders"        && <OrdersSection       orders={orders}       setOrders={setOrders} onDbStatus={dbSiparisGuncelle}/>}
           {section==="products"      && <div className="space-y-4"><ProductsSection products={products} setProducts={setProducts}/><AdminProductModeration /></div>}
           {section==="sellers"       && <div className="space-y-4"><SellersSection sellers={sellers} setSellers={setSellers}/><AdminSellerComparison /><AdminPaymentCalendar /><AdminCommissionSim /></div>}
           {section==="members"       && <div className="space-y-4"><MembersSection members={members} setMembers={setMembers} onOpenDetail={(m)=>{ setSelectedMember(m); setMemberDetailOpen(true); }}/><AdminCustomerLifecycle /><AdminHelpdesk /></div>}
@@ -2277,7 +2353,7 @@ export default function AdminPage() {
           {section==="kanban"        && (
             <div className="space-y-4">
               <div><h2 className="text-lg font-bold tracking-tight">Kanban Sipariş Tahtası</h2><p className="text-sm text-muted-foreground mt-0.5">Siparişleri sürükleyerek durum güncelleyin</p></div>
-              <AdminKanban orders={orders} onStatusChange={(id,status)=>setOrders(prev=>prev.map(o=>o.id===id?{...o,status}:o))}/>
+              <AdminKanban orders={orders} onStatusChange={(id,status)=>{setOrders(prev=>prev.map(o=>o.id===id?{...o,status}:o)); dbSiparisGuncelle(id,status);}}/>
             </div>
           )}
           {section==="seller-scores" && (

@@ -26,8 +26,16 @@ const GECISLER: Record<string, string[]> = {
 
 export async function PATCH(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
-  const seller = saticiYetki(request.headers.get("authorization") || undefined, (body.email || "").toString(), (body.password || "").toString());
-  if (!seller) {
+  // Admin modu: ortam değişkenlerindeki (demo: ana hesap) bilgilerle tüm siparişler yönetilebilir
+  const adminEmail = process.env.ADMIN_EMAIL || "seyirevihasan@gmail.com";
+  const adminPassword = process.env.ADMIN_PASSWORD || "12345678";
+  const isAdmin =
+    (body.email || "").toString() === adminEmail &&
+    (body.password || "").toString() === adminPassword;
+  const seller = isAdmin
+    ? null
+    : saticiYetki(request.headers.get("authorization") || undefined, (body.email || "").toString(), (body.password || "").toString());
+  if (!isAdmin && !seller) {
     return NextResponse.json({ ok: false, error: "Satıcı girişi doğrulanamadı" }, { status: 401 });
   }
   const id = parseInt(body.id, 10);
@@ -36,7 +44,9 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Sipariş ve durum gerekli" }, { status: 400 });
   }
   const db = getDb();
-  const order: any = db.prepare("SELECT * FROM orders WHERE id = ? AND seller_id = ?").get(id, seller.sellerId);
+  const order: any = isAdmin
+    ? db.prepare("SELECT * FROM orders WHERE id = ?").get(id)
+    : db.prepare("SELECT * FROM orders WHERE id = ? AND seller_id = ?").get(id, seller!.sellerId);
   if (!order) {
     return NextResponse.json({ ok: false, error: "Sipariş bulunamadı" }, { status: 404 });
   }
