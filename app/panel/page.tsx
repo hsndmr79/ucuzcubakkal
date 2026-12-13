@@ -10,12 +10,13 @@ import {
   Copy, Search, Upload, FileCode, AlertCircle, CheckCircle, X,
   Loader2, Link2, Image as ImageIcon,
   RefreshCw, Clock, ArrowRightLeft, GripVertical, AlertTriangle, Rss,
-  Play, Pause, CheckCircle2 as CheckCircle2Icon, XCircle, Info, Sparkles, MessageSquarePlus, Tag,
+  Play, Pause, CheckCircle2 as CheckCircle2Icon, XCircle, Info, Sparkles, MessageSquarePlus, Tag, Megaphone,
 } from "lucide-react";
 import { Header } from "@/components/header";
 import { useAuth, dbToken } from "@/lib/auth-context";
 import { DEMO_YORUMLAR, type DemoYorum } from "@/lib/ai-araclar";
 import { teklifleriYukle, teklifleriKaydet, kalanYazi, type Talep as TeklifTalebi, type TeklifKabul } from "@/lib/teklifler";
+import { HIKAYE_MAGAZALARI, durumlariYukle, durumlariKaydet, magazaDurumlari, goreceliZaman, type MagazaDurum } from "@/lib/durumlar";
 import { SellerEmailLogin } from "@/components/seller-email-login";
 import dynamic from "next/dynamic";
 const AiChatPanel       = dynamic(() => import("@/components/ai-chat-panel").then(m => ({ default: m.AiChatPanel })), { ssr: false });
@@ -227,6 +228,29 @@ function ArtisanPanel() {
       return guncel;
     });
     setTeklifVerildi(talepId);
+  };
+
+  // Durum Paylaş (Mağaza Düzenle sekmesi) — mağaza güncellemesi yayınlama
+  const [durumlarim, setDurumlarim] = useState<MagazaDurum[]>([]);
+  const [durumMagazaId, setDurumMagazaId] = useState("1");
+  const [durumMetin, setDurumMetin] = useState("");
+  const [durumPaylasildi, setDurumPaylasildi] = useState(false);
+
+  useEffect(() => {
+    setDurumlarim(durumlariYukle());
+  }, []);
+
+  const durumumListesi = magazaDurumlari(durumlarim, durumMagazaId);
+
+  const durumPaylas = () => {
+    const metin = durumMetin.trim();
+    if (!metin) return;
+    const yeni: MagazaDurum = { id: `d-${Date.now()}`, magazaId: durumMagazaId, metin, tarih: Date.now() };
+    const guncel = [yeni, ...durumlarim];
+    setDurumlarim(guncel);
+    durumlariKaydet(guncel);
+    setDurumMetin("");
+    setDurumPaylasildi(true);
   };
 
   // Klavye kısayolları: 1-8 sekmeler, N yeni ürün (yazarken devre dışı)
@@ -2584,6 +2608,53 @@ function ArtisanPanel() {
               <h3 className="text-lg font-semibold">Mağaza Düzenle</h3>
               <p className="text-sm text-muted-foreground">Logo, kapak görseli/videosu, tema ve kategori sıralamanızı buradan yönetin.</p>
             </div>
+            {/* Durum Paylaş — mağaza güncellemesi */}
+            <Card className="mb-4">
+              <CardContent className="p-4 space-y-3">
+                <h4 className="font-bold flex items-center gap-2">
+                  <Megaphone className="h-4 w-4 text-primary" /> Durum Paylaş
+                </h4>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Yazdığın güncelleme; mağazanı takip edenlerin ana sayfasındaki hikâye halkasında ve mağaza sayfandaki Güncellemeler
+                  sekmesinde görünür.
+                </p>
+                <select
+                  value={durumMagazaId}
+                  onChange={(e) => setDurumMagazaId(e.target.value)}
+                  className="w-full sm:w-64 rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
+                  aria-label="Durum paylaşılacak mağaza"
+                >
+                  {HIKAYE_MAGAZALARI.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.tamAd}
+                    </option>
+                  ))}
+                </select>
+                <Input
+                  placeholder="örn. Yeni ürün geldi, bu hafta Pi indirimi var!"
+                  value={durumMetin}
+                  onChange={(e) => setDurumMetin(e.target.value)}
+                  maxLength={280}
+                />
+                <div className="flex items-center gap-3">
+                  <Button size="sm" className="font-bold" disabled={!durumMetin.trim()} onClick={durumPaylas}>
+                    Paylaş
+                  </Button>
+                  {durumPaylasildi && <p className="text-xs font-bold text-green-600">Durumun yayınlandı ✓ Takipçilerin görebilir.</p>}
+                </div>
+                {durumumListesi.length > 0 && (
+                  <div className="space-y-1.5 pt-1">
+                    <p className="text-[11px] font-black uppercase tracking-wide text-muted-foreground">Son güncellemelerin</p>
+                    {durumumListesi.slice(0, 3).map((d) => (
+                      <p key={d.id} className="text-xs text-muted-foreground leading-snug">
+                        • {d.metin} <span className="text-[10px]">({goreceliZaman(d.tarih)})</span>
+                      </p>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
             <StoreEditor
               onSave={() => toast({ title: "Mağaza güncellendi", description: "Değişiklikleriniz kaydedildi.", duration: 3000 })}
             />

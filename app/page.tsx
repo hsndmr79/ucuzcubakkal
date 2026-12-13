@@ -48,6 +48,15 @@ import { useAuth } from "@/lib/auth-context";
 import { Header } from "@/components/header";
 import { cn } from "@/lib/utils";
 import { UYE_PUAN, UYE_KARGODA_SAYI } from "@/lib/uye-araclar";
+import {
+  HIKAYE_MAGAZALARI,
+  seedDurumlar,
+  durumlariYukle,
+  magazaDurumlari,
+  takipEdilenMagazaIdleri,
+  goreceliZaman,
+  type MagazaDurum,
+} from "@/lib/durumlar";
 
 const QuickViewModal = dynamic(() => import("@/components/quick-view-modal").then(m => ({ default: m.QuickViewModal })), { ssr: false });
 const RecentlyViewed = dynamic(() => import("@/components/recently-viewed").then(m => ({ default: m.RecentlyViewed })), { ssr: false });
@@ -387,13 +396,24 @@ export default function HomePage() {
   // Hikâyeler çubuğu + kişisel karşılama şeridi (demo)
   const [acikHikaye, setAcikHikaye] = useState<string | null>(null);
   const [gorulenler, setGorulenler] = useState<string[]>([]);
+  // Satıcı hikâye halkaları: takip edilen + durumu olan mağazalardan kurulur.
+  // Takip listesi boşsa demo mağazalar gösterilir (çubuk boş kalmasın diye).
+  const [durumlar, setDurumlar] = useState<MagazaDurum[]>(() => seedDurumlar());
+  const [takipIdler, setTakipIdler] = useState<string[]>([]);
+  useEffect(() => {
+    setDurumlar(durumlariYukle());
+    setTakipIdler(takipEdilenMagazaIdleri());
+  }, []);
+  const durumluMagazalar = HIKAYE_MAGAZALARI.filter((m) => durumlar.some((d) => d.magazaId === m.id));
+  const takipHalkalari = durumluMagazalar.filter((m) => takipIdler.includes(m.id));
+  const halkaMagazalari = takipHalkalari.length ? takipHalkalari : durumluMagazalar;
+
   const hikayeler: Array<{ id: string; baslik: string; harf?: string }> = [
     { id: "gunun", baslik: "Günün Fırsatı" },
     { id: "flash", baslik: "Flaş İndirim" },
     { id: "yeni", baslik: "Yeni Gelenler" },
     { id: "fiyatini", baslik: "Fiyatını Söyle" },
-    { id: "ayse", baslik: "Ayşe Hanım", harf: "A" },
-    { id: "mehmet", baslik: "Mehmet Usta", harf: "M" },
+    ...halkaMagazalari.map((m) => ({ id: `magaza-${m.id}`, baslik: m.ad, harf: m.harf })),
   ];
   const hikayeAc = (id: string) => {
     setAcikHikaye(id);
@@ -494,40 +514,41 @@ export default function HomePage() {
         </div>
       );
     }
-    if (id === "ayse") {
-      const urun = ALL_PRODUCTS.find((p) => p.id === "11");
+    if (id.startsWith("magaza-")) {
+      const magazaId = id.slice("magaza-".length);
+      const magaza = HIKAYE_MAGAZALARI.find((m) => m.id === magazaId);
+      const urun = ALL_PRODUCTS.find((p) => p.id === magaza?.urunId);
+      const liste = magazaDurumlari(durumlar, magazaId);
       return (
         <div className="p-4">
           <div className="flex items-center gap-3">
-            <span className="h-12 w-12 rounded-full bg-gradient-to-tr from-amber-400 via-fuchsia-500 to-violet-600 text-white font-black flex items-center justify-center text-lg flex-shrink-0">A</span>
+            <span className="h-12 w-12 rounded-full bg-gradient-to-tr from-amber-400 via-fuchsia-500 to-violet-600 text-white font-black flex items-center justify-center text-lg flex-shrink-0">
+              {magaza?.harf}
+            </span>
             <div>
-              <p className="font-black">Ayşe Hanım Atölyesi</p>
-              <p className="text-xs text-muted-foreground">El dokuma · Menteşe</p>
+              <p className="font-black">{magaza?.tamAd}</p>
+              <p className="text-xs text-muted-foreground">{magaza?.uzmanlik}</p>
             </div>
           </div>
-          <p className="text-sm text-muted-foreground leading-relaxed mt-3">
-            &ldquo;Annemin bana öğrettiği el dokuma tekniklerini yaşatmak için bu yola girdim. Her ürün, geleneksel motiflerin modern yorumunu taşıyor.&rdquo;
-          </p>
+          <p className="text-sm text-muted-foreground leading-relaxed mt-3">&ldquo;{magaza?.hikaye}&rdquo;</p>
+          {liste.length > 0 && (
+            <div className="mt-4">
+              <p className="text-[11px] font-black uppercase tracking-wide text-muted-foreground mb-2">Güncellemeler</p>
+              <div className="space-y-2">
+                {liste.slice(0, 3).map((d) => (
+                  <div key={d.id} className="rounded-2xl border border-border p-3">
+                    <p className="text-sm leading-relaxed">{d.metin}</p>
+                    <p className="text-[11px] text-muted-foreground mt-1">{goreceliZaman(d.tarih)}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           {urun && <div className="mt-3">{urunSatiri(urun)}</div>}
         </div>
       );
     }
-    const urunM = ALL_PRODUCTS.find((p) => p.id === "12");
-    return (
-      <div className="p-4">
-        <div className="flex items-center gap-3">
-          <span className="h-12 w-12 rounded-full bg-gradient-to-tr from-amber-400 via-fuchsia-500 to-violet-600 text-white font-black flex items-center justify-center text-lg flex-shrink-0">M</span>
-          <div>
-            <p className="font-black">Bakırcı Mehmet Usta</p>
-            <p className="text-xs text-muted-foreground">Telkari &amp; bakır işleme</p>
-          </div>
-        </div>
-        <p className="text-sm text-muted-foreground leading-relaxed mt-3">
-          &ldquo;Bakırı telkari tekniğiyle tek tek işliyorum; her parça elimden çıkıyor, imzamı üzerinde taşıyor.&rdquo;
-        </p>
-        {urunM && <div className="mt-3">{urunSatiri(urunM)}</div>}
-      </div>
-    );
+    return null;
   };
 
   // IntersectionObserver — infinite scroll

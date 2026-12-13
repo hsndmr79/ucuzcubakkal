@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -14,10 +14,11 @@ import {
   Search, SlidersHorizontal, Heart, Share2, ChevronRight,
   TrendingUp, Award, Clock, Truck, BoxIcon, Sparkles,
   Tag, Copy, Twitter, Facebook, Link2, Gift, ChevronDown, ChevronUp,
-  Headphones, BarChart3,
+  Headphones, BarChart3, Megaphone,
 } from "lucide-react";
 import { Header } from "@/components/header";
 import { FollowButton } from "@/components/follow-button";
+import { seedDurumlar, durumlariYukle, magazaDurumlari as magazaDurumlariFiltre, goreceliZaman, type MagazaDurum } from "@/lib/durumlar";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { useCart } from "@/lib/cart-context";
 import dynamic from "next/dynamic";
@@ -201,6 +202,11 @@ export default function SaticiProfilPage() {
   const [kategori, setKategori] = useState<string>("all");
   const [shareOpen, setShareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [tumDurumlar, setTumDurumlar] = useState<MagazaDurum[]>(() => seedDurumlar());
+
+  useEffect(() => {
+    setTumDurumlar(durumlariYukle());
+  }, []);
 
   const storeUrl = typeof window !== "undefined" ? window.location.href : `https://ucuzcubakkal.pi/satici/${artisanId}`;
 
@@ -246,6 +252,8 @@ export default function SaticiProfilPage() {
       if (sort === "yeni") return (parseInt(b.id) || 0) - (parseInt(a.id) || 0);
       return 0;
     });
+
+  const benimDurumlar = magazaDurumlariFiltre(tumDurumlar, artisanId);
 
   function formatNumber(n: number) {
     if (n >= 1000) return (n / 1000).toFixed(1).replace(".0", "") + "B";
@@ -551,6 +559,10 @@ export default function SaticiProfilPage() {
               Yorumlar
               <span className="ml-1.5 text-xs bg-muted px-1.5 py-0.5 rounded-full">{artisan.reviews.length}</span>
             </TabsTrigger>
+            <TabsTrigger value="guncellemeler">
+              Güncellemeler
+              <span className="ml-1.5 text-xs bg-muted px-1.5 py-0.5 rounded-full">{benimDurumlar.length}</span>
+            </TabsTrigger>
           </TabsList>
 
           {/* ÜRÜNLER */}
@@ -800,6 +812,36 @@ export default function SaticiProfilPage() {
                 ))}
               </div>
             )}
+          </TabsContent>
+
+          {/* GÜNCELLEMELER — satıcı panelinden paylaşılan durumlar */}
+          <TabsContent value="guncellemeler" className="mt-0">
+            <div className="space-y-3 pb-8">
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {artisan.name} mağazasının son güncellemeleri. Satıcı panelinden durum paylaştıkça burada görünür; takip edenler ana
+                sayfadaki hikâye halkasından da görebilir.
+              </p>
+              {benimDurumlar.length === 0 ? (
+                <div className="text-center py-12 text-muted-foreground">
+                  <Megaphone className="h-10 w-10 mx-auto mb-3 opacity-30" />
+                  <p className="font-medium">Henüz güncelleme yok.</p>
+                </div>
+              ) : (
+                benimDurumlar.map((d) => (
+                  <Card key={d.id}>
+                    <CardContent className="p-4 flex gap-3">
+                      <span className={`h-10 w-10 rounded-full ${artisan.color} text-white font-black flex items-center justify-center flex-shrink-0`}>
+                        {artisan.name.charAt(0)}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm leading-relaxed">{d.metin}</p>
+                        <p className="text-[11px] text-muted-foreground mt-1">{goreceliZaman(d.tarih)}</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))
+              )}
+            </div>
           </TabsContent>
         </Tabs>
       </div>
