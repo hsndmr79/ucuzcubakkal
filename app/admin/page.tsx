@@ -1041,7 +1041,7 @@ function MembersSection({ members, setMembers, onOpenDetail }: { members:Member[
 }
 
 // ─── Applications ─────────────────────────────────────────────────────────────
-function ApplicationsSection({ applications, setApplications }: { applications:Application[]; setApplications:React.Dispatch<React.SetStateAction<Application[]>> }) {
+function ApplicationsSection({ applications, setApplications, adminKimlik }: { applications:Application[]; setApplications:React.Dispatch<React.SetStateAction<Application[]>>; adminKimlik?: { email:string; password:string } }) {
   const [detail, setDetail]     = useState<Application|null>(null);
   const [note,   setNote]       = useState("");
   const [filter, setFilter]     = useState<"tumu"|Application["status"]>("tumu");
@@ -1051,6 +1051,33 @@ function ApplicationsSection({ applications, setApplications }: { applications:A
   const updateStatus = (id:string, status: Application["status"], adminNote?:string) => {
     setApplications(prev => prev.map(a => a.id===id ? { ...a, status, adminNote: adminNote ?? a.adminNote } : a));
     if (detail?.id === id) setDetail(prev => prev ? { ...prev, status, adminNote: adminNote ?? prev.adminNote } : prev);
+    // Onayda satıcı hesabını gerçekten oluştur (mevcutsa dokunma)
+    if (status === "onaylandi" && adminKimlik) {
+      const basvuru = applications.find(a => a.id === id);
+      if (basvuru?.email) {
+        fetch("/api/admin/satici-olustur", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            adminEmail: adminKimlik.email,
+            adminPassword: adminKimlik.password,
+            email: basvuru.email,
+            name: basvuru.storeName || basvuru.name,
+            piUsername: basvuru.piUsername || "",
+          }),
+        })
+          .then((r) => r.json())
+          .then((j) => {
+            if (j?.ok) {
+              toast({
+                title: j.mevcut ? "Satıcı hesabı zaten mevcut" : "Satıcı hesabı oluşturuldu",
+                description: j.mevcut ? basvuru.email : `Geçici şifre: ${j.geciciSifre}`,
+              });
+            }
+          })
+          .catch(() => {});
+      }
+    }
     const msgs: Record<string, string> = {
       incelemede: "Başvuru incelemeye alındı.",
       onaylandi:  "Başvuru onaylandı — mağaza global olarak yayına girdi.",
@@ -2377,7 +2404,7 @@ export default function AdminPage() {
           {section==="products"      && <div className="space-y-4"><ProductsSection products={products} setProducts={setProducts} onDbStatus={dbUrunDurumGuncelle}/><AdminProductModeration /></div>}
           {section==="sellers"       && <div className="space-y-4"><SellersSection sellers={sellers} setSellers={setSellers}/><AdminSellerComparison /><AdminPaymentCalendar /><AdminCommissionSim /></div>}
           {section==="members"       && <div className="space-y-4"><MembersSection members={members} setMembers={setMembers} onOpenDetail={(m)=>{ setSelectedMember(m); setMemberDetailOpen(true); }}/><AdminCustomerLifecycle /><AdminHelpdesk /></div>}
-          {section==="applications"  && <ApplicationsSection applications={applications} setApplications={setApplications}/>}
+          {section==="applications"  && <ApplicationsSection applications={applications} setApplications={setApplications} adminKimlik={{ email: ADMIN_EMAIL.email, password: ADMIN_EMAIL.password }}/>}
           {section==="returns"       && <ReturnsSection      refunds={refunds}     setRefunds={setRefunds}/>}
           {section==="finance"       && <div className="space-y-4"><FinanceSection payments={payments} setPayments={setPayments}/><AdminFinanceAdvanced /><AdminPricingRules /></div>}
           {section==="coupons"       && <CouponsSection      coupons={coupons}     setCoupons={setCoupons}/>}
