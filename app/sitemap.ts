@@ -4,6 +4,9 @@ import { CATALOG } from "@/app/urun/[id]/data";
 import { getDb } from "@/lib/db";
 
 const SITE_URL = "https://ucuzcubakkal.com";
+
+// Her istekte güncel DB'den üret: satıcı ürün eklediği an sitemap'te görünür (build cache'i yok)
+export const dynamic = "force-dynamic";
 // Bilgi sayfaları için sabit tarih (her istekte "şimdi" yazmak Google'da geçersiz sayılır)
 const SABIT_TARIH = new Date("2026-12-01T00:00:00.000Z");
 

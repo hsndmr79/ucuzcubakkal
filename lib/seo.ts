@@ -38,7 +38,8 @@ export function generateSEO({ title, description, path = "", image }: SEOProps):
   const ogImage = image ? encodeURI(image) : `${SITE_URL}/opengraph-image`;
 
   return {
-    title: `${title} | ${SITE_NAME}`,
+    // Kök şablondaki "%s | Ucuzcubakkal" eki buradan tek kez ekleniyor (çift ek olmasın diye)
+    title,
     description,
     metadataBase: new URL(SITE_URL),
     alternates: { canonical: url },

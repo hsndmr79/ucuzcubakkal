@@ -53,8 +53,8 @@ export async function POST(request: NextRequest) {
       (body.subcategory || "").toString(),
       body.status === "active" ? "active" : "draft",
       (body.image || "").toString(),
-      (body.seoTitle || "").toString(),
-      (body.seoDesc || "").toString(),
+      (body.seoTitle || body.seo_title || "").toString(),
+      (body.seoDesc || body.seo_desc || "").toString(),
       (body.slug || "").toString(),
       JSON.stringify(tags)
     );
@@ -80,8 +80,8 @@ export async function PATCH(request: NextRequest) {
     subcategory: body.subcategory !== undefined ? (body.subcategory || "").toString() : mevcut.subcategory,
     status: body.status !== undefined ? (body.status === "active" ? "active" : "draft") : mevcut.status,
     image: body.image !== undefined ? (body.image || "").toString() : mevcut.image,
-    seo_title: body.seoTitle !== undefined ? (body.seoTitle || "").toString() : mevcut.seo_title,
-    seo_desc: body.seoDesc !== undefined ? (body.seoDesc || "").toString() : mevcut.seo_desc,
+    seo_title: (body.seoTitle ?? body.seo_title) !== undefined ? ((body.seoTitle ?? body.seo_title) || "").toString() : mevcut.seo_title,
+    seo_desc: (body.seoDesc ?? body.seo_desc) !== undefined ? ((body.seoDesc ?? body.seo_desc) || "").toString() : mevcut.seo_desc,
     slug: body.slug !== undefined ? (body.slug || "").toString() : mevcut.slug,
     tags: Array.isArray(body.tags) ? JSON.stringify(body.tags) : mevcut.tags,
   };
