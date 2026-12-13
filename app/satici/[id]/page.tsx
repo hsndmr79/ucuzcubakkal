@@ -307,8 +307,8 @@ export default function SaticiProfilPage() {
             <div className="bg-card border border-border rounded-2xl w-full max-w-sm p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="font-bold text-base">Paylaş & Kazan</h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">Bu mağazayı arkadaşlarınla paylaş, Pi ödülü kazan!</p>
+                  <h3 className="font-bold text-base">Mağazayı Paylaş</h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">Bu mağazayı arkadaşlarınla paylaş, herkes keşfetsin!</p>
                 </div>
                 <button onClick={() => setShareOpen(false)} className="h-7 w-7 rounded-full bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground">
                   <ChevronDown className="h-4 w-4" />
@@ -319,8 +319,8 @@ export default function SaticiProfilPage() {
               <div className="bg-gradient-to-r from-primary/10 to-accent/10 rounded-xl p-3 flex items-center gap-3 border border-primary/20">
                 <Gift className="h-8 w-8 text-primary flex-shrink-0" />
                 <div>
-                  <p className="text-xs font-semibold text-primary">Referans Ödülü</p>
-                  <p className="text-xs text-muted-foreground">Paylaştığın bağlantıdan alışveriş yapılırsa <strong className="text-foreground">0.5π</strong> kazanırsın!</p>
+                  <p className="text-xs font-semibold text-primary">Paylaş ve Keşfettir</p>
+                  <p className="text-xs text-muted-foreground">Bağlantıyı kopyalayıp arkadaşlarınla paylaşabilirsin. Davet başına Pi (π) ödemesi tanımlanmaz.</p>
                 </div>
               </div>
 

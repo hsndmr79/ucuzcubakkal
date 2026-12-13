@@ -34,7 +34,7 @@ Bildirim tercihleri (sipariş, mesaj, kampanya, haftalık özet) buradan açıl�
 Tüm ödemeler yalnızca Pi (π) ile yapılır. Pi Browser üzerinden ödeme onaylanır; ödeme sunucuda onaylanıp tamamlandığında sipariş oluşur. Pi bakiyesi ve işlemler Pi cüzdanından takip edilir.
 
 ## Puan Seviyeleri ve Ödüller
-Bakkal Puanı seviyeleri: Bronz (0–999 puan, alışveriş başına 1 puan), Gümüş (1.000–2.999 puan, 1,25 puan), Altın (3.000–7.999 puan, 1,5 puan, ayda 2 ücretsiz kargo hakkı), Platin (8.000+ puan, 2 puan, sınırsız kargo). Puan kazanma: 1π alışveriş = 1 puan (seviyeye göre çarpan uygulanır), yorum yazma = 20 puan, arkadaş daveti = 50 puan, doğum günü bonusu seviyeye göre değişir. Puanlar Puanlar sayfasındaki ödüllerle indirime çevrilebilir (örn. 200 puan = 5π, 1.000 puan = 35π indirim). Toplam harcanan tutar Pi Cüzdanı kartında görünür.
+Bakkal Puanı seviyeleri: Bronz (0–999 puan, alışveriş başına 1 puan), Gümüş (1.000–2.999 puan, 1,25 puan), Altın (3.000–7.999 puan, 1,5 puan, ayda 2 ücretsiz kargo hakkı), Platin (8.000+ puan, 2 puan, sınırsız kargo). Puan kazanma: 1π alışveriş = 1 puan (seviyeye göre çarpan uygulanır), yorum yazma = 20 puan, doğum günü bonusu seviyeye göre değişir. Puanlar Puanlar sayfasındaki ödüllerle indirime çevrilebilir (örn. 200 puan = 5π, 1.000 puan = 35π indirim). Toplam harcanan tutar Pi Cüzdanı kartında görünür.
 
 ## Mesajlar ve Bildirimler
 Satıcıya ürün sayfasından veya mağaza sayfasından mesaj gönderilebilir; cevaplar Mesajlar bölümüne düşer. Bildirimler sayfası sipariş durumu, mesaj ve kampanya bildirimlerini toplar. Bildirim tercihleri (sipariş, mesaj, kampanya, haftalık özet) Profil > Ayarlar sekmesinden yönetilir.

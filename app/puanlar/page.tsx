@@ -57,7 +57,6 @@ const REWARDS = [
 const HOW_TO_EARN = [
   { icon: ShoppingBag, label: "Her 1π alışverişte 1 puan" },
   { icon: Star, label: "Yorum yazınca 20 puan" },
-  { icon: Gift, label: "Arkadaş davetinde 50 puan" },
   { icon: TrendingUp, label: "Doğum gününde 100 puan" },
 ];
 
@@ -442,8 +441,8 @@ export default function PuanlarPage() {
                   <Gift className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <p className="font-semibold text-sm">Arkadaşını Getir, 50 Puan Kazan!</p>
-                  <p className="text-xs text-muted-foreground">Her başarılı davet için +50 puan</p>
+                  <p className="font-semibold text-sm">Arkadaşını Getir</p>
+                  <p className="text-xs text-muted-foreground">Özel davet linkini paylaş, arkadaşların katılsın</p>
                 </div>
               </div>
               <ChevronRight className="h-5 w-5 text-muted-foreground flex-shrink-0" />

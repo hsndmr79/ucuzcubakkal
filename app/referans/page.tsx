@@ -15,18 +15,16 @@ import { useAuth } from "@/lib/auth-context";
 
 const REFERRAL_CODE = "UCUZCU-A3F9K";
 const REFERRAL_LINK = `https://ucuzcubakkal.com/giris?ref=${REFERRAL_CODE}`;
-const REWARD_PER_REFERRAL = 10; // π
-
 const MOCK_REFERRALS = [
-  { name: "Zeynep Y.", date: "2 Mart 2026", status: "tamamlandi", reward: REWARD_PER_REFERRAL },
-  { name: "Ali K.", date: "25 Şubat 2026", status: "tamamlandi", reward: REWARD_PER_REFERRAL },
-  { name: "Fatma A.", date: "18 Şubat 2026", status: "bekliyor", reward: 0 },
+  { name: "Zeynep Y.", date: "2 Mart 2026", status: "tamamlandi" },
+  { name: "Ali K.", date: "25 Şubat 2026", status: "tamamlandi" },
+  { name: "Fatma A.", date: "18 Şubat 2026", status: "bekliyor" },
 ];
 
 const HOW_IT_WORKS = [
-  { step: "1", title: "Linkinizi Paylaşın", desc: "Özel referans linkinizi arkadaşlarınızla paylaşın" },
-  { step: "2", title: "Arkadaşınız Kayıt Olsun", desc: "Arkadaşınız linkinizle kayıt olup ilk alışverişini yapsın" },
-  { step: "3", title: "İkiniz de Kazanın", desc: `Her iki tarafa da ${REWARD_PER_REFERRAL}π indirim tanımlanır` },
+  { step: "1", title: "Linkinizi Paylaşın", desc: "Özel davet linkinizi arkadaşlarınızla paylaşın" },
+  { step: "2", title: "Arkadaşınız Katılsın", desc: "Arkadaşınız linkinizle kayıt olup Ucuzcubakkal'a üye olsun" },
+  { step: "3", title: "Birlikte Alışveriş Yapın", desc: "Arkadaşınızla birlikte Pi (π) ile alışverişin keyfini çıkarın" },
 ];
 
 export default function ReferansPage() {
@@ -35,8 +33,7 @@ export default function ReferansPage() {
   const [copied, setCopied] = useState<"code" | "link" | null>(null);
 
   const completedReferrals = MOCK_REFERRALS.filter((r) => r.status === "tamamlandi").length;
-  const totalEarned = MOCK_REFERRALS.filter((r) => r.status === "tamamlandi")
-    .reduce((s, r) => s + r.reward, 0);
+  const katilimOrani = MOCK_REFERRALS.length ? Math.round((completedReferrals / MOCK_REFERRALS.length) * 100) : 0;
 
   const copy = (type: "code" | "link") => {
     const text = type === "code" ? REFERRAL_CODE : REFERRAL_LINK;
@@ -53,8 +50,8 @@ export default function ReferansPage() {
   const handleShare = () => {
     if (navigator.share) {
       navigator.share({
-        title: "Ucuzcubakkal'da 10π İndirim Kazan!",
-        text: `El yapımı ürünlerde 10π indirim kazanmak için referans kodum: ${REFERRAL_CODE}`,
+        title: "Ucuzcubakkal'a Davetlisiniz!",
+        text: `Ucuzcubakkal'da alışverişe başlamak için davet kodum: ${REFERRAL_CODE}`,
         url: REFERRAL_LINK,
       });
     } else {
@@ -72,7 +69,7 @@ export default function ReferansPage() {
           </div>
           <h2 className="font-serif text-2xl font-bold mb-2">Giriş Yapmanız Gerekiyor</h2>
           <p className="text-muted-foreground mb-6 max-w-xs">
-            Referans sisteminizi görüntülemek için giriş yapın.
+            Davet linkinizi görüntülemek için giriş yapın.
           </p>
           <Link href="/giris">
             <Button size="lg">Giriş Yap</Button>
@@ -92,11 +89,10 @@ export default function ReferansPage() {
           <Gift className="h-8 w-8" />
         </div>
         <h1 className="font-serif text-2xl md:text-3xl font-bold mb-2">
-          Her Arkadaşa {REWARD_PER_REFERRAL}π
+          Arkadaşlarını Davet Et
         </h1>
         <p className="opacity-90 text-sm max-w-sm mx-auto">
-          Arkadaşını davet et, her iki tarafa da {REWARD_PER_REFERRAL}π indirim tanımlansın.
-          Sınırsız davet, sınırsız kazanç!
+          Özel davet linkini paylaş; arkadaşların Ucuzcubakkal&apos;a katılsın, alışverişe birlikte başlasınlar.
         </p>
       </div>
 
@@ -107,7 +103,7 @@ export default function ReferansPage() {
           {[
             { label: "Davetlenen", value: MOCK_REFERRALS.length, icon: Users, suffix: " kişi" },
             { label: "Tamamlanan", value: completedReferrals, icon: Check, suffix: " kişi" },
-            { label: "Toplam Kazanç", value: totalEarned, icon: Star, suffix: "π" },
+            { label: "Katılım Oranı", value: katilimOrani, icon: Star, suffix: "%" },
           ].map(({ label, value, icon: Icon, suffix }) => (
             <Card key={label}>
               <CardContent className="p-4 text-center">
@@ -227,9 +223,8 @@ export default function ReferansPage() {
                     <div className="flex items-center gap-2">
                       {ref.status === "tamamlandi" ? (
                         <>
-                          <span className="text-sm font-bold text-primary">+{ref.reward}π</span>
                           <Badge className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 border-0 text-xs">
-                            Kazanıldı
+                            Katıldı
                           </Badge>
                         </>
                       ) : (
@@ -247,8 +242,8 @@ export default function ReferansPage() {
 
         {/* Koşullar */}
         <p className="text-xs text-muted-foreground text-center pb-4">
-          Referans indirimi, arkadaşınızın ilk alışverişini tamamlamasının ardından her iki tarafa
-          otomatik olarak tanımlanır. İndirim, minimum 50π tutarındaki siparişlerde geçerlidir.
+          Davet sistemi bilgilendirme amaçlıdır; davet veya alışveriş başına Pi (π) ödemesi ya da
+          komisyon tanımlanmaz. Ödemeler yalnızca alıcı ile satıcı arasında, Güvenli Emanet güvencesiyle yapılır.
         </p>
       </div>
     </div>

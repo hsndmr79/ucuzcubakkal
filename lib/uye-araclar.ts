@@ -705,7 +705,7 @@ export function uyeAracCevabi(soruNorm: string): string | null {
 
   // Puan ve kupon
   if (/puanım kaç|puanlarım|bakkal puanım|kaç puanım var|puan seviyem/.test(soruNorm)) {
-    return `Bakkal puanın: ${UYE_PUAN.toLocaleString("tr-TR")} puan, seviyen Gümüş (1.000–2.999 puan; alışveriş başına 1,25 puan kazanırsın). Altın seviyeye (3.000 puan) 1.750 puan kaldı. Puan kazanma: her 1π alışveriş = 1 puan, yorum = 20 puan, arkadaş daveti = 50 puan. Puanlarını Puanlar sayfasındaki ödüllerle değiştirebilirsin (örn. 1.000 puan = 35π indirim).`;
+    return `Bakkal puanın: ${UYE_PUAN.toLocaleString("tr-TR")} puan, seviyen Gümüş (1.000–2.999 puan; alışveriş başına 1,25 puan kazanırsın). Altın seviyeye (3.000 puan) 1.750 puan kaldı. Puan kazanma: her 1π alışveriş = 1 puan, yorum = 20 puan. Puanlarını Puanlar sayfasındaki ödüllerle değiştirebilirsin (örn. 1.000 puan = 35π indirim).`;
   }
   if (/kuponlarım|kuponum|kuponlarım nerede|aktif kupon|kupon kod/.test(soruNorm)) {
     return `Aktif ${UYE_AKTIF_KUPON} kuponun var:\n• PI10 — 3 ürün alana %10 Pi indirimi\n• UCUZ1 — İlk siparişe ücretsiz kargo\nKodu ödeme adımında "Kupon kodu" alanına yazıp Uygula demen yeterli. Yeni kuponları Kampanyalar sayfasından takip edebilirsin.`;
