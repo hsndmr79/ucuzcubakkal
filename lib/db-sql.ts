@@ -94,6 +94,11 @@ export const SCHEMA_SQL: string[] = [
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL DEFAULT ''
   )`,
+  `CREATE TABLE IF NOT EXISTS admin_permissions (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id),
+    perms TEXT NOT NULL DEFAULT '{}',
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
 ];
 
 type DbLike = {

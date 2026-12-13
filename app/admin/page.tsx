@@ -16,6 +16,7 @@ import { AdminContentManager } from "@/components/admin-content-manager";
 import { AdminSecurityPanel } from "@/components/admin-security-panel";
 import { AdminServiceHealth } from "@/components/admin-service-health";
 import { AdminLiveStats } from "@/components/admin-live-stats";
+import { AdminYoneticiler } from "@/components/admin-yoneticiler";
 import { AdminProductModeration } from "@/components/admin-product-moderation";
 import { AdminEmailTemplates } from "@/components/admin-email-templates";
 import { AdminSellerComparison } from "@/components/admin-seller-comparison";
@@ -70,7 +71,7 @@ import {
 } from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-type Section = "dashboard"|"orders"|"products"|"sellers"|"members"|"returns"|"finance"|"coupons"|"reports"|"marketing"|"applications"|"logs"|"settings"|"kanban"|"seller-scores"|"broadcast"|"ai-assistant"|"gorusler";
+type Section = "dashboard"|"orders"|"products"|"sellers"|"members"|"returns"|"finance"|"coupons"|"reports"|"marketing"|"applications"|"logs"|"settings"|"kanban"|"seller-scores"|"broadcast"|"ai-assistant"|"gorusler"|"admins";
 type OrderStatus  = "hazirlaniyor"|"kargoda"|"teslim_edildi"|"iptal";
 type UserStatus   = "aktif"|"askida"|"yasakli";
 type ProductStatus = "aktif"|"taslak"|"beklemede";
@@ -2111,6 +2112,7 @@ function AdminGoruslerSection() {
 export default function AdminPage() {
   const [authed,  setAuthed]  = useState(false);
   const [adminToken, setAdminToken] = useState("");
+  const [adminPerms, setAdminPerms] = useState<Record<string, boolean> | null>(null);
   const [user,    setUser]    = useState("");
   const [pass,    setPass]    = useState("");
   const [showPw,  setShowPw]  = useState(false);
@@ -2317,6 +2319,7 @@ export default function AdminPage() {
       const j = await res.json().catch(() => ({}));
       if (res.ok && j?.ok && j.token) {
         setAdminToken(j.token);
+        setAdminPerms(j.user?.perms ?? null);
         setAuthed(true);
         toast({ title: "Giriş başarılı", description: "Admin paneline hoş geldiniz." });
       } else {
@@ -2398,6 +2401,7 @@ export default function AdminPage() {
       { id:"marketing",    icon:<Globe className="h-4 w-4"/>,         label:"Pazarlama"      },
       { id:"logs",         icon:<Terminal className="h-4 w-4"/>,      label:"Sistem Logları" },
       { id:"settings",     icon:<Settings className="h-4 w-4"/>,      label:"Ayarlar"        },
+      { id:"admins",       icon:<ShieldCheck className="h-4 w-4"/>,   label:"Yöneticiler"    },
     ]},
   ];
 
@@ -2407,7 +2411,7 @@ export default function AdminPage() {
     marketing:"Pazarlama", applications:"Başvurular", logs:"Sistem Logları", settings:"Ayarlar",
     kanban:"Kanban Sipariş Tahtası", "seller-scores":"Satıcı Performans Skorları",
     broadcast:"Duyuru & Bildirim Sistemi", "ai-assistant":"Umay",
-    gorusler:"Görüş & Öneriler",
+    gorusler:"Görüş & Öneriler", admins:"Yöneticiler",
   };
 
   const navigate = (s:Section) => { setSection(s); setSidebarOpen(false); };
@@ -2444,7 +2448,7 @@ export default function AdminPage() {
             <div className="flex-1 min-w-0"><p className="text-xs font-semibold truncate">{user.includes("@") ? "Hasan" : user}</p><p className="text-xs text-muted-foreground">Süper Admin</p></div>
           </div>
         )}
-        <button onClick={()=>{setAuthed(false);setUser("");setPass("");setAdminToken("");}}
+        <button onClick={()=>{setAuthed(false);setUser("");setPass("");setAdminToken("");setAdminPerms(null);}}
           title={collapsed ? "Cikis Yap" : undefined}
           className={`w-full flex items-center ${collapsed ? "justify-center px-2" : "gap-2 px-3"} py-2 rounded-xl text-xs font-medium text-red-600 hover:bg-red-50 transition-colors`}>
           <LogOut className="h-4 w-4"/>
@@ -2640,6 +2644,7 @@ export default function AdminPage() {
           {section==="marketing"     && <div className="space-y-4"><MarketingSection/><AdminContentManager /><AdminABTest /><AdminEmailTemplates /><AdminWeeklyEmail /><AdminWaitlist /></div>}
           {section==="logs"          && <div className="space-y-4"><LogsSection logs={logs}/><AdminSecurityPanel /><AdminSentimentAnalysis /></div>}
           {section==="settings"      && <div className="space-y-4"><SettingsSection token={adminToken}/><AdminTaskManager /><AdminRoleManagement /><AdminBulkArchive /></div>}
+          {section==="admins" && <AdminYoneticiler token={adminToken} canAssign={adminPerms?.yonetici_atama === true} />}
           {section==="kanban"        && (
             <div className="space-y-4">
               <div><h2 className="text-lg font-bold tracking-tight">Kanban Sipariş Tahtası</h2><p className="text-sm text-muted-foreground mt-0.5">Siparişleri sürükleyerek durum güncelleyin</p></div>

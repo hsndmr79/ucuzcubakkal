@@ -99,7 +99,7 @@ export function adminYetki(authorization?: string, email?: string, password?: st
   }
   if (authorization?.startsWith("Bearer ")) {
     const u = sessionKullanici(authorization.slice(7));
-    if (u && (u.role === "admin" || u.role === "artisan")) return true;
+    if (u && ["admin", "artisan", "yonetici", "moderator", "destek"].includes(u.role)) return true;
   }
   return false;
 }
