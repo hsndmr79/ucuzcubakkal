@@ -57,11 +57,29 @@ export const UYE_SEPET_BEKLEME = { urunSayisi: 2, gunSayisi: 4, kuponKodu: "SEPE
 
 // Son 30 günün indirim bildirim geçmişi (demo)
 export const UYE_INDIRIM_GECMISI = [
-  { urun: "Geleneksel Bakır Tabak", eski: 210, yeni: 198, tarih: "10 gün önce" },
-  { urun: "Seramik Kupa", eski: 45, yeni: 42, tarih: "7 gün önce" },
-  { urun: "El Dokuma Kilim Yastık", eski: 135, yeni: 125, tarih: "4 gün önce" },
-  { urun: "Geleneksel Bakır Tabak", eski: 198, yeni: 180, tarih: "2 gün önce" },
+  { urun: "Geleneksel Bakır Tabak", eski: 210, yeni: 198, tarih: "10 gün önce", gun: 15 },
+  { urun: "Seramik Kupa", eski: 45, yeni: 42, tarih: "7 gün önce", gun: 3 },
+  { urun: "El Dokuma Kilim Yastık", eski: 135, yeni: 125, tarih: "4 gün önce", gun: 11 },
+  { urun: "Geleneksel Bakır Tabak", eski: 198, yeni: 180, tarih: "2 gün önce", gun: 15 },
 ];
+
+// Akıllı alarmlar: geçmiş düşüş günlerinden öğrenir, düşüşten 1 gün önce haber verir
+export type UyeAkilliAlarm = { urun: string; tetikGun: number; medyanGun: number };
+export const UYE_AKILLI_ALARMLAR: UyeAkilliAlarm[] = [];
+let UYE_SON_AKILLI_URUN: UyeAkilliAlarm | null = null;
+
+// Alışveriş listesi için demo gıda kataloğu (ürün başına birden çok satıcı)
+export const UYE_GIDA_KATALOGU: Array<{ ad: string; ara: string; satıcılar: Array<{ magaza: string; fiyat: number }> }> = [
+  { ad: "Ekmek", ara: "ekmek", satıcılar: [{ magaza: "Fırıncı Ahmet", fiyat: 12 }, { magaza: "Bakkal Hasan", fiyat: 14 }] },
+  { ad: "Süt", ara: "süt", satıcılar: [{ magaza: "Günlük Sütçü", fiyat: 28 }, { magaza: "Marketçi Ali", fiyat: 31 }] },
+  { ad: "Yumurta (10'lu)", ara: "yumurta", satıcılar: [{ magaza: "Köy Ürünleri", fiyat: 65 }, { magaza: "Marketçi Ali", fiyat: 69 }] },
+  { ad: "Peynir", ara: "peynir", satıcılar: [{ magaza: "Köy Ürünleri", fiyat: 140 }, { magaza: "Şarküteri", fiyat: 155 }] },
+  { ad: "Bal", ara: "bal", satıcılar: [{ magaza: "Arıcı Dede", fiyat: 180 }, { magaza: "Köy Ürünleri", fiyat: 195 }] },
+  { ad: "Tereyağı", ara: "tereyağı", satıcılar: [{ magaza: "Köy Ürünleri", fiyat: 150 }, { magaza: "Marketçi Ali", fiyat: 162 }] },
+  { ad: "Zeytinyağı", ara: "zeytinyağı", satıcılar: [{ magaza: "Ege Zeytinyağı", fiyat: 220 }, { magaza: "Şarküteri", fiyat: 238 }] },
+  { ad: "Çay", ara: "çay", satıcılar: [{ magaza: "Çaycı Amca", fiyat: 90 }, { magaza: "Bakkal Hasan", fiyat: 96 }] },
+];
+let UYE_SON_ALISVERIS: typeof UYE_GIDA_KATALOGU = [];
 
 // Sepetteki demo ürünler (toplam + kupon karşılaştırması için)
 export const UYE_SEPET_DEMO = [
@@ -185,6 +203,11 @@ export function uyeGunlukOzet(): string[] {
   if (yakinOzelGun) {
     satirlar.push(`${yakinOzelGun.kisi} doğum günü ${ozelGunKalanGun(yakinOzelGun)} gün kaldı — hediye bakmaya ne dersin?`);
   }
+  const yakinAkilli = UYE_AKILLI_ALARMLAR.find((a) => {
+    const bugun = new Date().getDate();
+    return a.tetikGun === bugun || a.tetikGun === bugun + 1;
+  });
+  if (yakinAkilli) satirlar.push(`Akıllı alarm: ${yakinAkilli.urun} için kontrol günü yakın`);
   satirlar.push(`Aktif kuponların hazır: ${UYE_KUPONLAR.map((k) => k.kod).join(", ")}`);
   return satirlar;
 }
@@ -198,6 +221,29 @@ export const UYE_KARGODA_SAYI = UYE_SIPARISLER.filter((s) => s.durum === "Kargod
 
 function siparisSatiri(s: UyeSiparis): string {
   return `• ${s.id} ${s.urun} (${s.adet} adet, ${s.tutar}π) — ${s.durum}${s.takipNo ? ` • takip: ${s.takipNo}` : ""}`;
+}
+
+// İade takip kartı metni (adım işaretleriyle)
+function iadeKarti(ref: string): string {
+  const kayit = UYE_IADELER[ref];
+  const sip = UYE_SIPARISLER.find((x) => x.id === kayit.siparisId);
+  const adimlar = [
+    "Talep açıldı",
+    `Ürünü geri gönder (satıcı: ${sip?.satici ?? ""})`,
+    "Satıcı kontrolü",
+    `Ücret iadesi${sip ? ` (${sip.tutar}π Pi)` : ""}`,
+  ];
+  return (
+    `İade takibi — ${ref} (${kayit.siparisId} — ${kayit.urun}):\n` +
+    adimlar.map((a, i) => `${i + 1 <= kayit.adim ? "✓" : "○"} ${i + 1}) ${a}`).join("\n") +
+    `\nŞu an ${kayit.adim}. adımdasın. Süreç bitince ücretin Pi olarak hesabına döner.`
+  );
+}
+
+function iadeRefBul(soruNorm: string): string | null {
+  const m = soruNorm.match(/iade[- ]?(\d+)/);
+  if (m) return `IADE-${m[1].padStart(3, "0")}`;
+  return Object.keys(UYE_IADELER)[0] ?? null;
 }
 
 export function uyeSiparisBul(sorgu: string): UyeSiparis | null {
@@ -227,24 +273,96 @@ export function uyeAracCevabi(soruNorm: string): string | null {
     return `Yorumun kaydedildi${s ? ` (${s.id} — ${s.urun})` : ""}. +20 puan Bakkal hesabına eklendi, toplam puanın ${UYE_PUAN + 20}. Teşekkürler! Yorumlarını Profil > Yorumlar bölümünde görebilirsin.`;
   }
 
+  // İade adım ilerletme 1: "ürünü gönderdim"
+  if (/ürünü gönderdim|geri gönderdim|kargoya verdim/.test(soruNorm)) {
+    const ref = iadeRefBul(soruNorm);
+    const kayit = ref ? UYE_IADELER[ref] : undefined;
+    if (!ref || !kayit) return "İlerleteceğim açık iade talebin yok. Önce 'İademi başlatmak istiyorum' diyebilirsin.";
+    if (kayit.adim >= 2) return `Bu adım zaten tamamlandı.\n${iadeKarti(ref)}`;
+    kayit.adim = 2;
+    return `2. adım tamamlandı: Ürün geri gönderildi olarak işaretlendi.\n${iadeKarti(ref)}`;
+  }
+
+  // İade adım ilerletme 2: satıcı kontrolü
+  if (/satıcı kontrol etti|kontrol tamamlandı|satıcı onayladı/.test(soruNorm)) {
+    const ref = iadeRefBul(soruNorm);
+    const kayit = ref ? UYE_IADELER[ref] : undefined;
+    if (!ref || !kayit) return "İlerleteceğim açık iade talebin yok.";
+    if (kayit.adim >= 3) return `Bu adım zaten tamamlandı.\n${iadeKarti(ref)}`;
+    kayit.adim = 3;
+    return `3. adım tamamlandı: Satıcı kontrolü bitti. Sırada ücret iadesi var; tutar Pi olarak hesabına dönecek.\n${iadeKarti(ref)}`;
+  }
+
+  // Akıllı alarmlarım listesi
+  if (/akıllı alarmlarım/.test(soruNorm)) {
+    if (!UYE_AKILLI_ALARMLAR.length) return "Kurulu akıllı alarmın yok. Bir ürünün düşüş gününü sorup 'akıllı alarmı kur' diyebilirsin.";
+    return (
+      "Akıllı alarmların:\n" +
+      UYE_AKILLI_ALARMLAR.map((a) => `• ${a.urun} — her ayın ${a.tetikGun}'ünde kontrol (geçmiş düşüşler ayın ${a.medyanGun}'i civarındaydı)`).join("\n")
+    );
+  }
+
+  // Akıllı alarm kurma (onaylı)
+  if (/akıllı alarmı kur|akıllı alarm kur/.test(soruNorm)) {
+    const hedef = UYE_SON_AKILLI_URUN ?? { urun: "Geleneksel Bakır Tabak", tetikGun: 14, medyanGun: 15 };
+    if (!UYE_AKILLI_ALARMLAR.some((a) => a.urun === hedef.urun)) UYE_AKILLI_ALARMLAR.push(hedef);
+    return `Akıllı alarmın kuruldu: ${hedef.urun} her ayın ${hedef.tetikGun}'ünde kontrol edilecek (geçmiş düşüşler ayın ${hedef.medyanGun}'i civarındaydı). O gün fiyat düşmüşse haber veririm.`;
+  }
+
+  // Akıllı alarm: fiyat düşüş düzenini geçmişten öğrenme
+  if (/akıllı alarm|genelde.*düş|hangi tarihte düş/.test(soruNorm)) {
+    const adayUrunler = [...new Set(UYE_INDIRIM_GECMISI.map((g) => g.urun))];
+    const urunAdi =
+      adayUrunler.find((u) => {
+        const k = u.toLocaleLowerCase("tr-TR");
+        const son = k.split(" ").pop() ?? "";
+        return soruNorm.includes(k) || soruNorm.includes(son.slice(0, 4));
+      }) ?? "Geleneksel Bakır Tabak";
+    const liste = UYE_INDIRIM_GECMISI.filter((g) => g.urun === urunAdi);
+    const gunler = liste.map((g) => g.gun).sort((a, b) => a - b);
+    const medyan = gunler[Math.floor(gunler.length / 2)] ?? 15;
+    const tetik = Math.max(1, medyan - 1);
+    UYE_SON_AKILLI_URUN = { urun: urunAdi, tetikGun: tetik, medyanGun: medyan };
+    return (
+      `${urunAdi} için son ${liste.length} düşüş hep ayın ${medyan}'i civarında olmuş ` +
+      `(düşüşler: ${liste.map((g) => `${g.eski}π → ${g.yeni}π (ayın ${g.gun}'i)`).join(", ")}). ` +
+      `Akıllı alarm kurayım mı? Kurarsam her ayın ${tetik}'ünde fiyatı kontrol edip düşüş varsa haber veririm; "Evet, akıllı alarmı kur" demen yeterli.`
+    );
+  }
+
+  // Alışveriş listesi: ürünleri katalogdan bul, en ucuz satıcıyı eşleştir
+  if (/listeyi sepete|sepete ekle.*liste|liste.*sepete ekle/.test(soruNorm)) {
+    const liste = UYE_SON_ALISVERIS.length
+      ? UYE_SON_ALISVERIS
+      : UYE_GIDA_KATALOGU.filter((u) => ["ekmek", "süt", "yumurta"].includes(u.ara));
+    const toplam = liste.reduce((t, u) => t + Math.min(...u.satıcılar.map((s) => s.fiyat)), 0);
+    return `Listen sepete eklendi: ${liste.length} ürün, toplam ${toplam}π. Ödemeye geçmek için Sepet sayfasını açabilirsin; Pi ile tek seferde ödersin.`;
+  }
+  if (/liste yap|alışveriş listesi/.test(soruNorm)) {
+    const secilen = UYE_GIDA_KATALOGU.filter((u) => soruNorm.includes(u.ara));
+    const liste = secilen.length ? secilen : UYE_GIDA_KATALOGU.filter((u) => ["ekmek", "süt", "yumurta"].includes(u.ara));
+    UYE_SON_ALISVERIS = liste;
+    const toplam = liste.reduce((t, u) => t + Math.min(...u.satıcılar.map((s) => s.fiyat)), 0);
+    return (
+      "Alışveriş listen:\n" +
+      liste
+        .map((u) => {
+          const en = u.satıcılar.reduce((a, b) => (a.fiyat <= b.fiyat ? a : b));
+          return `• ${u.ad} — en ucuz ${en.fiyat}π (${en.magaza})`;
+        })
+        .join("\n") +
+      `\nToplam (en ucuz satıcılarla): ${toplam}π\nİstersen "Listeyi sepete ekle" diyebilirsin; tek seferde sepete eklerim.`
+    );
+  }
+
   // İade takip kartı (açılan iadenin adım adım durumu)
   if (/iade takip|iade durum|iade-?\d+/.test(soruNorm)) {
     const m = soruNorm.match(/iade[- ]?(\d+)/);
     const ref = m ? `IADE-${m[1].padStart(3, "0")}` : Object.keys(UYE_IADELER)[0];
     const kayit = ref ? UYE_IADELER[ref] : undefined;
     if (!ref || !kayit) return "Takip edeceğim açık iade talebin yok. İade başlatmak istersen 'İademi başlatmak istiyorum' diyebilirsin.";
-    const sip = UYE_SIPARISLER.find((x) => x.id === kayit.siparisId);
-    const adimlar = [
-      "Talep açıldı",
-      `Ürünü geri gönder (satıcı: ${sip?.satici ?? ""})`,
-      "Satıcı kontrolü",
-      `Ücret iadesi${sip ? ` (${sip.tutar}π Pi)` : ""}`,
-    ];
-    return (
-      `İade takibi — ${ref} (${kayit.siparisId} — ${kayit.urun}):\n` +
-      adimlar.map((a, i) => `${i + 1 <= kayit.adim ? "✓" : "○"} ${i + 1}) ${a}`).join("\n") +
-      `\nŞu an ${kayit.adim}. adımdasın. Süreç bitince ücretin Pi olarak hesabına döner.`
-    );
+    void kayit;
+    return iadeKarti(ref);
   }
 
   // Özel gün (doğum günü) kaydı — yakınsa hediye + kupon önerisi

@@ -81,6 +81,8 @@ export function UyeFloating() {
     "Yarın 20:00'de kargomu hatırlat",
     "Bu hafta ne kadar harcadım?",
     "Hediye önerir misin 200π bütçeyle",
+    "Bakır Tabak fiyatı genelde hangi tarihte düşüyor?",
+    "Ekmek süt yumurta için liste yap",
   ];
 
   const { messages, sendMessage, status } = useChat({
@@ -269,6 +271,7 @@ export function UyeFloating() {
             {messages.map((m) => {
               const metin = getMessageText(m.parts);
               const iadeOnayi = m.role === "assistant" && metin.includes("İade başlatmadan önce");
+              const iadeTakip = m.role === "assistant" && metin.includes("İade takibi —");
               const yorumOnayi = m.role === "assistant" && metin.includes("hazır yorum taslağım");
               return (
                 <div key={m.id} className={cn("flex flex-col", m.role === "user" ? "items-end" : "items-start")}>
@@ -311,6 +314,15 @@ export function UyeFloating() {
                           className="text-[10px] font-black bg-green-600 text-white px-2 py-1 rounded-full active:scale-95 transition"
                         >
                           Yorumu Kaydet (+20 puan)
+                        </button>
+                      )}
+                      {iadeTakip && (
+                        <button
+                          type="button"
+                          onClick={() => handleSend("Ürünü gönderdim")}
+                          className="text-[10px] font-black bg-orange-500 text-white px-2 py-1 rounded-full active:scale-95 transition"
+                        >
+                          Ürünü Gönderdim
                         </button>
                       )}
                     </div>
