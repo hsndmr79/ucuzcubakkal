@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, saticiYetki, adminYetki } from "@/lib/db";
+import { yasakliIcerikKontrolu } from "@/lib/icerik-filtre";
 
 export async function GET() {
   const db = getDb();
@@ -34,6 +35,8 @@ export async function POST(request: NextRequest) {
   if (!name || price <= 0) {
     return NextResponse.json({ ok: false, error: "Ürün adı ve geçerli fiyat gerekli" }, { status: 400 });
   }
+  // Yasaklı içerik filtresi: işaretli ilan moderasyon beklemesine alınır
+  const denetimSebepleri = yasakliIcerikKontrolu(`${name} ${(body.description || "").toString()}`);
   const db = getDb();
   const tags = Array.isArray(body.tags) ? body.tags : [];
   const res: any = db
@@ -51,14 +54,17 @@ export async function POST(request: NextRequest) {
       parseInt(body.stock, 10) || 0,
       (body.category || "").toString(),
       (body.subcategory || "").toString(),
-      body.status === "active" ? "active" : "draft",
+      denetimSebepleri.length > 0 ? "beklemede" : body.status === "active" ? "active" : "draft",
       (body.image || "").toString(),
       (body.seoTitle || body.seo_title || "").toString(),
       (body.seoDesc || body.seo_desc || "").toString(),
       (body.slug || "").toString(),
       JSON.stringify(tags)
     );
-  return NextResponse.json({ ok: true, id: Number(res.lastInsertRowid) }, { status: 201 });
+  return NextResponse.json(
+    { ok: true, id: Number(res.lastInsertRowid), ...(denetimSebepleri.length ? { denetim: denetimSebepleri } : {}) },
+    { status: 201 }
+  );
 }
 
 // Kısmi güncelleme: fiyat / stok / durum / alanlar

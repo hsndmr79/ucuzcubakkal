@@ -17,6 +17,7 @@ import { AdminSecurityPanel } from "@/components/admin-security-panel";
 import { AdminServiceHealth } from "@/components/admin-service-health";
 import { AdminLiveStats } from "@/components/admin-live-stats";
 import { AdminYoneticiler } from "@/components/admin-yoneticiler";
+import { yasakliIcerikKontrolu } from "@/lib/icerik-filtre";
 import { AdminProductModeration } from "@/components/admin-product-moderation";
 import { AdminEmailTemplates } from "@/components/admin-email-templates";
 import { AdminSellerComparison } from "@/components/admin-seller-comparison";
@@ -776,7 +777,7 @@ function OrdersSection({ orders, setOrders, onDbStatus }: { orders:Order[]; setO
 }
 
 // ─── Products ─────────────────────────────────────────────────────────────────
-function ProductsSection({ products, setProducts, onDbStatus }: { products:Product[]; setProducts:React.Dispatch<React.SetStateAction<Product[]>>; onDbStatus?: (id:string, aktif:boolean)=>void }) {
+function ProductsSection({ products, setProducts, onDbStatus, sikayetler }: { products:Product[]; setProducts:React.Dispatch<React.SetStateAction<Product[]>>; onDbStatus?: (id:string, aktif:boolean)=>void; sikayetler?: Array<{ product_id: number | null; product_name: string; status: string }> }) {
   const [search,   setSearch]   = useState("");
   const [reasonF,  setReasonF]  = useState<"all"|"eksik"|"puan"|"satis"|"stok">("all");
   const [catF,     setCatF]     = useState("all");
@@ -795,6 +796,11 @@ function ProductsSection({ products, setProducts, onDbStatus }: { products:Produ
     if (p.stock === 0) list.push("Stok bitti");
     else if (p.stock <= 3) list.push("Kritik stok");
     if (/test/i.test(p.name)) list.push("Test ürünü");
+    const sikayetVar = sikayetler?.some((s) => s.status === "bekliyor" && (s.product_id === Number(p.id) || s.product_name === p.name));
+    if (sikayetVar) list.push("Şikayet var");
+    for (const n of yasakliIcerikKontrolu(`${p.name} ${p.description || ""}`)) {
+      if (!list.includes(n)) list.push(n);
+    }
     return list;
   };
   const kuyruk = useMemo(()=>products.filter(p=>bayraklar(p).length>0),[products]);
@@ -1543,16 +1549,23 @@ function ReturnsSection({ refunds, setRefunds, onDbStatus }: { refunds:Refund[];
 }
 
 // ─── Finance ──────────────────────────────────────────────────────────────────
-function FinanceSection({ payments, setPayments }: { payments:Payment[]; setPayments:React.Dispatch<React.SetStateAction<Payment[]>> }) {
+function FinanceSection({ payments, setPayments, token, emanet }: { payments:Payment[]; setPayments:React.Dispatch<React.SetStateAction<Payment[]>>; token?: string; emanet?: { bekleyen: number; cozulen: number; iade: number } }) {
   const { toast } = useToast();
   const totalPending = payments.filter(p=>p.status==="bekliyor").reduce((s,p)=>s+p.amount,0);
   const totalPaid    = payments.filter(p=>p.status==="odendi").reduce((s,p)=>s+p.amount,0);
-  const markPaid = (id:string) => { setPayments(prev=>prev.map(p=>p.id===id?{...p,status:"odendi"}:p)); toast({title:"Ödeme tamamlandı"}); };
+  const markPaid = (id:string) => { setPayments(prev=>prev.map(p=>p.id===id?{...p,status:"odendi"}:p)); if (/^\d+$/.test(id) && token) { fetch("/api/db/hakedisler", { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ id: Number(id), status: "odendi" }) }).catch(() => {}); } toast({title:"Ödeme tamamlandı"}); };
   const sStyle: Record<string,string> = { bekliyor:"bg-amber-100 text-amber-700", odendi:"bg-green-100 text-green-700", beklemede:"bg-gray-100 text-gray-600" };
   const sLabel: Record<string,string> = { bekliyor:"Bekliyor", odendi:"Ödendi", beklemede:"Askıda" };
   return (
     <div className="space-y-4">
       <SectionHeader title="Finans & Ödemeler" desc="Pi cüzdan ve satıcı ödeme yönetimi"/>
+      {emanet && (
+        <div className="grid grid-cols-3 gap-3">
+          {[{l:"Bekleyen Emanet (kargoda)",v:`${emanet.bekleyen.toLocaleString()}π`,c:"text-blue-600",bg:"bg-blue-50"},{l:"Hakedişe Dönüşen (ödenecek)",v:`${emanet.cozulen.toLocaleString()}π`,c:"text-green-600",bg:"bg-green-50"},{l:"İade Edilen",v:`${emanet.iade.toLocaleString()}π`,c:"text-red-600",bg:"bg-red-50"}].map(s=>(
+            <Card key={s.l} className={`border border-border shadow-none ${s.bg}`}><CardContent className="p-4"><p className={`text-xl font-bold ${s.c}`}>{s.v}</p><p className="text-xs text-muted-foreground mt-0.5">{s.l}</p></CardContent></Card>
+          ))}
+        </div>
+      )}
       <Card className="border-0 shadow-none bg-gradient-to-br from-orange-500 to-orange-600 text-white">
         <CardContent className="p-6">
           <div className="flex items-start justify-between">
@@ -1661,7 +1674,7 @@ function CouponsSection({ coupons, setCoupons }: { coupons:Coupon[]; setCoupons:
 }
 
 // ─── Reports ──────────────────────────────────────────────────────────────────
-function ReportsSection({ orders, members, products }: { orders:Order[]; members:Member[]; products:Product[] }) {
+function ReportsSection({ orders, members, products, aramaAnalizi }: { orders:Order[]; members:Member[]; products:Product[]; aramaAnalizi?: { topAranan: Array<{ query: string; n: number }>; sonucsuz: Array<{ query: string; n: number }> } | null }) {
   const aylik = aylikSeriHesapla(orders, members);
   const kategoriDagilim = kategoriDagilimHesapla(products);
   const buAyR = aylik[aylik.length - 1];
@@ -1678,6 +1691,23 @@ function ReportsSection({ orders, members, products }: { orders:Order[]; members
       <SectionHeader title="Raporlar & Analiz" desc="Platform performans analizleri"
         action={<Button size="sm" variant="outline" className="h-8 text-xs gap-1.5"><Download className="h-3.5 w-3.5"/>Rapor İndir</Button>}
       />
+      <Card className="border border-border shadow-none">
+        <CardHeader className="px-5 pt-5 pb-3"><CardTitle className="text-sm font-semibold">Arama Analizi</CardTitle><CardDescription className="text-xs">Sonuçsuz aramalar katalog açığını gösterir; popüler aramalar SEO ipucudur</CardDescription></CardHeader>
+        <CardContent className="px-5 pb-5 grid sm:grid-cols-2 gap-4">
+          <div>
+            <p className="text-xs font-bold text-red-600 mb-2">SONUÇSUZ ARAMALAR</p>
+            {aramaAnalizi?.sonucsuz?.length ? aramaAnalizi.sonucsuz.map((a) => (
+              <div key={a.query} className="flex justify-between text-xs py-1 border-b border-border last:border-0"><span className="font-medium">{a.query}</span><span className="text-muted-foreground">{a.n} kez</span></div>
+            )) : <p className="text-xs text-muted-foreground">Kayıtlı sonuçsuz arama yok.</p>}
+          </div>
+          <div>
+            <p className="text-xs font-bold text-primary mb-2">EN ÇOK ARANANLAR</p>
+            {aramaAnalizi?.topAranan?.length ? aramaAnalizi.topAranan.map((a) => (
+              <div key={a.query} className="flex justify-between text-xs py-1 border-b border-border last:border-0"><span className="font-medium">{a.query}</span><span className="text-muted-foreground">{a.n} kez</span></div>
+            )) : <p className="text-xs text-muted-foreground">Henüz arama kaydı yok.</p>}
+          </div>
+        </CardContent>
+      </Card>
       <AdminPerformance />
       <Tabs defaultValue="sales">
         <TabsList className="bg-muted h-9">
@@ -2149,7 +2179,9 @@ export default function AdminPage() {
   const [members,      setMembers]      = useState<Member[]>(INIT_MEMBERS);
   const [coupons,      setCoupons]      = useState<Coupon[]>(INIT_COUPONS);
   const [refunds,      setRefunds]      = useState<Refund[]>(INIT_REFUNDS);
+  const [sikayetler,   setSikayetler]   = useState<Array<{ product_id: number | null; product_name: string; status: string }>>([]);
   const [payments,     setPayments]     = useState<Payment[]>(INIT_PAYMENTS);
+  const [aramaAnalizi, setAramaAnalizi] = useState<{ topAranan: Array<{ query: string; n: number }>; sonucsuz: Array<{ query: string; n: number }> } | null>(null);
   const [applications, setApplications] = useState<Application[]>(INIT_APPLICATIONS);
 
   // Gerçek veriler: DB ürünleri + DB siparişleri + kaydedilmiş başvurular (varsa mock yerine geçer)
@@ -2263,6 +2295,39 @@ export default function AdminPage() {
         }
       })
       .catch(() => {});
+    // Ürün şikayetleri (denetim kuyruğu bayrakları için)
+    fetch("/api/db/sikayetler", { headers: { Authorization: `Bearer ${adminToken}` } })
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.ok && Array.isArray(j.sikayetler)) setSikayetler(j.sikayetler);
+      })
+      .catch(() => {});
+    // Satıcı hakedişleri (gerçek kayıtlar)
+    fetch("/api/db/hakedisler", { headers: { Authorization: `Bearer ${adminToken}` } })
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.ok && Array.isArray(j.hakedisler) && j.hakedisler.length) {
+          setPayments(
+            j.hakedisler.map((h: any) => ({
+              id: String(h.id),
+              seller: h.seller_name || "Satıcı",
+              amount: Number(h.amount) || 0,
+              period: (h.created_at || "").slice(0, 7),
+              status: h.status === "odendi" ? "odendi" : "bekliyor",
+              date: (h.created_at || "").slice(0, 10),
+              bank: "—",
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+    // Arama analizi özeti
+    fetch("/api/db/arama", { headers: { Authorization: `Bearer ${adminToken}` } })
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.ok) setAramaAnalizi({ topAranan: j.topAranan || [], sonucsuz: j.sonucsuz || [] });
+      })
+      .catch(() => {});
     // İade kuyruğu (gerçek DB kayıtları)
     fetch("/api/db/iadeler", {
       headers: { Authorization: `Bearer ${adminToken}` },
@@ -2374,6 +2439,12 @@ export default function AdminPage() {
     const maks = liste[0]?.[1] || 1;
     return liste.map(([city, n]) => ({ city, orders: n, pct: Math.round((n / maks) * 100) }));
   })();
+
+  const emanetOzet = {
+    bekleyen: orders.filter((o) => o.status === "kargoda").reduce((s, o) => s + o.amount, 0),
+    cozulen: payments.filter((p) => p.status === "bekliyor").reduce((s, p) => s + p.amount, 0),
+    iade: refunds.filter((r) => r.status === "onaylandi").reduce((s, r) => s + r.amount, 0),
+  };
 
   const navGroups = [
     { label:"Ana",   items:[{ id:"dashboard",    icon:<LayoutDashboard className="h-4 w-4"/>, label:"Genel Bakış" }]},
@@ -2633,14 +2704,14 @@ export default function AdminPage() {
             </div>
           )}
           {section==="orders"        && <OrdersSection       orders={orders}       setOrders={setOrders} onDbStatus={dbSiparisGuncelle}/>}
-          {section==="products"      && <div className="space-y-4"><ProductsSection products={products} setProducts={setProducts} onDbStatus={dbUrunDurumGuncelle}/><AdminProductModeration /></div>}
+          {section==="products"      && <div className="space-y-4"><ProductsSection products={products} setProducts={setProducts} onDbStatus={dbUrunDurumGuncelle} sikayetler={sikayetler}/><AdminProductModeration /></div>}
           {section==="sellers"       && <div className="space-y-4"><SellersSection sellers={sellers} setSellers={setSellers}/><AdminSellerComparison /><AdminPaymentCalendar /></div>}
           {section==="members"       && <div className="space-y-4"><MembersSection members={members} setMembers={setMembers} onOpenDetail={(m)=>{ setSelectedMember(m); setMemberDetailOpen(true); }}/><AdminCustomerLifecycle /><AdminHelpdesk /></div>}
           {section==="applications"  && <ApplicationsSection applications={applications} setApplications={setApplications} token={adminToken}/>}
           {section==="returns"       && <ReturnsSection      refunds={refunds}     setRefunds={setRefunds} onDbStatus={dbIadeGuncelle}/>}
-          {section==="finance"       && <div className="space-y-4"><FinanceSection payments={payments} setPayments={setPayments}/><AdminFinanceAdvanced /></div>}
+          {section==="finance"       && <div className="space-y-4"><FinanceSection payments={payments} setPayments={setPayments} token={adminToken} emanet={emanetOzet}/><AdminFinanceAdvanced /></div>}
           {section==="coupons"       && <CouponsSection      coupons={coupons}     setCoupons={setCoupons}/>}
-          {section==="reports"       && <div className="space-y-4"><ReportsSection orders={orders} members={members} products={products}/><AdminPredictiveSales /><AdminServiceHealth /><AdminReportExport /></div>}
+          {section==="reports"       && <div className="space-y-4"><ReportsSection orders={orders} members={members} products={products} aramaAnalizi={aramaAnalizi}/><AdminPredictiveSales /><AdminServiceHealth /><AdminReportExport /></div>}
           {section==="marketing"     && <div className="space-y-4"><MarketingSection/><AdminContentManager /><AdminABTest /><AdminEmailTemplates /><AdminWeeklyEmail /><AdminWaitlist /></div>}
           {section==="logs"          && <div className="space-y-4"><LogsSection logs={logs}/><AdminSecurityPanel /><AdminSentimentAnalysis /></div>}
           {section==="settings"      && <div className="space-y-4"><SettingsSection token={adminToken}/><AdminTaskManager /><AdminRoleManagement /><AdminBulkArchive /></div>}

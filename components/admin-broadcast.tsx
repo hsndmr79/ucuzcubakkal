@@ -51,7 +51,7 @@ export function AdminBroadcast({ memberCount, sellerCount, token }: { memberCoun
   const estimatedReach = form.target === "all" ? memberCount : form.target === "vip" ? 3 : form.target === "passive" ? 2 : sellerCount;
 
   // Geçmiş duyuruları DB'den yükle (varsa örnek kayıtların yerine geçer)
-  useEffect(() => {
+  const duyurulariYukle = () => {
     if (!token) return;
     fetch("/api/db/bildirimler", {
       headers: { Authorization: `Bearer ${token}` },
@@ -66,26 +66,35 @@ export function AdminBroadcast({ memberCount, sellerCount, token }: { memberCoun
               message: b.body,
               channel: b.channel || "push",
               target: TARGETS.find((t) => t.value === b.target)?.label || b.target || "—",
-              sentAt: b.status === "taslak" ? "—" : (b.created_at || "").slice(0, 16),
-              reach: b.target === "sellers" ? sellerCount : b.target === "all" ? memberCount : 0,
+              sentAt: b.status === "taslak" ? "—" : b.status === "planli" ? (b.scheduled_at || "").slice(0, 16) : (b.created_at || "").slice(0, 16),
+              reach: b.status === "gonderildi" ? (b.target === "sellers" ? sellerCount : b.target === "all" ? memberCount : 0) : 0,
               opened: 0,
-              status: b.status === "taslak" ? "taslak" : "gonderildi",
+              status: b.status === "taslak" ? "taslak" : b.status === "planli" ? "planli" : "gonderildi",
             }))
           );
         }
       })
       .catch(() => {});
+  };
+
+  useEffect(() => {
+    duyurulariYukle();
+    // Planlı duyuruların yayına geçişini yakalamak için dakikada bir tazele
+    const iv = setInterval(duyurulariYukle, 60000);
+    return () => clearInterval(iv);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [token]);
 
   const handleSend = (draft = false) => {
     if (!form.title || !form.message) { toast({ title: "Başlık ve mesaj zorunludur", variant: "destructive" }); return; }
+    const planTarihi = !draft && form.scheduleDate && form.scheduleTime ? new Date(`${form.scheduleDate}T${form.scheduleTime}`) : null;
+    const planliMi = !!planTarihi && !isNaN(planTarihi.getTime()) && planTarihi.getTime() > Date.now();
     const newC: Campaign = {
       id: `C${Date.now()}`, title: form.title, message: form.message, channel: form.channel,
       target: TARGETS.find(t => t.value === form.target)?.label || "—",
-      sentAt: draft ? "—" : new Date().toLocaleString("tr-TR"),
-      reach: draft ? 0 : estimatedReach, opened: 0,
-      status: draft ? "taslak" : "gonderildi",
+      sentAt: draft ? "—" : planliMi ? `${form.scheduleDate} ${form.scheduleTime}` : new Date().toLocaleString("tr-TR"),
+      reach: draft || planliMi ? 0 : estimatedReach, opened: 0,
+      status: draft ? "taslak" : planliMi ? "planli" : "gonderildi",
     };
     setCampaigns(p => [newC, ...p]);
     setForm({ title: "", message: "", channel: "push", target: "all", scheduleDate: "", scheduleTime: "" });
@@ -100,10 +109,17 @@ export function AdminBroadcast({ memberCount, sellerCount, token }: { memberCoun
           channel: form.channel,
           target: form.target,
           status: draft ? "taslak" : "gonderildi",
+          ...(planliMi && planTarihi ? { scheduledAt: planTarihi.toISOString() } : {}),
         }),
       }).catch(() => {});
     }
-    toast({ title: draft ? "Taslak kaydedildi" : `Bildirim ${estimatedReach} kişiye gönderildi` });
+    toast({
+      title: draft
+        ? "Taslak kaydedildi"
+        : planliMi
+          ? `Duyuru planlandı: ${form.scheduleDate} ${form.scheduleTime}`
+          : `Bildirim ${estimatedReach} kişiye gönderildi`,
+    });
   };
 
   return (
@@ -140,6 +156,17 @@ export function AdminBroadcast({ memberCount, sellerCount, token }: { memberCoun
                   <SelectContent>{TARGETS.map(t => <SelectItem key={t.value} value={t.value} className="text-xs"><div className="flex items-center gap-2">{t.icon}{t.label}</div></SelectItem>)}</SelectContent>
                 </Select>
               </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">Planlama Tarihi (isteğe bağlı)</Label>
+                <Input type="date" className="h-9 text-sm" value={form.scheduleDate} onChange={e => update("scheduleDate", e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">Planlama Saati</Label>
+                <Input type="time" className="h-9 text-sm" value={form.scheduleTime} onChange={e => update("scheduleTime", e.target.value)} />
+              </div>
+              <p className="col-span-2 text-[11px] text-muted-foreground -mt-1">Tarih ve saat seçersen duyuru o zamanda otomatik gönderilir.</p>
             </div>
             <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 flex items-center justify-between">
               <div className="text-xs"><span className="text-muted-foreground">Tahmini erişim: </span><span className="font-bold text-primary">{estimatedReach.toLocaleString()} kişi</span></div>

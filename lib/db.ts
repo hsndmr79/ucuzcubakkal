@@ -17,6 +17,12 @@ export function getDb(): DatabaseSync {
     db.exec("PRAGMA journal_mode = WAL");
     db.exec("PRAGMA foreign_keys = ON");
     for (const sql of SCHEMA_SQL) db.exec(sql);
+    // notifications tablosuna sonradan eklenen planlama sütunu (mevcut DB'ler için)
+    try {
+      db.exec("ALTER TABLE notifications ADD COLUMN scheduled_at TEXT");
+    } catch {
+      /* sütun zaten varsa yok say */
+    }
     seedDb(db as any);
     g.__ucuzcuDb = db;
   }

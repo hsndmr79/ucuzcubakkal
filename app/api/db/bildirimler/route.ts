@@ -5,6 +5,17 @@ import { getDb, adminYetki } from "@/lib/db";
 // GET: admin başlıklarıyla (tümü) veya ?userId=&role= ile üye görünümü.
 // POST: admin yetkisiyle yeni duyuru/bildirim oluşturur.
 
+// Zamanı gelen planlı duyuruları yayına al (her istekte tembel zamanlayıcı)
+function planlilariYayinla(db: ReturnType<typeof getDb>) {
+  try {
+    db.prepare(
+      "UPDATE notifications SET status = 'gonderildi' WHERE status = 'planli' AND scheduled_at IS NOT NULL AND scheduled_at <= datetime('now')"
+    ).run();
+  } catch {
+    /* tablo/sütun yoksa yok say */
+  }
+}
+
 function isAdminHeader(request: NextRequest): boolean {
   return adminYetki(
     request.headers.get("authorization") || undefined,
@@ -21,6 +32,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Yetki gerekli" }, { status: 401 });
   }
   const db = getDb();
+  planlilariYayinla(db);
   const rows = db.prepare("SELECT * FROM notifications ORDER BY id DESC").all() as any[];
   const filtered = isAdmin
     ? rows
@@ -53,15 +65,20 @@ export async function POST(request: NextRequest) {
   const kanallar = ["push", "email", "sms"];
   const target = hedefler.includes((body.target || "").toString()) ? (body.target as string) : "all";
   const channel = kanallar.includes((body.channel || "").toString()) ? (body.channel as string) : "push";
-  const status = body.status === "taslak" ? "taslak" : "gonderildi";
+  const planTarihi = typeof body.scheduledAt === "string" && body.scheduledAt.trim() !== "" ? new Date(body.scheduledAt) : null;
+  const gecerliPlan =
+    planTarihi && !isNaN(planTarihi.getTime()) ? planTarihi.toISOString().slice(0, 19).replace("T", " ") : null;
+  const status =
+    body.status === "taslak" ? "taslak" : gecerliPlan && planTarihi!.getTime() > Date.now() ? "planli" : "gonderildi";
   const userId =
     body.userId != null && String(body.userId).trim() !== "" ? parseInt(String(body.userId), 10) || null : null;
 
   const db = getDb();
+  planlilariYayinla(db);
   const res: any = db
     .prepare(
-      "INSERT INTO notifications (user_id, title, body, type, target, channel, status) VALUES (?, ?, ?, 'broadcast', ?, ?, ?)"
+      "INSERT INTO notifications (user_id, title, body, type, target, channel, status, scheduled_at) VALUES (?, ?, ?, 'broadcast', ?, ?, ?, ?)"
     )
-    .run(userId, title, text, target, channel, status);
+    .run(userId, title, text, target, channel, status, gecerliPlan);
   return NextResponse.json({ ok: true, id: Number(res.lastInsertRowid) }, { status: 201 });
 }

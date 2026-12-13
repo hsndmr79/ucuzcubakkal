@@ -18,7 +18,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useRecentlyViewed } from "@/hooks/use-recently-viewed";
 import {
   Heart, ShoppingBag, Star, MessageCircle, Truck, Shield, CheckCircle2,
-  Minus, Plus, Share2, Store, ChevronRight, Package,
+  Minus, Plus, Share2, Store, ChevronRight, Package, Flag,
   MapPin, Zap, Languages, ThumbsUp, BadgeCheck, RotateCcw,
   Headphones, Camera,
 } from "lucide-react";
@@ -30,13 +30,17 @@ export default function ProductDetailPage() {
   const params = useParams();
   const router = useRouter();
   const { addItem, totalItems } = useCart();
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, user } = useAuth();
   const { addProduct } = useRecentlyViewed();
 
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
+  const [sikayetAcik, setSikayetAcik] = useState(false);
+  const [sikayetSebep, setSikayetSebep] = useState("Ürün sahte/benzeri");
+  const [sikayetDetay, setSikayetDetay] = useState("");
+  const [sikayetGonderildi, setSikayetGonderildi] = useState(false);
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
   const [addedToCart, setAddedToCart] = useState(false);
   const [translated, setTranslated] = useState(false);
@@ -99,6 +103,23 @@ export default function ProductDetailPage() {
     addItem({ productId: Number(product.id), name: product.name, artisan: product.seller.name, price: product.price, quantity, image: product.images[0] });
     setAddedToCart(true);
     setTimeout(() => setAddedToCart(false), 2000);
+  };
+
+  const sikayetGonder = async () => {
+    try {
+      await fetch("/api/db/sikayetler", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          productId: /^\d+$/.test(product.id) ? Number(product.id) : null,
+          productName: product.name,
+          reporterName: (user as any)?.name || (user as any)?.piUsername || "Üye",
+          reason: sikayetSebep,
+          detail: sikayetDetay,
+        }),
+      });
+    } catch {}
+    setSikayetGonderildi(true);
   };
 
   const handleBuyNow = () => {
@@ -336,7 +357,36 @@ export default function ProductDetailPage() {
               <Button variant="outline" size="icon" className="h-11 w-11 flex-shrink-0" onClick={handleShare} aria-label="Paylaş">
                 <Share2 className="h-4 w-4" />
               </Button>
+              <Button variant="outline" size="icon" className="h-11 w-11 flex-shrink-0 text-muted-foreground" onClick={() => setSikayetAcik(!sikayetAcik)} aria-label="Ürünü şikayet et" title="Ürünü şikayet et">
+                <Flag className="h-4 w-4" />
+              </Button>
             </div>
+
+            {sikayetAcik && (
+              <div className="border border-border rounded-2xl p-4 space-y-3 bg-card">
+                <p className="text-sm font-bold">Ürünü Şikayet Et</p>
+                <p className="text-xs text-muted-foreground">Şikayetin denetim kuyruğuna düşer; ekip inceleyip ürünü yayından kaldırabilir.</p>
+                <select
+                  value={sikayetSebep}
+                  onChange={(e) => setSikayetSebep(e.target.value)}
+                  className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
+                >
+                  {["Ürün sahte/benzeri", "Yanlış kategori", "Aldatıcı açıklama/görsel", "Telif ihlali", "Diğer"].map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+                <textarea
+                  value={sikayetDetay}
+                  onChange={(e) => setSikayetDetay(e.target.value)}
+                  rows={2}
+                  placeholder="Detay (isteğe bağlı)"
+                  className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary resize-none"
+                />
+                <Button size="sm" className="w-full font-bold" disabled={sikayetGonderildi} onClick={sikayetGonder}>
+                  {sikayetGonderildi ? "Şikayetin Alındı ✓" : "Şikayeti Gönder"}
+                </Button>
+              </div>
+            )}
 
             {addedToCart && (
               <div className="flex items-center justify-between bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 rounded-lg p-3">

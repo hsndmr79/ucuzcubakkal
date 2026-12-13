@@ -62,5 +62,20 @@ export async function PATCH(request: NextRequest) {
     (body.trackingNo || order.tracking_no || "").toString(),
     id
   );
+  // Teslimde hakediş kaydı oluşur (emanet çözülür, ödeme beklemeye alınır)
+  if (status === "delivered") {
+    try {
+      const mevcutHakedis: any = db.prepare("SELECT id FROM seller_payments WHERE order_id = ?").get(id);
+      if (!mevcutHakedis) {
+        db.prepare("INSERT INTO seller_payments (seller_id, order_id, amount) VALUES (?, ?, ?)").run(
+          order.seller_id,
+          id,
+          order.total
+        );
+      }
+    } catch {
+      /* hakediş kaydı kritik değil; sipariş durumu yine de geçerli */
+    }
+  }
   return NextResponse.json({ ok: true, id, status });
 }

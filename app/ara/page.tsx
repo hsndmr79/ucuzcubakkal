@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -108,6 +108,20 @@ export default function AramaPage() {
       default: return result.sort((a, b) => b.reviews - a.reviews);
     }
   }, [searchQuery, category, priceRange, sortBy, onlyFreeShip, onlyDiscount, selectedBrands, minRating]);
+
+  // Arama analizi kaydı (sonuç sayısıyla; gecikmeli gönderim)
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (q.length < 2) return;
+    const t = setTimeout(() => {
+      fetch("/api/db/arama", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ q, sonuc: filtered.length }),
+      }).catch(() => {});
+    }, 900);
+    return () => clearTimeout(t);
+  }, [searchQuery, filtered.length]);
 
   const clearFilters = () => {
     setSearchQuery("");
