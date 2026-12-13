@@ -9,7 +9,7 @@ import { useAuth } from "@/lib/auth-context";
 const NAV_ITEMS = [
   { href: "/",              icon: Home,        label: "Keşfet"      },
   { href: "/kategoriler",   icon: LayoutGrid,  label: "Kategoriler" },
-  { href: "/ucuzcu-ai",     icon: Sparkles,    label: "Ucuzcu AI",  accent: true },
+  { href: "/umay",     icon: Sparkles,    label: "Umay AI",  accent: true },
   { href: "/favoriler",     icon: Heart,       label: "Favorilerim" },
   { href: "/profil",        icon: Wallet,      label: "Profil"     },
 ];
@@ -41,31 +41,35 @@ export function BottomNav() {
               : pathname === item.href || pathname.startsWith(item.href + "/");
 
           if (item.accent) {
-            /* Ucuzcu AI — floating center button */
+            /* Umay AI — ortada yüksek profil fotoğrafı; üye girişliyse sohbeti açar, değilse girişe götürür */
+            const sinif = "flex flex-col items-center justify-center flex-1 gap-0.5 -mt-3 relative";
+            const icerik = (
+              <>
+                <img
+                  src="/asistan-profil.jpg"
+                  alt="Umay"
+                  className="h-12 w-12 rounded-full object-cover shadow-lg ring-2 ring-white active:scale-90 transition-transform"
+                />
+                <span className="text-[10px] font-bold text-primary">Umay AI</span>
+              </>
+            );
+            if (!isLoggedIn) {
+              return (
+                <Link key={item.href} href="/giris" className={sinif} aria-label="Umay AI — giriş yapın">
+                  {icerik}
+                </Link>
+              );
+            }
             return (
-              <Link
+              <button
                 key={item.href}
-                href={href}
-                className="flex flex-col items-center justify-center flex-1 gap-0.5 -mt-3 relative"
-                aria-label={item.label}
+                type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent("umay-ac"))}
+                className={sinif}
+                aria-label="Umay yapay zekayı aç"
               >
-                <div
-                  className={`h-12 w-12 rounded-full flex items-center justify-center shadow-lg transition-transform active:scale-90 ${
-                    isActive
-                      ? "bg-primary shadow-primary/40"
-                      : "bg-primary shadow-primary/30"
-                  }`}
-                >
-                  <Icon className="h-5 w-5 text-primary-foreground" strokeWidth={2} />
-                </div>
-                <span
-                  className={`text-[10px] font-semibold transition-colors ${
-                    isActive ? "text-primary" : "text-muted-foreground"
-                  }`}
-                >
-                  {item.label}
-                </span>
-              </Link>
+                {icerik}
+              </button>
             );
           }
 

@@ -94,6 +94,13 @@ export function UyeFloating() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isLoading, open]);
 
+  // Alt menüdeki Umay düğmesi bu olayla paneli açar
+  useEffect(() => {
+    const ac = () => setOpen(true);
+    window.addEventListener("umay-ac", ac);
+    return () => window.removeEventListener("umay-ac", ac);
+  }, []);
+
   const konus = (metin: string) => {
     if (!metin || !("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();

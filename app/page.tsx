@@ -639,27 +639,6 @@ export default function HomePage() {
       <main className="pb-20">
         <h1 className="sr-only">Ucuzcubakkal — Pi (π) ile Alışverişin Pazaryeri</h1>
 
-        {/* ── Kişisel karşılama şeridi ── */}
-        <section className="px-4 pt-3">
-          <div className="bg-card border border-border rounded-2xl px-4 py-3 flex items-center gap-3">
-            <Image src="/asistan-profil.jpg" alt="Umay" width={44} height={44} priority className="h-11 w-11 rounded-full object-cover ring-2 ring-primary/30 flex-shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="font-black text-sm leading-tight truncate">
-                {selamlama}
-                {kisiAdi ? ` ${kisiAdi}` : ""}!
-              </p>
-              <p className="text-xs text-muted-foreground leading-snug">
-                {isLoggedIn
-                  ? `${UYE_PUAN.toLocaleString("tr-TR")} puan • ${UYE_KARGODA_SAYI} aktif siparişin var`
-                  : "Giriş yap; puanların ve siparişlerin burada görünsün."}
-              </p>
-            </div>
-            <Link href={isLoggedIn ? "/profil" : "/giris"} className="pi-gradient text-white text-xs font-black px-3.5 py-2 rounded-full flex-shrink-0 active:scale-95 transition">
-              {isLoggedIn ? "Panelim" : "Giriş Yap"}
-            </Link>
-          </div>
-        </section>
-
         {/* ── Hikâyeler çubuğu ── */}
         <section className="pt-4" aria-label="Hikâyeler">
           <div className="flex gap-4 overflow-x-auto px-4 pb-1 scrollbar-hide">
@@ -714,24 +693,11 @@ export default function HomePage() {
               { icon: Percent,      label: "İyi Fiyatlı Ürünler",   sub: "Hesaplı fırsatlar", href: "/kampanyalar", cls: "from-amber-400 to-orange-600 shadow-amber-500/40" },
               { icon: Sparkles,     label: "Yeni Gelen Ürünler",    sub: "Taze ürünler",    href: "/kategoriler", cls: "from-fuchsia-500 to-purple-600 shadow-fuchsia-500/40" },
               { icon: Flame,        label: "Çok Satanlar",          sub: "En popülerler",   href: "/kampanyalar", cls: "from-red-500 to-rose-700 shadow-red-500/40" },
-              { icon: Ticket,       label: "İndirim Kuponlarım",    sub: "Sepette avantaj", href: "/kampanyalar", cls: "from-yellow-400 to-amber-600 shadow-yellow-500/40" },
-              { icon: Heart,        label: "Sana Özel",             sub: "Seçilmiş ürünler", href: "/ara",         cls: "from-pink-500 to-rose-600 shadow-pink-500/40" },
-              { icon: HandMetal,    label: "Pi İle Ödeme",          sub: "",                href: "/odeme",       cls: "from-[#3B0764] to-[#9333EA] shadow-purple-700/40", img: "/pi-logo.png" },
-              { icon: Truck,        label: "Siparişlerim",          sub: "Kargo takibi",    href: "/profil?tab=orders", cls: "from-sky-500 to-blue-700 shadow-sky-500/40" },
-              { icon: Sparkles,     label: "Umay'a Sor",            sub: "Asistanın",       href: "/profil",      cls: "from-violet-600 to-primary shadow-primary/40",          img: "/asistan-profil.jpg" },
-            ].map(({ icon: Icon, label, sub, href, cls, img }) => (
+            ].map(({ icon: Icon, label, sub, href, cls }) => (
               <Link key={label} href={href} className="min-w-0 group">
                 <div className="flex flex-col items-center gap-1.5 w-full lg:w-[80px]">
-                  <div className={`mt-1 ${img === "/asistan-profil.jpg" ? "bg-gradient-to-tr from-amber-400 via-fuchsia-500 to-violet-600 p-[3px] h-11 w-11 sm:h-14 sm:w-14 lg:h-16 lg:w-16" : `bg-gradient-to-br ${cls} h-11 w-11 sm:h-14 sm:w-14`} rounded-full text-white flex items-center justify-center active:scale-90 transition-all shadow-md ring-2 ring-white group-hover:scale-105`}>
-                    {img ? (
-                      <img
-                        src={img}
-                        alt={img === "/asistan-profil.jpg" ? "Umay" : "Pi resmi amblemi"}
-                        className={img === "/asistan-profil.jpg" ? "h-full w-full rounded-full object-cover border-2 border-background" : "h-6 w-6 sm:h-8 sm:w-8 object-contain drop-shadow"}
-                      />
-                    ) : (
-                      <Icon className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.2} fill={label === "Sana Özel" ? "currentColor" : "none"} />
-                    )}
+                  <div className={`mt-1 bg-gradient-to-br ${cls} h-11 w-11 sm:h-14 sm:w-14 rounded-full text-white flex items-center justify-center active:scale-90 transition-all shadow-md ring-2 ring-white group-hover:scale-105`}>
+                    <Icon className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.2} />
                   </div>
                   <div className="text-center">
                     <p className="text-[10px] sm:text-[11px] font-black leading-tight text-foreground group-hover:text-primary transition-colors line-clamp-2">{label}</p>
