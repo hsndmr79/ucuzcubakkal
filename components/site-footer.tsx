@@ -34,6 +34,7 @@ const FOOTER_COLS = [
       { label: "KVKK",                 href: "/kvkk" },
       { label: "Anlasmazlik Cozumu",  href: "/anlasmazlik" },
       { label: "Blog",                href: "/blog" },
+      { label: "RSS",                 href: "/rss.xml" },
     ],
   },
   {
@@ -89,12 +90,21 @@ export function SiteFooter() {
               <ul className="space-y-2">
                 {col.links.map((l) => (
                   <li key={l.label}>
-                    <Link
-                      href={l.href}
-                      className="text-xs text-muted-foreground hover:text-primary transition-colors"
-                    >
-                      {l.label}
-                    </Link>
+                    {l.href.endsWith(".xml") ? (
+                      <a
+                        href={l.href}
+                        className="text-xs text-muted-foreground hover:text-primary transition-colors"
+                      >
+                        {l.label}
+                      </a>
+                    ) : (
+                      <Link
+                        href={l.href}
+                        className="text-xs text-muted-foreground hover:text-primary transition-colors"
+                      >
+                        {l.label}
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>

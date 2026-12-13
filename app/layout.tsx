@@ -94,6 +94,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-icon.png" />
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+        <link rel="alternate" type="application/rss+xml" title="Ucuzcubakkal RSS" href="/rss.xml" />
       </head>
       <body className={`${openSans.variable} ${playfair.variable} ${atma.variable} font-sans`}>
         <ThemeProvider
