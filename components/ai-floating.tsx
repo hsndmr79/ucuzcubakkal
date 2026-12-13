@@ -185,7 +185,7 @@ export function AiFloating() {
               </div>
             </div>
             <div className="flex-1 min-w-0">
-              <p className="font-black text-sm leading-tight">Ucuzcu Asistan</p>
+              <p className="font-black text-sm leading-tight">Umay</p>
               <p className="text-[11px] text-white/80 leading-tight">
                 Muhasebe · kargo · yorumlar · raporlar
               </p>
@@ -193,7 +193,7 @@ export function AiFloating() {
             <button
               type="button"
               onClick={() => setOpen(false)}
-              aria-label="Asistanı kapat"
+              aria-label="Umay'ı kapat"
               className="p-1.5 rounded-lg hover:bg-white/15 transition-colors"
             >
               <X className="h-5 w-5" />
@@ -374,8 +374,8 @@ export function AiFloating() {
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Asistana sor…"
-              aria-label="Asistana mesaj yaz"
+              placeholder="Umay'a sor…"
+              aria-label="Umay'a mesaj yaz"
               className="flex-1 min-w-0 rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
             />
             <button
@@ -395,7 +395,7 @@ export function AiFloating() {
         <button
           type="button"
           onClick={() => setOpen(!open)}
-          aria-label={open ? "Asistanı kapat" : "Asistanı aç"}
+          aria-label={open ? "Umay'ı kapat" : "Umay'ı aç"}
           aria-expanded={open}
           className="relative flex h-20 w-20 sm:h-24 sm:w-24 items-end justify-center overflow-visible active:scale-95 transition-transform hover:scale-105"
           style={{ filter: "drop-shadow(0 14px 24px rgba(59,7,100,.35))" }}
@@ -410,7 +410,7 @@ export function AiFloating() {
           )}
         </button>
         <span className="bg-primary text-primary-foreground text-[11px] font-black px-2.5 py-0.5 rounded-full shadow-md leading-tight">
-          Asistan
+          Umay
         </span>
       </div>
     </>

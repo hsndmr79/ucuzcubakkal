@@ -651,7 +651,7 @@ function ProfilePage() {
             <TabsTrigger value="settings">Ayarlar</TabsTrigger>
             <TabsTrigger value="ai-asistan" className="flex items-center gap-1">
               <Sparkles className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">AI Asistan</span>
+              <span className="hidden sm:inline">Umay</span>
               <span className="sm:hidden">AI</span>
             </TabsTrigger>
             <TabsTrigger value="forum" className="flex items-center gap-1">
@@ -1093,7 +1093,7 @@ function ProfilePage() {
                   apiEndpoint="/api/musteri-ai"
                   userName={user?.name ?? user?.piUsername}
                   userGender="male"
-                  title="Müşteri AI Asistanı"
+                  title="Umay"
                   subtitle="Siparişler, iadeler, hesap işlemleri hakkında yardımcı olabilirim."
                   quickQuestions={[
                     "Siparişimi nasıl takip ederim?",

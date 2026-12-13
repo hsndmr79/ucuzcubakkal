@@ -38,7 +38,7 @@ export function AiChatPanel({
   userName,
   userGender,
   quickQuestions = [],
-  title = "AI Asistan",
+  title = "Umay",
   subtitle = "Size nasıl yardımcı olabilirim?",
 }: AiChatPanelProps) {
   const [input, setInput] = useState("");

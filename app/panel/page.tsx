@@ -954,7 +954,7 @@ function ArtisanPanel() {
                 { ad: "XML Feed", is: () => setActiveTab("xml-feed") },
                 { ad: "Mağaza Düzenle", is: () => setActiveTab("store-editor") },
                 { ad: "Profil", is: () => setActiveTab("profile") },
-                { ad: "AI Asistan", is: () => setActiveTab("ai-asistan") },
+                { ad: "Umay (Satıcı Asistanı)", is: () => setActiveTab("ai-asistan") },
                 { ad: "Görüş (forum)", is: () => setActiveTab("forum") },
                 { ad: "Yeni ürün ekle", is: () => setDialogOpen(true) },
                 { ad: "Günlük özeti indir (CSV)", is: () => gunlukOzetIndir() },
@@ -1115,7 +1115,7 @@ function ArtisanPanel() {
             <TabsTrigger value="profile">Profil</TabsTrigger>
             <TabsTrigger value="ai-asistan" className="flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">AI Asistan</span>
+              <span className="hidden sm:inline">Umay</span>
               <span className="sm:hidden">AI</span>
             </TabsTrigger>
             <TabsTrigger value="forum" className="flex items-center gap-1.5">
@@ -2580,7 +2580,7 @@ function ArtisanPanel() {
                   apiEndpoint="/api/satici-ai"
                   userName={user?.name ?? user?.piUsername}
                   userGender="male"
-                  title="Satıcı AI Asistanı"
+                  title="Umay"
                   subtitle="Panel kullanımı, XML feed, ürün yönetimi hakkında yardımcı olabilirim."
                   quickQuestions={[
                     "Nasıl ürün eklerim?",

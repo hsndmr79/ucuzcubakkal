@@ -19,9 +19,10 @@ import {
   donemKarsilastir,
 } from "@/lib/ai-araclar";
 import { urunleriBul, magazaBul, analizEt } from "@/lib/rakip-veri";
+import { uyeAracCevabi } from "@/lib/uye-araclar";
 
-// Ucuzcubakkal bilgi motoru: harici API anahtari gerektirmeyen, eğitilmiş cevaplar.
-// Satıcı ve müşteri asistanları bu motoru kullanır.
+// Umay bilgi motoru: harici API anahtarı gerektirmeyen, eğitilmiş cevaplar.
+// İki ayrı Umay vardır: satıcı Umay'ı (mağaza sahipleri) ve üye Umay'ı (üyeler); görevleri karıştırılmaz.
 
 export function sonKullaniciMetni(messages: UIMessage[]): string {
   for (let i = messages.length - 1; i >= 0; i--) {
@@ -45,7 +46,7 @@ const KURALLAR: Kural[] = [
   {
     anahtarlar: ["merhaba", "selam", "günaydın", "iyi günler", "iyi akşamlar"],
     cevap:
-      "Merhaba! Ucuzcubakkal asistanıyım. Ürün ekleme, sipariş takibi, komisyon, XML feed, mağaza düzeni ve Pi ile ödeme konularında yardımcı olabilirim. Neyle başlayalım?",
+      "Merhaba! Ben Umay, Ucuzcubakkal asistanınızım. Size nasıl yardımcı olabilirim?",
     rol: "ikisi",
   },
   {
@@ -219,7 +220,7 @@ const KURALLAR: Kural[] = [
   {
     anahtarlar: ["sen kimsin", "yapay zeka", "yapay zekâ", "asistan mısın"],
     cevap:
-      "Ben Ucuzcubakkal'ın yapay zekâ asistanıyım. Satıcı paneli, siparişler, Pi ile ödeme ve mağaza yönetimi konularında adım adım yardımcı olurum.",
+      "Ben Umay, Ucuzcubakkal'ın yapay zekâ asistanıyım. Üyelerimize sipariş, kargo, iade, favori ve puan konularında; mağaza sahiplerimize ürün, muhasebe, sipariş ve mağaza yönetimi konularında yardımcı olurum.",
     rol: "ikisi",
   },
   {
@@ -235,10 +236,24 @@ const KURALLAR: Kural[] = [
   },
 ];
 
+// İki Umay'ın görev ayrımı: üye Umay'ı satıcı konularına, satıcı Umay'ı üye konularına karışmaz.
+function rolYonlendirmesi(soruNorm: string, rol: "satici" | "musteri"): string | null {
+  if (rol === "musteri" && /muhasebe|envanter|stok durumum|stoklarım|komisyonum|ödenen komisyon|kâr zarar|kar zarar|xml feed|mağaza raporu|satış raporum|rakip anali|fiyatımı \d+.*yap|ürün eklemek istiyorum|yeni ürün ekle/.test(soruNorm)) {
+    return "Bu konu satıcı paneline ait; ben üye panelinde sipariş, kargo, iade, favori, puan ve adres konularında yardımcı olurum. Mağaza sahibiyseniz satıcı panelindeki Umay'a sorabilirsiniz.";
+  }
+  if (rol === "satici" && /puanım kaç|bakkal puanım|favorilerim nerede|adreslerim nerede|adresimi düzenle|kuponlarım nerede/.test(soruNorm)) {
+    return "Bu konu üye paneline ait; ben satıcı panelinde ürün, sipariş, muhasebe ve mağaza konularında yardımcı olurum. Kişisel puan, favori ve adres konuları için üye panelindeki Umay'a sorabilirsiniz.";
+  }
+  return null;
+}
+
 export function bilgiCevabi(soruRaw: string, kisi: string, rol: "satici" | "musteri"): string {
   const soru = soruRaw.toLocaleLowerCase("tr-TR");
   const prefix = kisi ? `${kisi}, ` : "";
   const rolStr = rol === "satici" ? "satici" : "musteri";
+
+  const yon = rolYonlendirmesi(soru, rol);
+  if (yon) return prefix + yon;
 
   for (const kural of KURALLAR) {
     if (kural.rol && kural.rol !== "ikisi" && kural.rol !== rolStr) continue;
@@ -273,7 +288,25 @@ export function bilgiStreamResponse(cevap: string) {
 }
 
 // ── Katman 3: Araçlar (canlı sorgu cevapları) ─────────────────────
-function aracCevabi(soruNorm: string): string | null {
+// Üye Umay'ı yalnızca üye araçlarını kullanır; satıcı araçları (muhasebe/stok/rakip…) üye panelinde çalışmaz.
+function aracCevabi(soruNorm: string, rol: "satici" | "musteri"): string | null {
+  if (rol === "musteri") {
+    const u = uyeAracCevabi(soruNorm);
+    if (u) return u;
+    const noM = soruNorm.match(/(\d{4,})/);
+    if (noM && /sipari|kargo|nerede|durum/.test(soruNorm)) {
+      const s = siparisBul(noM[1]);
+      if (s) {
+        return (
+          `${noM[1]} numaralı siparişin durumu: ${s.durum}. ` +
+          `Ürün: ${s.urun}, adet: ${s.adet}, tutar: ${s.tutar}π.` +
+          (s.takip ? ` Kargo takip numaran: ${s.takip}.` : "")
+        );
+      }
+      return `${noM[1]} numaralı sipariş bulunamadı. Numarayı kontrol edip tekrar sorabilirsin.`;
+    }
+    return null;
+  }
   // Yoruma cevap taslağı
   if (/yoruma cevap|yorumuna cevap|cevaplansın|cevaplansin|cevap yaz/.test(soruNorm)) {
     const y =
@@ -467,11 +500,19 @@ function aracCevabi(soruNorm: string): string | null {
 }
 
 // ── Katman 2: Bilgi kaynakları (RAG) ───────────────────────────────
-type Parca = { baslik: string; metin: string; embed?: number[] };
+type Parca = { baslik: string; metin: string; embed?: number[]; rol?: "satici" | "musteri" | "ikisi" };
+
+function dosyaRol(f: string): "satici" | "musteri" | "ikisi" {
+  const a = f.toLocaleLowerCase("tr-TR");
+  if (a.includes("musteri") || a.includes("uye")) return "musteri";
+  if (a.includes("satici") || a.includes("odeme") || a.includes("rapor") || a.includes("magaza") || a.includes("gunluk") || a.includes("urun")) return "satici";
+  return "ikisi";
+}
 
 const YEDEK_PARCALAR: Parca[] = [
   {
     baslik: "Satıcı Paneli",
+    rol: "satici",
     metin: "Satıcı paneli ürün, sipariş, analitik, mağaza düzenleme ve profil sekmelerinden oluşur. Ürün eklemek için Ürünlerim sekmesinden Yeni Ürün Ekle kullanılır, fiyatlar π cinsindendir, platform komisyonu %10'dur.",
   },
 ];
@@ -493,7 +534,7 @@ function parcalariYukle(): Parca[] {
           baslik = t.replace(/^#+\s*/, "");
           continue;
         }
-        out.push({ baslik, metin: t.replace(/^#+\s*/gm, "") });
+        out.push({ baslik, metin: t.replace(/^#+\s*/gm, ""), rol: dosyaRol(f) });
       }
     }
     parcalarCache = out.length ? out : YEDEK_PARCALAR;
@@ -534,8 +575,8 @@ function cosine(a: number[], b: number[]): number {
   return d > 0 ? dot / d : 0;
 }
 
-async function enIyiParcalar(soru: string, max = 3): Promise<Parca[]> {
-  const parcalar = parcalariYukle().slice(0, 60);
+async function enIyiParcalar(soru: string, rol: "satici" | "musteri" = "satici", max = 3): Promise<Parca[]> {
+  const parcalar = parcalariYukle().filter((p) => !p.rol || p.rol === "ikisi" || p.rol === rol).slice(0, 60);
   const qEmb = await embed(soru);
   if (qEmb) {
     const scored: { p: Parca; skor: number }[] = [];
@@ -657,7 +698,10 @@ export async function bilgiCevabiAsync(
   const soruNorm = soruRaw.toLocaleLowerCase("tr-TR");
   const prefix = kisi ? `${kisi}, ` : "";
 
-  const arac = aracCevabi(soruNorm);
+  const yon = rolYonlendirmesi(soruNorm, rol);
+  if (yon) return { cevap: prefix + yon, bulundu: true };
+
+  const arac = aracCevabi(soruNorm, rol);
   if (arac) return { cevap: prefix + arac, bulundu: true };
 
   const kural = KURALLAR.find((k) => {
@@ -666,7 +710,7 @@ export async function bilgiCevabiAsync(
   });
   if (kural) return { cevap: prefix + kural.cevap, bulundu: true };
 
-  const parcalar = await enIyiParcalar(soruRaw);
+  const parcalar = await enIyiParcalar(soruRaw, rol);
   if (parcalar.length) {
     const model = await modelCevabi(soruRaw, parcalar, kisi, rol);
     if (model) return { cevap: model, bulundu: true };

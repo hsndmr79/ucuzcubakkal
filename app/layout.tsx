@@ -7,6 +7,7 @@ import { AuthProvider } from "@/lib/auth-context";
 import { CartProvider } from "@/lib/cart-context";
 import { BottomNav } from "@/components/bottom-nav";
 import { AiFloating } from "@/components/ai-floating";
+import { UyeFloating } from "@/components/uye-floating";
 import { SiteFooter } from "@/components/site-footer";
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -108,6 +109,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </div>
               <BottomNav />
               <AiFloating />
+              <UyeFloating />
               <Toaster />
             </CartProvider>
           </AuthProvider>

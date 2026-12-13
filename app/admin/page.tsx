@@ -2022,7 +2022,7 @@ export default function AdminPage() {
       { id:"seller-scores",icon:<Award className="h-4 w-4"/>,         label:"Satıcı Skorları"},
     ]},
     { label:"Sistem & AI", items:[
-      { id:"ai-assistant", icon:<Sparkles className="h-4 w-4"/>,      label:"AI Asistan"     },
+      { id:"ai-assistant", icon:<Sparkles className="h-4 w-4"/>,      label:"Umay"     },
       { id:"gorusler",     icon:<MessageSquare className="h-4 w-4"/>, label:"Görüş & Öneriler" },
       { id:"marketing",    icon:<Globe className="h-4 w-4"/>,         label:"Pazarlama"      },
       { id:"logs",         icon:<Terminal className="h-4 w-4"/>,      label:"Sistem Logları" },
@@ -2035,7 +2035,7 @@ export default function AdminPage() {
     returns:"İade & Şikayet", finance:"Finans & Ödemeler", coupons:"Kuponlar", reports:"Raporlar",
     marketing:"Pazarlama", applications:"Başvurular", logs:"Sistem Logları", settings:"Ayarlar",
     kanban:"Kanban Sipariş Tahtası", "seller-scores":"Satıcı Performans Skorları",
-    broadcast:"Duyuru & Bildirim Sistemi", "ai-assistant":"AI Asistan",
+    broadcast:"Duyuru & Bildirim Sistemi", "ai-assistant":"Umay",
     gorusler:"Görüş & Öneriler",
   };
 
@@ -2291,7 +2291,7 @@ export default function AdminPage() {
           )}
           {section==="ai-assistant"  && (
             <div className="space-y-4">
-              <div><h2 className="text-lg font-bold tracking-tight">AI Asistan</h2><p className="text-sm text-muted-foreground mt-0.5">Platform verileri hakkında Türkçe sorular sorun, anlık analiz alın</p></div>
+              <div><h2 className="text-lg font-bold tracking-tight">Umay</h2><p className="text-sm text-muted-foreground mt-0.5">Platform verileri hakkında Türkçe sorular sorun, anlık analiz alın</p></div>
               <AdminAIAssistant/>
             </div>
           )}

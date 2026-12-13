@@ -25,7 +25,7 @@ const INIT_SERVICES: ServiceStatus[] = [
   { id: "S1", name: "Pi Network API",    type: "api", status: "online",   latency: 142,  uptime: 99.8, lastCheck: "10 sn once" },
   { id: "S2", name: "Veritabani",        type: "db",  status: "online",   latency: 8,    uptime: 99.99,lastCheck: "5 sn once"  },
   { id: "S3", name: "CDN / Medya",       type: "cdn", status: "degraded", latency: 892,  uptime: 97.2, lastCheck: "15 sn once" },
-  { id: "S4", name: "AI Asistan API",    type: "ai",  status: "online",   latency: 310,  uptime: 99.1, lastCheck: "8 sn once"  },
+  { id: "S4", name: "Umay API",    type: "ai",  status: "online",   latency: 310,  uptime: 99.1, lastCheck: "8 sn once"  },
   { id: "S5", name: "E-posta Servisi",   type: "api", status: "online",   latency: 220,  uptime: 99.5, lastCheck: "12 sn once" },
   { id: "S6", name: "Odeme Altyapisi",   type: "api", status: "online",   latency: 188,  uptime: 99.9, lastCheck: "7 sn once"  },
 ];

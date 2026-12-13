@@ -44,7 +44,7 @@ function getBotResponse(q: string): string {
 
 export function AdminAIAssistant() {
   const [messages, setMessages] = useState<Message[]>([
-    { id: "1", role: "assistant", content: "Merhaba! Ben **UCB Asistan**, Ucuzcubakkal yönetim paneli yapay zeka yardımcınızım. Platform verilerinizi analiz ederek sorularınıza anında yanıt verebilirim. Nasıl yardımcı olabilirim?", time: "Şimdi" },
+    { id: "1", role: "assistant", content: "Merhaba! Ben **Umay**, Ucuzcubakkal yönetim paneli yapay zeka yardımcınızım. Platform verilerinizi analiz ederek sorularınıza anında yanıt verebilirim. Nasıl yardımcı olabilirim?", time: "Şimdi" },
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -98,7 +98,7 @@ export function AdminAIAssistant() {
                 <Bot className="h-5 w-5 text-white" />
               </div>
               <div>
-                <CardTitle className="text-sm font-semibold">UCB Asistan</CardTitle>
+                <CardTitle className="text-sm font-semibold">Umay</CardTitle>
                 <p className="text-xs text-muted-foreground flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />Çevrimiçi</p>
               </div>
             </CardHeader>
