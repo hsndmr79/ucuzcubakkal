@@ -646,7 +646,7 @@ export default function HomePage() {
 
         {/* ── Keşif Karoları (Trendyol düzeni) ── */}
         <section className="pt-4 pb-1" aria-label="Hızlı keşif">
-          <div className="flex gap-3 overflow-x-auto px-4 pb-2 scrollbar-hide snap-x snap-mandatory">
+          <div className="flex gap-3 overflow-x-auto px-4 pt-3 pb-2 scrollbar-hide snap-x snap-mandatory">
             {[
               { icon: Compass,      label: "Ürünleri Keşfet",       sub: "Tüm kategoriler", href: "/kategoriler", cls: "from-violet-500 to-purple-700 shadow-violet-500/40" },
               { icon: TrendingDown, label: "Bugün Fiyatı Düşenler", sub: "Flaş indirimler", href: "/kampanyalar", cls: "from-orange-500 to-red-600 shadow-orange-500/40" },
@@ -659,7 +659,7 @@ export default function HomePage() {
             ].map(({ icon: Icon, label, sub, href, cls, img }) => (
               <Link key={label} href={href} className="flex-shrink-0 snap-start group">
                 <div className="flex flex-col items-center gap-2 w-[92px]">
-                  <div className={`bg-gradient-to-br ${cls} h-16 w-16 sm:h-[72px] sm:w-[72px] rounded-full text-white flex items-center justify-center active:scale-90 transition-all shadow-lg ring-4 ring-white group-hover:scale-105`}>
+                  <div className={`mt-1 bg-gradient-to-br ${cls} h-16 w-16 sm:h-[72px] sm:w-[72px] rounded-full text-white flex items-center justify-center active:scale-90 transition-all shadow-lg ring-4 ring-white group-hover:scale-105`}>
                     {img ? (
                       <img src={img} alt="Pi resmi amblemi" className="h-9 w-9 sm:h-10 sm:w-10 object-contain drop-shadow" />
                     ) : (
