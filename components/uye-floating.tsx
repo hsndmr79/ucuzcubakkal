@@ -10,7 +10,7 @@ import { UYE_KARGODA_SAYI, UYE_FAVORILER, UYE_FIYAT_GECMISI, UYE_HATIRLATICILAR,
 import { Loader2, Send, X, Sparkles, Mic, Volume2, ImagePlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// Üye Umay'ı: yalnızca üye panelinde (/profil) ve giriş yapmış üyeye görünür.
+// Üye Umay'ı: giriş yapmış üyeye tüm sayfalarda sağ altta sabit görünür (satıcı paneli/yönetim hariç).
 // Logo tüm asistanlarda aynıdır (profil fotoğrafı). Görevi üyeye özeldir:
 // sipariş, kargo, iade/iptal, favori, adres, puan ve kupon konuları.
 // Satıcı Umay'ı (components/ai-floating.tsx) yalnızca /panel'de görünür ve ayrı görev yapar.
@@ -112,7 +112,8 @@ export function UyeFloating() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoading, sesliOku, messages]);
 
-  if (!pathname?.startsWith("/profil") || !user) return null;
+  const saticiAlani = pathname?.startsWith("/panel") || pathname?.startsWith("/admin");
+  if (saticiAlani || !user) return null;
 
   const handleSend = (raw?: string) => {
     const text = (raw ?? input).trim();
