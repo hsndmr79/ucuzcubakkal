@@ -12,6 +12,7 @@ const FOOTER_COLS = [
       { label: "Flash İndirimler", href: "/kampanyalar" },
       { label: "Yeni Ürünler",     href: "/kategori/tumu?sort=newest" },
       { label: "Çok Satanlar",     href: "/kategori/tumu?sort=popular" },
+      { label: "Fiyatını Söyle",   href: "/fiyatini-soyle" },
     ],
   },
   {
@@ -32,6 +33,8 @@ const FOOTER_COLS = [
       { label: "Kullanım Koşulları",   href: "/kullanim-kosullari" },
       { label: "KVKK",                 href: "/kvkk" },
       { label: "Anlasmazlik Cozumu",  href: "/anlasmazlik" },
+      { label: "Blog",                href: "/blog" },
+      { label: "Pi Hakkında",         href: "/pi-hakkinda" },
     ],
   },
   {
@@ -43,7 +46,11 @@ const FOOTER_COLS = [
       { label: "Sepetim",       href: "/sepet" },
       { label: "Puanlarım",     href: "/puanlar" },
       { label: "Sipariş Takip", href: "/takip" },
+      { label: "İade & Değişim", href: "/iade" },
+      { label: "Mesajlarım",    href: "/mesajlar" },
+      { label: "Bildirimler",   href: "/bildirimler" },
       { label: "Hediye Kartı",  href: "/hediye-karti" },
+      { label: "Arkadaşını Getir", href: "/referans" },
     ],
   },
 ];
