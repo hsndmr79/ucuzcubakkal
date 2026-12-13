@@ -6,7 +6,7 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { useAuth } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-context";
-import { UYE_KARGODA_SAYI, UYE_FAVORILER, UYE_FIYAT_GECMISI, UYE_HATIRLATICILAR, hatirlaticiKalanMetni, uyeGunlukOzet } from "@/lib/uye-araclar";
+import { UYE_KARGODA_SAYI, UYE_FAVORILER, UYE_FIYAT_GECMISI, UYE_HATIRLATICILAR, hatirlaticiKalanMetni, uyeGunlukOzet, uyeUyariSayisi } from "@/lib/uye-araclar";
 import { Loader2, Send, X, Sparkles, Mic, Volume2, ImagePlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -70,6 +70,7 @@ export function UyeFloating() {
   const fileRef = useRef<HTMLInputElement>(null);
   const oncekiLoadingRef = useRef(false);
   const { totalItems } = useCart();
+  const uyariToplam = UYE_KARGODA_SAYI + uyeUyariSayisi();
 
   const quickQuestions = [
     "Kargomu adım adım sesli anlat",
@@ -436,9 +437,9 @@ export function UyeFloating() {
           style={{ filter: "drop-shadow(0 14px 24px rgba(59,7,100,.35))" }}
         >
           <UmayLogo konusuyor={isLoading} />
-          {UYE_KARGODA_SAYI > 0 ? (
+          {uyariToplam > 0 ? (
             <span className="absolute -top-0.5 right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-black text-white ring-2 ring-white">
-              {UYE_KARGODA_SAYI}
+              {uyariToplam}
             </span>
           ) : (
             <span className="absolute top-1 right-2 h-3.5 w-3.5 bg-green-500 ring-2 ring-white rounded-full" />

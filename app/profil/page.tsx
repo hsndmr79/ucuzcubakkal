@@ -29,7 +29,7 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-context";
-import { uyeGunlukOzet } from "@/lib/uye-araclar";
+import { uyeGunlukOzet, uyeHaftalikMektup } from "@/lib/uye-araclar";
 import { Header } from "@/components/header";
 import dynamic from "next/dynamic";
 const AiChatPanel        = dynamic(() => import("@/components/ai-chat-panel").then(m => ({ default: m.AiChatPanel })), { ssr: false });
@@ -650,9 +650,33 @@ function ProfilePage() {
             <p className="text-[11px] font-black text-[#FDBA42] leading-tight">UMAY'IN GÜNÜN ÖZETİ</p>
             <p className="text-xs leading-snug text-white/90 line-clamp-2">{uyeGunlukOzet().join(" • ")}</p>
           </div>
+          <Button
+            size="sm"
+            variant="secondary"
+            className="flex-shrink-0 h-8 text-xs"
+            onClick={() => {
+              if (!("speechSynthesis" in window)) return;
+              window.speechSynthesis.cancel();
+              const u = new SpeechSynthesisUtterance("Günaydın! " + uyeGunlukOzet().join(". "));
+              u.lang = "tr-TR";
+              window.speechSynthesis.speak(u);
+            }}
+          >
+            Sesli Dinle
+          </Button>
           <Button size="sm" variant="secondary" className="flex-shrink-0 h-8 text-xs" onClick={() => setActiveTab("ai-asistan")}>
             Umay'a Sor
           </Button>
+        </div>
+
+        {/* Umay haftalık mektubu */}
+        <div className="rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3">
+          <p className="text-[11px] font-black text-primary">UMAY'IN HAFTALIK MEKTUBU</p>
+          <ul className="mt-1 space-y-0.5">
+            {uyeHaftalikMektup().map((satir) => (
+              <li key={satir} className="text-xs text-foreground/80 leading-snug">• {satir}</li>
+            ))}
+          </ul>
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>

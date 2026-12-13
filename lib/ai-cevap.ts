@@ -723,7 +723,8 @@ function cevapsizKaydet(soru: string, rol: string) {
 export async function bilgiCevabiAsync(
   soruRaw: string,
   kisi: string,
-  rol: "satici" | "musteri"
+  rol: "satici" | "musteri",
+  gecmis: string[] = []
 ): Promise<{ cevap: string; bulundu: boolean }> {
   const soruNorm = soruRaw.toLocaleLowerCase("tr-TR");
   const prefix = kisi ? `${kisi}, ` : "";
@@ -731,20 +732,55 @@ export async function bilgiCevabiAsync(
   const yon = rolYonlendirmesi(soruNorm, rol);
   if (yon) return { cevap: prefix + yon, bulundu: true };
 
+  // Sohbet özeti: bu konuşmadaki konuları geçmiş mesajlardan çıkarır
+  if (
+    rol === "musteri" &&
+    /sohbet özeti|konuştuklarımız|bugün neler konuştuk/.test(soruNorm)
+  ) {
+    const konuHaritasi: Array<[RegExp, string]> = [
+      [/kargo|sipariş/, "kargo/sipariş takibi"],
+      [/puan/, "Bakkal puanları"],
+      [/kupon/, "kupon önerileri"],
+      [/iade|iptal/, "iade/iptal"],
+      [/favori/, "favoriler"],
+      [/adres/, "adresler"],
+      [/fiyat|indirim/, "fiyat/indirim"],
+      [/yorum/, "yorumlar"],
+      [/hatırlat/, "hatırlatıcılar"],
+      [/hediye/, "hediye önerisi"],
+    ];
+    const metin = (gecmis ?? []).join(" ").toLocaleLowerCase("tr-TR");
+    const konular = konuHaritasi.filter(([r]) => r.test(metin)).map(([, ad]) => ad);
+    return {
+      cevap:
+        prefix +
+        `Bugün konuştuklarımız: ${konular.length ? konular.join(", ") : "genel sohbet"}. Kaldığın yerden devam etmek istersen ilgili konuyu söylemen yeterli.`,
+      bulundu: true,
+    };
+  }
+
   // Üye İngilizce soruyorsa İngilizce cevap ver (hitap öneki eklenmez)
   if (rol === "musteri") {
     const en = uyeAracCevabiEn(soruNorm);
     if (en) return { cevap: en, bulundu: true };
   }
 
+  // Üyenin tonuna göre üslup: acilse kısa özet girişi, detay isterse ayrıntılı giriş
+  const ton =
+    rol === "musteri" && /acil|hemen ol|hızlı ol|çabuk/.test(soruNorm)
+      ? "Hızlıca özetleyeyim: "
+      : rol === "musteri" && /detaylı anlat|ayrıntılı anlat/.test(soruNorm)
+        ? "Detaylı anlatayım: "
+        : "";
+
   const arac = aracCevabi(soruNorm, rol);
-  if (arac) return { cevap: prefix + arac, bulundu: true };
+  if (arac) return { cevap: prefix + ton + arac, bulundu: true };
 
   const kural = KURALLAR.find((k) => {
     if (k.rol && k.rol !== "ikisi" && k.rol !== rol) return false;
     return k.anahtarlar.some((a) => soruNorm.includes(a.toLocaleLowerCase("tr-TR")));
   });
-  if (kural) return { cevap: prefix + kural.cevap, bulundu: true };
+  if (kural) return { cevap: prefix + ton + kural.cevap, bulundu: true };
 
   const parcalar = await enIyiParcalar(soruRaw, rol);
   if (parcalar.length) {

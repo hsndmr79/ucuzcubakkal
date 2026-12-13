@@ -13,6 +13,15 @@ export async function POST(req: Request) {
     : "Değerli Üyemiz";
 
   const soru = sonKullaniciMetni(messages);
-  const { cevap } = await bilgiCevabiAsync(soru, salutation, "musteri");
+  const gecmis = messages
+    .filter((m) => m.role === "user")
+    .map((m) =>
+      m.parts
+        .filter((p): p is { type: "text"; text: string } => p.type === "text")
+        .map((p) => p.text)
+        .join(" ")
+    )
+    .filter((t) => t.trim().length > 0);
+  const { cevap } = await bilgiCevabiAsync(soru, salutation, "musteri", gecmis);
   return bilgiStreamResponse(cevap);
 }

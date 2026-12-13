@@ -55,13 +55,40 @@ export const UYE_FIYAT_GECMISI: Record<string, number[]> = {
 // Uzun süredir bekleyen sepet (demo) — 3 günden uzun bekleyen sepete Umay kupon önerir
 export const UYE_SEPET_BEKLEME = { urunSayisi: 2, gunSayisi: 4, kuponKodu: "SEPET5" };
 
+// Son 30 günün indirim bildirim geçmişi (demo)
+export const UYE_INDIRIM_GECMISI = [
+  { urun: "Geleneksel Bakır Tabak", eski: 210, yeni: 198, tarih: "10 gün önce" },
+  { urun: "Seramik Kupa", eski: 45, yeni: 42, tarih: "7 gün önce" },
+  { urun: "El Dokuma Kilim Yastık", eski: 135, yeni: 125, tarih: "4 gün önce" },
+  { urun: "Geleneksel Bakır Tabak", eski: 198, yeni: 180, tarih: "2 gün önce" },
+];
+
+// Sepetteki demo ürünler (toplam + kupon karşılaştırması için)
+export const UYE_SEPET_DEMO = [
+  { ad: "Geleneksel Bakır Tabak", fiyat: 180 },
+  { ad: "Seramik Kupa", fiyat: 39 },
+  { ad: "El Dokuma Kilim Yastık", fiyat: 125 },
+];
+
+// Özel günler (doğum günü vb.) — sohbetten eklenebilir
+export type UyeOzelGun = { kisi: string; gun: number; ay: number; etiket: string };
+export const UYE_OZEL_GUNLER: UyeOzelGun[] = [];
+
+// Açılan iadeler (tek dokunuş iade / iade takip kartı için)
+export type UyeIade = { siparisId: string; urun: string; adim: number };
+export const UYE_IADELER: Record<string, UyeIade> = {
+  "IADE-002": { siparisId: "ORD-002", urun: "Seramik Vazo - Turkuaz", adim: 1 },
+};
+
 // Umay hatırlatıcıları (demo; sohbetten eklenebilir)
 export type UyeHatirlatici = { metin: string; hedefISO: string; etiket: string };
 const yarinAksam = new Date();
 yarinAksam.setDate(yarinAksam.getDate() + 1);
 yarinAksam.setHours(20, 0, 0, 0);
+const yirmiDakikaOnce = new Date(Date.now() - 20 * 60000);
 export const UYE_HATIRLATICILAR: UyeHatirlatici[] = [
   { metin: "Kargomu kontrol et", hedefISO: yarinAksam.toISOString(), etiket: "Yarın 20:00" },
+  { metin: "Kargomu tekrar kontrol et", hedefISO: yirmiDakikaOnce.toISOString(), etiket: hatirlaticiEtiketi(yirmiDakikaOnce) },
 ];
 
 export const TR_GUNLER = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
@@ -97,6 +124,36 @@ export function hatirlaticiEtiketi(d: Date): string {
   return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")} ${hh}:${mm}`;
 }
 
+export const TR_AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+
+// Özel güne kalan gün sayısı (geçtiyse gelecek yıla sarar)
+export function ozelGunKalanGun(og: { gun: number; ay: number }): number {
+  const simdi = new Date();
+  const bugun = new Date(simdi.getFullYear(), simdi.getMonth(), simdi.getDate());
+  let hedef = new Date(simdi.getFullYear(), og.ay - 1, og.gun);
+  if (hedef.getTime() < bugun.getTime()) hedef = new Date(simdi.getFullYear() + 1, og.ay - 1, og.gun);
+  return Math.round((hedef.getTime() - bugun.getTime()) / 86400000);
+}
+
+// Uyarı merkezi: zamanı gelmiş hatırlatıcılar + uzun bekleyen sepet
+export function uyeUyariSayisi(): number {
+  const due = UYE_HATIRLATICILAR.filter((h) => new Date(h.hedefISO).getTime() <= Date.now()).length;
+  return due + (UYE_SEPET_BEKLEME.gunSayisi >= 3 ? 1 : 0);
+}
+
+// Umay'ın haftalık mektubu satırları (panel kartı + sohbet cevabı ortak kullanır)
+export function uyeHaftalikMektup(): string[] {
+  const son2 = UYE_SIPARISLER.slice(-2);
+  const toplam = son2.reduce((t, s) => t + s.tutar, 0);
+  const puan = Math.round(toplam * 1.25);
+  return [
+    `Bu hafta ${son2.length} sipariş verdin, toplam ${toplam}π harcadın.`,
+    `Karşılığında +${puan} puan kazandın; bakiyen ${UYE_PUAN.toLocaleString("tr-TR")} puan (Gümüş seviye, Altın'a 1.750 kaldı).`,
+    `${UYE_FIYAT_ALARMLARI.length} favori ürününde indirimi senin için yakaladık.`,
+    `Aktif kuponların: ${UYE_KUPONLAR.map((k) => k.kod).join(", ")}${UYE_SEPET_BEKLEME.gunSayisi >= 3 ? ` ve sepet kuponun ${UYE_SEPET_BEKLEME.kuponKodu}` : ""}.`,
+  ];
+}
+
 // Üye paneli açılışında Umay'ın söyleyeceği günlük özet satırları (proaktif brifing)
 export function uyeGunlukOzet(): string[] {
   const satirlar: string[] = [];
@@ -117,9 +174,16 @@ export function uyeGunlukOzet(): string[] {
   if (UYE_SEPET_BEKLEME.gunSayisi >= 3) {
     satirlar.push(`Sepetinde ${UYE_SEPET_BEKLEME.urunSayisi} ürün ${UYE_SEPET_BEKLEME.gunSayisi} gündür bekliyor — ${UYE_SEPET_BEKLEME.kuponKodu} kuponun hazır`);
   }
-  if (UYE_HATIRLATICILAR.length) {
+  const dueHatirlatici = UYE_HATIRLATICILAR.find((h) => new Date(h.hedefISO).getTime() <= Date.now());
+  if (dueHatirlatici) {
+    satirlar.push(`Uyarı: ${dueHatirlatici.metin} — zamanı geldi`);
+  } else if (UYE_HATIRLATICILAR.length) {
     const enYakin = UYE_HATIRLATICILAR[0];
     satirlar.push(`Hatırlatıcın: ${enYakin.etiket} — ${enYakin.metin} (${hatirlaticiKalanMetni(enYakin.hedefISO)})`);
+  }
+  const yakinOzelGun = UYE_OZEL_GUNLER.find((o) => ozelGunKalanGun(o) <= 3);
+  if (yakinOzelGun) {
+    satirlar.push(`${yakinOzelGun.kisi} doğum günü ${ozelGunKalanGun(yakinOzelGun)} gün kaldı — hediye bakmaya ne dersin?`);
   }
   satirlar.push(`Aktif kuponların hazır: ${UYE_KUPONLAR.map((k) => k.kod).join(", ")}`);
   return satirlar;
@@ -151,6 +215,7 @@ export function uyeAracCevabi(soruNorm: string): string | null {
   if (/iade/.test(soruNorm) && /başlat/.test(soruNorm) && /(onay|evet)/.test(soruNorm)) {
     const s = uyeSiparisBul(soruNorm);
     if (s) {
+      UYE_IADELER[`IADE-${s.id.replace(/\D/g, "")}`] = { siparisId: s.id, urun: s.urun, adim: 1 };
       return `İade talebin açıldı: ${s.id} (${s.urun}) için iade başlatıldı. Referans: IADE-${s.id.replace(/\D/g, "")}. Ürünü satıcının (${s.satici}) verdiği kargo ile gönder; kontrol sonrası ${s.tutar}π ödemen Pi olarak hesabına döner. Talebi Profil > Siparişler bölümünden takip edebilirsin.`;
     }
     return "İade talebini açmak için sipariş numarasını yazabilir misin? (örn. ORD-002)";
@@ -160,6 +225,137 @@ export function uyeAracCevabi(soruNorm: string): string | null {
   if (/(yorumu kaydet|yorumu gönder|taslağı kaydet)/.test(soruNorm) && /(onay|evet)/.test(soruNorm)) {
     const s = uyeSiparisBul(soruNorm) ?? UYE_SIPARISLER.find((x) => x.durum === "Teslim Edildi");
     return `Yorumun kaydedildi${s ? ` (${s.id} — ${s.urun})` : ""}. +20 puan Bakkal hesabına eklendi, toplam puanın ${UYE_PUAN + 20}. Teşekkürler! Yorumlarını Profil > Yorumlar bölümünde görebilirsin.`;
+  }
+
+  // İade takip kartı (açılan iadenin adım adım durumu)
+  if (/iade takip|iade durum|iade-?\d+/.test(soruNorm)) {
+    const m = soruNorm.match(/iade[- ]?(\d+)/);
+    const ref = m ? `IADE-${m[1].padStart(3, "0")}` : Object.keys(UYE_IADELER)[0];
+    const kayit = ref ? UYE_IADELER[ref] : undefined;
+    if (!ref || !kayit) return "Takip edeceğim açık iade talebin yok. İade başlatmak istersen 'İademi başlatmak istiyorum' diyebilirsin.";
+    const sip = UYE_SIPARISLER.find((x) => x.id === kayit.siparisId);
+    const adimlar = [
+      "Talep açıldı",
+      `Ürünü geri gönder (satıcı: ${sip?.satici ?? ""})`,
+      "Satıcı kontrolü",
+      `Ücret iadesi${sip ? ` (${sip.tutar}π Pi)` : ""}`,
+    ];
+    return (
+      `İade takibi — ${ref} (${kayit.siparisId} — ${kayit.urun}):\n` +
+      adimlar.map((a, i) => `${i + 1 <= kayit.adim ? "✓" : "○"} ${i + 1}) ${a}`).join("\n") +
+      `\nŞu an ${kayit.adim}. adımdasın. Süreç bitince ücretin Pi olarak hesabına döner.`
+    );
+  }
+
+  // Özel gün (doğum günü) kaydı — yakınsa hediye + kupon önerisi
+  if (/doğum günü|özel gün/.test(soruNorm) && !/özel günlerim|doğum günlerim/.test(soruNorm)) {
+    const noktali = soruNorm.match(/(\d{1,2})[./](\d{1,2})/);
+    const ayM = soruNorm.match(/(ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık)/);
+    let gun = 0;
+    let ay = 0;
+    if (noktali) {
+      gun = parseInt(noktali[1], 10);
+      ay = parseInt(noktali[2], 10);
+    } else if (ayM) {
+      ay = TR_AYLAR.findIndex((a) => a.toLocaleLowerCase("tr-TR") === ayM[1]) + 1;
+      const gunM = soruNorm.match(/(\d{1,2})(?=[\s.,]|$)/);
+      gun = gunM ? parseInt(gunM[1], 10) : 0;
+    }
+    if (gun >= 1 && gun <= 31 && ay >= 1 && ay <= 12) {
+      const kisi = /annem/.test(soruNorm)
+        ? "Annem"
+        : /babam/.test(soruNorm)
+          ? "Babam"
+          : /eşim/.test(soruNorm)
+            ? "Eşim"
+            : /kardeşim/.test(soruNorm)
+              ? "Kardeşim"
+              : /arkadaşım/.test(soruNorm)
+                ? "Arkadaşım"
+                : "Yakınım";
+      const yeni: UyeOzelGun = { kisi, gun, ay, etiket: `${gun} ${TR_AYLAR[ay - 1]}` };
+      UYE_OZEL_GUNLER.push(yeni);
+      const kalan = ozelGunKalanGun(yeni);
+      return (
+        `Özel gün kaydedildi: ${kisi} doğum günü ${yeni.etiket} — ${kalan} gün kaldı.` +
+        (kalan <= 3
+          ? ` Yaklaşıyor! İstersen bütçeni söyle, sana hediye + kupon önerisi hazırlayayım (örn. "100π bütçeyle hediye öner").`
+          : ` 3 gün kala hediye için hatırlatırım.`)
+      );
+    }
+    return "Doğum gününün tarihini gün ve ay olarak yazar mısın? (örn. 'Annemin doğum günü 14 Mart')";
+  }
+
+  // Özel günlerim listesi
+  if (/özel günlerim|doğum günlerim|özel gün listesi/.test(soruNorm)) {
+    if (!UYE_OZEL_GUNLER.length) return "Kayıtlı özel günün yok. 'Annemin doğum günü 14 Mart' gibi söyleyebilirsin.";
+    return (
+      "Özel günlerin:\n" +
+      UYE_OZEL_GUNLER.map((o) => `• ${o.kisi} doğum günü: ${o.etiket} (${ozelGunKalanGun(o)} gün kaldı)`).join("\n") +
+      "\nYaklaşan özel gün için hediye önerisi istersen bütçeni söylemen yeterli."
+    );
+  }
+
+  // Tekrar alışveriş / yenileme zamanı tahmini
+  if (/ne zaman yenile|yenileme zamanı|bitmek üzere|tekrar alma zamanı|yenilemeliyim/.test(soruNorm)) {
+    const ayFarki = (tarih: string) => {
+      const p = tarih.split(" ");
+      const ay = TR_AYLAR.findIndex((a) => a.toLocaleLowerCase("tr-TR") === (p[1] ?? "").toLocaleLowerCase("tr-TR"));
+      if (ay < 0) return 0;
+      const simdi = new Date();
+      return Math.max(0, (simdi.getFullYear() - parseInt(p[2] ?? "2026", 10)) * 12 + (simdi.getMonth() - ay));
+    };
+    const adayObj = uyeSiparisBul(soruNorm) ?? [...UYE_SIPARISLER].sort((a, b) => ayFarki(b.tarih) - ayFarki(a.tarih))[0];
+    const ay = ayFarki(adayObj.tarih);
+    const indirim = UYE_FIYAT_ALARMLARI.find((a) => a.urun === adayObj.urun);
+    return (
+      `${adayObj.urun} — ${adayObj.tarih} tarihinde aldın, yaklaşık ${ay} ay geçti. Yenileme zamanı geldi; aynı ürünü favorilerinden tek dokunuşla sepete ekleyebilirsin.` +
+      (indirim ? ` Üstelik fiyat alarmında: ${indirim.eski}π → ${indirim.yeni}π indi.` : "")
+    );
+  }
+
+  // İndirim bildirim geçmişi raporu
+  if (/indirim geçmişi|alarm geçmişi|kaç kez indirim|indirim haberi/.test(soruNorm)) {
+    return (
+      `Son 30 günde ${UYE_INDIRIM_GECMISI.length} indirim haberi verdim:\n` +
+      UYE_INDIRIM_GECMISI.map((g) => `• ${g.urun}: ${g.eski}π → ${g.yeni}π (${g.tarih})`).join("\n") +
+      "\nYeni düşüş olursa fiyat alarmın anında haber verir."
+    );
+  }
+
+  // Sepet toplamı + kupon karşılaştırması (canlı hesap)
+  if (/sepet.*(toplam|karşılaştır|tutar)|toplam.*sepet/.test(soruNorm)) {
+    const toplam = UYE_SEPET_DEMO.reduce((t, u) => t + u.fiyat, 0);
+    const pi10 = Math.round(toplam * 0.9);
+    const sepet5 = Math.round(toplam * 0.95);
+    const enIyi = pi10 <= sepet5 ? "PI10" : UYE_SEPET_BEKLEME.kuponKodu;
+    return (
+      `Sepet özetin: ${UYE_SEPET_DEMO.length} ürün — ${UYE_SEPET_DEMO.map((u) => `${u.ad} (${u.fiyat}π)`).join(", ")} = toplam ${toplam}π.\n` +
+      `Kuponlarla: PI10 (%10, 3+ ürün) → ${pi10}π • ${UYE_SEPET_BEKLEME.kuponKodu} (%5, bekleyen sepet) → ${sepet5}π.\n` +
+      `En avantajlısı ${enIyi} olur; kodu ödeme adımında "Kupon kodu" alanına yazman yeterli.`
+    );
+  }
+
+  // Uyarı merkezi (zamanı gelenler + indirimler + sepet kuponu)
+  if (/uyarılarım|uyarı merkezi/.test(soruNorm)) {
+    const parcalar: string[] = [];
+    UYE_HATIRLATICILAR.filter((h) => new Date(h.hedefISO).getTime() <= Date.now()).forEach((h) =>
+      parcalar.push(`Zamanı gelen hatırlatıcı: ${h.metin} (${h.etiket})`)
+    );
+    UYE_FIYAT_ALARMLARI.forEach((a) => parcalar.push(`İndirim: ${a.urun} ${a.eski}π → ${a.yeni}π`));
+    if (UYE_SEPET_BEKLEME.gunSayisi >= 3) parcalar.push(`Sepet kuponu hazır: ${UYE_SEPET_BEKLEME.kuponKodu} (%5 indirim)`);
+    if (!parcalar.length) return "Şu an seni bekleyen uyarın yok; her şey yolunda.";
+    return "Uyarıların:\n" + parcalar.map((p) => `• ${p}`).join("\n");
+  }
+
+  // Sesli günaydın / günün özetini sesli okuma metni
+  if (/sesli günaydın|günaydın mesajı|günün özetini.*oku|sesli.*özet/.test(soruNorm)) {
+    return `Günaydın! Bugün senin için özetim şöyle: ${uyeGunlukOzet().join(". ")}. Detay için bana sorabilirsin; ben Umay, hep yanındayım.`;
+  }
+
+  // Haftalık mektup (sohbet hâli)
+  if (/haftalık mektup|hafta mektubu|haftalık mektubum/.test(soruNorm)) {
+    return "Umay'ın haftalık mektubu:\n" + uyeHaftalikMektup().map((s) => `• ${s}`).join("\n");
   }
 
   // Hazır yorum taslağı önerisi (rozetli yorum asistanı)
