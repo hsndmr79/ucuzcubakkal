@@ -460,7 +460,7 @@ export function UyeFloating() {
         </div>
       )}
 
-      <div className="fixed right-4 bottom-20 md:bottom-6 z-50 flex flex-col items-center gap-1">
+      <div className="fixed right-4 bottom-20 md:bottom-6 z-50 hidden md:flex flex-col items-center gap-1">
         <button
           type="button"
           onClick={() => setOpen(!open)}

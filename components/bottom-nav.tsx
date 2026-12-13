@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Home, LayoutGrid, Sparkles, Heart, Wallet } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 import { useAuth } from "@/lib/auth-context";
+import { UYE_KARGODA_SAYI, uyeUyariSayisi } from "@/lib/uye-araclar";
 
 const NAV_ITEMS = [
   { href: "/",              icon: Home,        label: "Keşfet"      },
@@ -20,6 +21,7 @@ export function BottomNav() {
   const pathname = usePathname();
   const { totalItems } = useCart();
   const { isLoggedIn } = useAuth();
+  const uyariSayisi = UYE_KARGODA_SAYI + uyeUyariSayisi();
 
   if (HIDDEN_PATHS.some((p) => pathname.startsWith(p))) return null;
 
@@ -45,11 +47,18 @@ export function BottomNav() {
             const sinif = "flex flex-col items-center justify-center flex-1 gap-0.5 -mt-3 relative";
             const icerik = (
               <>
-                <img
-                  src="/asistan-profil.jpg"
-                  alt="Umay"
-                  className="h-12 w-12 rounded-full object-cover shadow-lg ring-2 ring-white umay-zipla"
-                />
+                <span className="relative block">
+                  <img
+                    src="/asistan-profil.jpg"
+                    alt="Umay"
+                    className="h-12 w-12 rounded-full object-cover shadow-lg ring-2 ring-white umay-zipla"
+                  />
+                  {isLoggedIn && uyariSayisi > 0 && (
+                    <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-black text-white ring-2 ring-white">
+                      {uyariSayisi}
+                    </span>
+                  )}
+                </span>
                 <span className="text-[10px] font-bold text-primary">Umay AI</span>
               </>
             );
