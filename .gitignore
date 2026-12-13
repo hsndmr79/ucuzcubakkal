@@ -38,3 +38,5 @@ yedek/
 *.log
 dev-out.log
 build-test.log
+data/yedekleri/
+
