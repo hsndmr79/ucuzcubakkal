@@ -103,6 +103,8 @@ interface LogEntry { id:string; admin:string; action:string; target:string; ip:s
 interface Payment  { id:string; seller:string; amount:number; period:string; status:"bekliyor"|"odendi"|"beklemede"; date:string; bank?:string; }
 
 const CREDS = { username: "hanedan", password: "753159" };
+// Ana hesap (e-posta ile giriş) — demo satıcı hesabı aynı zamanda admin olarak tanımlı
+const ADMIN_EMAIL = { email: "seyirevihasan@gmail.com", password: "12345678" };
 
 // ─── Mock Data ────────────────────────────────────────────────────────────────
 const MONTHLY = [
@@ -1993,7 +1995,9 @@ export default function AdminPage() {
   const unread = notifs.filter(n=>!n.read).length;
 
   const login = () => {
-    if(user.trim()===CREDS.username && pass.trim()===CREDS.password) {
+    const kullaniciTamam = user.trim()===CREDS.username && pass.trim()===CREDS.password;
+    const epostaTamam = user.trim().toLocaleLowerCase("tr-TR")===ADMIN_EMAIL.email && pass.trim()===ADMIN_EMAIL.password;
+    if(kullaniciTamam || epostaTamam) {
       setAuthed(true);
       toast({ title: "Giriş başarılı", description: "Admin paneline hoş geldiniz." });
     } else {
@@ -2072,7 +2076,7 @@ export default function AdminPage() {
         {!collapsed && (
           <div className="flex items-center gap-2 p-2 rounded-xl bg-muted mb-2">
             <Avatar className="w-8 h-8"><AvatarFallback className="bg-primary text-primary-foreground text-xs font-bold">HA</AvatarFallback></Avatar>
-            <div className="flex-1 min-w-0"><p className="text-xs font-semibold truncate">hanedan</p><p className="text-xs text-muted-foreground">Süper Admin</p></div>
+            <div className="flex-1 min-w-0"><p className="text-xs font-semibold truncate">{user.includes("@") ? "Hasan" : user}</p><p className="text-xs text-muted-foreground">Süper Admin</p></div>
           </div>
         )}
         <button onClick={()=>{setAuthed(false);setUser("");setPass("");}}
@@ -2091,12 +2095,12 @@ export default function AdminPage() {
       <Card className="w-full max-w-sm shadow-lg border-0">
         <CardContent className="p-8">
           <div className="text-center mb-8">
-            <div className="w-14 h-14 rounded-2xl bg-primary mx-auto mb-4 flex items-center justify-center"><span className="text-white font-bold text-2xl">U</span></div>
+            <img src="/logo-simge.png" alt="Ucuzcubakkal" className="h-16 w-auto mx-auto mb-4 object-contain" />
             <h1 className="text-xl font-bold">Admin Girişi</h1>
             <p className="text-sm text-muted-foreground mt-1">Yönetim paneline erişmek için giriş yapın</p>
           </div>
           <div className="space-y-4">
-            <div className="space-y-1.5"><Label className="text-sm">Kullanıcı Adı</Label><Input placeholder="Kullanıcı adı" value={user} onChange={e=>setUser(e.target.value)} onKeyDown={e=>e.key==="Enter"&&login()}/></div>
+            <div className="space-y-1.5"><Label className="text-sm">Kullanıcı Adı</Label><Input placeholder="Kullanıcı adı veya e-posta" value={user} onChange={e=>setUser(e.target.value)} onKeyDown={e=>e.key==="Enter"&&login()}/></div>
             <div className="space-y-1.5">
               <Label className="text-sm">Şifre</Label>
               <div className="relative">
