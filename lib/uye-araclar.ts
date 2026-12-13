@@ -1,5 +1,6 @@
 // Üye asistanının kişisel veri araçları (yalnızca üyeye ait konular: sipariş, kargo, favori, adres, puan, yorum).
 // Satıcı paneli verisi (muhasebe/stok/komisyon) burada yoktur; o işler lib/ai-araclar.ts içindedir.
+import { DEMO_YORUMLAR } from "@/lib/ai-araclar";
 
 export type UyeSiparis = {
   id: string;
@@ -33,6 +34,38 @@ export const UYE_ADRESLER = [
 
 export const UYE_PUAN = 1250;
 export const UYE_AKTIF_KUPON = 2;
+
+export const UYE_KUPONLAR = [
+  { kod: "PI10", aciklama: "3 ürün alana %10 Pi indirimi" },
+  { kod: "UCUZ1", aciklama: "İlk siparişe ücretsiz kargo" },
+];
+
+// Favorilerde fiyat düşüşü alarmları (demo takip)
+export const UYE_FIYAT_ALARMLARI = [
+  { urun: "Geleneksel Bakır Tabak", eski: 210, yeni: 180 },
+  { urun: "Seramik Kupa", eski: 45, yeni: 39 },
+];
+
+// Üye paneli açılışında Umay'ın söyleyeceği günlük özet satırları (proaktif brifing)
+export function uyeGunlukOzet(): string[] {
+  const satirlar: string[] = [];
+  const aktif = UYE_SIPARISLER.filter((s) => s.durum === "Kargoda" || s.durum === "Hazırlanıyor");
+  const kargoda = UYE_SIPARISLER.filter((s) => s.durum === "Kargoda");
+  if (aktif.length) satirlar.push(`${aktif.length} aktif siparişin var (${kargoda.length} kargoda)`);
+  const teslim = UYE_SIPARISLER.filter((s) => s.durum === "Teslim Edildi");
+  if (teslim.length) {
+    const son = teslim[teslim.length - 1];
+    const yorumVarMi = UYE_YORUMLARIM.some((y) => y.urun === son.urun || son.urun.includes(y.urun));
+    satirlar.push(
+      yorumVarMi
+        ? `${son.id} teslim edildi — yorumun için teşekkürler`
+        : `${son.id} teslim edildi — yorum yazarsan 20 puan kazanırsın`
+    );
+  }
+  if (UYE_FIYAT_ALARMLARI.length) satirlar.push(`${UYE_FIYAT_ALARMLARI.length} favori ürününde indirim var`);
+  satirlar.push(`Aktif kuponların hazır: ${UYE_KUPONLAR.map((k) => k.kod).join(", ")}`);
+  return satirlar;
+}
 
 export const UYE_YORUMLARIM = [
   { urun: "El Dokuma Kilim Yastık", puan: 5, metin: "Harika kalite, tam beklediğim gibi geldi. Teşekkürler!", tarih: "1 Mart 2026" },
@@ -183,5 +216,103 @@ export function uyeAracCevabi(soruNorm: string): string | null {
     return "Yeni adres eklemek için: Profil > Adresler bölümünde \"Yeni Adres\" düğmesine dokun; etiket (Ev/İş), ad soyad, telefon, şehir, ilçe ve açık adres bilgilerini doldurup Kaydet. Dilersen bu adresi varsayılan teslimat adresi olarak işaretleyebilirsin.";
   }
 
+  // Fiyat alarmı / favorilerde indirim
+  if (/fiyat alarm|indirim alarm|indirim var mı|fiyatlar? düştü|fiyatı düştü|ucuzladı mı|favori.*indirim|indirimlerim/.test(soruNorm)) {
+    if (!UYE_FIYAT_ALARMLARI.length) return "Favorilerine şu an indirim girmiş ürün yok. Fiyat alarmı kurduğun ürünlerde düşüş olunca haber veririm.";
+    return (
+      "Favorilerinde indirim var:\n" +
+      UYE_FIYAT_ALARMLARI.map((a) => `• ${a.urun}: ${a.eski}π → ${a.yeni}π (favori fiyatından ${a.eski - a.yeni}π ucuz)`).join("\n") +
+      "\nStok bitmeden sepete eklemek istersen favorilerinden tek dokunuşla ekleyebilirsin."
+    );
+  }
+
+  // Kupon önerisi (hangi kupon daha avantajlı)
+  if (/hangi kupon|uygun kupon|kupon öner|kuponu kullanmalıyım|en avantajlı kupon/.test(soruNorm)) {
+    return (
+      "Aktif kuponların ve kullanım önerim:\n" +
+      UYE_KUPONLAR.map((k) => `• ${k.kod} — ${k.aciklama}`).join("\n") +
+      "\nÖnerim: Sepetinde 3 veya daha fazla ürün varsa PI10 (%10 indirim) daha avantajlı olur; tek ürünlük ilk alışverişte UCUZ1 (ücretsiz kargo) kullanılır. Kodu ödeme adımında \"Kupon kodu\" alanına yazman yeterli."
+    );
+  }
+
+  // Hediye önerisi (bütçeli)
+  if (/hediye (öner|fikir|önerir misin|ne alayım)|hediye ne alayım/.test(soruNorm)) {
+    const bM = soruNorm.match(/(\d+)\s*(?:π|pi)/);
+    const butce = bM ? parseInt(bM[1], 10) : 300;
+    const adaylar = [
+      ...UYE_FAVORILER.map((f) => ({ ad: f.ad, fiyat: f.fiyat, satici: f.satici, kaynak: "favorin" })),
+      ...UYE_SIPARISLER.map((s) => ({ ad: s.urun, fiyat: Math.round(s.tutar / Math.max(1, s.adet)), satici: s.satici, kaynak: "geçmiş siparişin" })),
+    ].filter((a) => a.fiyat <= butce);
+    const gorulen = new Set<string>();
+    const tekiller = adaylar.filter((a) => { if (gorulen.has(a.ad)) return false; gorulen.add(a.ad); return true; }).slice(0, 4);
+    if (!tekiller.length) return `${butce}π bütçenin altında önerebileceğim ürün bulamadım; bütçeyi artırırsan favorilerinden bakayım.`;
+    return (
+      `${butce}π bütçeyle hediye önerilerim:\n` +
+      tekiller.map((a) => `• ${a.ad} — ${a.fiyat}π (${a.satici}, ${a.kaynak})`).join("\n") +
+      "\nBeğendiğini favorilerine ekleyip sepetten Pi ile ödeyebilirsin. Kişiyi söylersen (örn. annem için) daha isabetli seçerim."
+    );
+  }
+
+  // Ürün yorum özeti (duygu/konu özeti)
+  if (/yorumları ne diyor|yorum özeti|hakkında yorumlar|bu ürünün yorumları|yorumlar nasıl/.test(soruNorm)) {
+    const tumu = [
+      ...UYE_YORUMLARIM.map((y) => ({ urun: y.urun, puan: y.puan, yorum: y.metin })),
+      ...DEMO_YORUMLAR.filter((d) => !UYE_YORUMLARIM.some((u) => u.metin === d.yorum)).map((d) => ({ urun: d.urun, puan: d.puan, yorum: d.yorum })),
+    ];
+    const urunAdi = [...new Set(tumu.map((y) => y.urun))].find((u) => soruNorm.includes(u.toLocaleLowerCase("tr-TR")));
+    const liste = urunAdi ? tumu.filter((y) => y.urun === urunAdi) : tumu;
+    if (!liste.length) return "Bu ürün için henüz yorum bulamadım.";
+    const ort = (liste.reduce((s, y) => s + y.puan, 0) / liste.length).toFixed(1).replace(".", ",");
+    const konu = (kelimeler: string[]) => liste.filter((y) => kelimeler.some((k) => y.yorum.toLocaleLowerCase("tr-TR").includes(k))).length;
+    const kargoKonu = konu(["kargo", "geç geldi", "hızlı geldi"]);
+    const kaliteKonu = konu(["kalite", "çizik", "sağlam"]);
+    const memnunKonu = konu(["harika", "muhteşem", "güzel", "beklentimi karşıladı", "tekrar alırım"]);
+    const ozetParca: string[] = [];
+    if (memnunKonu) ozetParca.push(`${memnunKonu} yorumda memnuniyet/övgü var`);
+    if (kaliteKonu) ozetParca.push(`${kaliteKonu} yorumda kalite konusu geçiyor`);
+    if (kargoKonu) ozetParca.push(`${kargoKonu} yorumda kargo konusu geçiyor`);
+    return (
+      `${urunAdi ? `${urunAdi} için` : "Ürün yorumlarında"} son durum: ${liste.length} yorum, ortalama puan ${ort}/5.` +
+      (ozetParca.length ? `\nÖne çıkanlar: ${ozetParca.join(", ")}.` : "") +
+      `\nÖrnek yorum: "${liste[0].yorum}"`
+    );
+  }
+
+  return null;
+}
+
+// İngilizce üye soruları için Umay cevapları (üyenin dili İngilizceyse)
+export function uyeAracCevabiEn(soruNorm: string): string | null {
+  if (/where is my order|where's my order|order status|track.*order|shipping status|my package/.test(soruNorm)) {
+    const aktif = UYE_SIPARISLER.filter((s) => s.durum === "Kargoda" || s.durum === "Hazırlanıyor");
+    if (!aktif.length) return "You have no active orders at the moment.";
+    return (
+      `You have ${aktif.length} active order${aktif.length > 1 ? "s" : ""}:\n` +
+      aktif.map((s) => `• ${s.id} ${s.urun} — ${s.durum === "Kargoda" ? "Shipped" : "Preparing"}${s.takipNo ? ` • tracking: ${s.takipNo}` : ""}`).join("\n") +
+      "\nAsk me about a specific order by its number (e.g. ORD-001)."
+    );
+  }
+  if (/cancel/.test(soruNorm) && !/how/.test(soruNorm)) {
+    return "Before I cancel anything, let me explain: only orders that are still being prepared can be cancelled; shipped orders cannot. Shall I proceed? Tell me the order number (e.g. ORD-003) and I'll walk you through it step by step.";
+  }
+  if (/refund|return/.test(soruNorm)) {
+    return "You can start a return within 14 days of delivery (personalized items are excluded). Steps: 1) Open the order in Profile > Orders, 2) Create a return request with a reason, 3) Ship the item back, 4) Your Pi payment is refunded after the seller's check. Shall I proceed? Tell me the order number.";
+  }
+  if (/how many points|my points|points balance|my level/.test(soruNorm)) {
+    return `Your Bakkal Points balance is ${UYE_PUAN.toLocaleString("tr-TR")} points — Silver level (1,000–2,999). You earn 1.25 points per 1π spent at this level.`;
+  }
+  if (/favorite/.test(soruNorm)) {
+    return `You have ${UYE_FAVORILER.length} favorites:\n` + UYE_FAVORILER.map((f) => `• ${f.ad} (${f.satici}) — ${f.fiyat}π`).join("\n") + "\nYou can add them to your cart from Profile > Favorites.";
+  }
+  if (/coupon/.test(soruNorm)) {
+    return `Your active coupons:\n` + UYE_KUPONLAR.map((k) => `• ${k.kod} — ${k.aciklama}`).join("\n") + "\nEnter the code in the \"Coupon code\" field at checkout.";
+  }
+  if (/address/.test(soruNorm)) {
+    return "Your saved addresses:\n" + UYE_ADRESLER.map((a) => `• ${a.etiket}: ${a.adSoyad}, ${a.ilce}/${a.sehir} — ${a.satir}`).join("\n") + "\nManage them in Profile > Addresses.";
+  }
+  // Selamlama en sonda: "Hello, I need a refund" gibi karmaşık sorular önce kurallara düşer
+  if (/^(hi|hello|hey)\b/.test(soruNorm) || /good (morning|afternoon|evening)/.test(soruNorm)) {
+    return "Hello! I'm Umay, your Ucuzcubakkal assistant. How can I help with your orders, shipping, returns, favorites, points or addresses?";
+  }
   return null;
 }

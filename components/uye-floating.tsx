@@ -5,8 +5,9 @@ import { usePathname } from "next/navigation";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { useAuth } from "@/lib/auth-context";
-import { UYE_KARGODA_SAYI } from "@/lib/uye-araclar";
-import { Loader2, Send, X, Sparkles, Mic, Volume2 } from "lucide-react";
+import { useCart } from "@/lib/cart-context";
+import { UYE_KARGODA_SAYI, UYE_FAVORILER, uyeGunlukOzet } from "@/lib/uye-araclar";
+import { Loader2, Send, X, Sparkles, Mic, Volume2, ImagePlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Üye Umay'ı: yalnızca üye panelinde (/profil) ve giriş yapmış üyeye görünür.
@@ -47,7 +48,13 @@ export function UyeFloating() {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [dinleniyor, setDinleniyor] = useState(false);
+  const [sesliOku, setSesliOku] = useState(false);
+  const [adaylar, setAdaylar] = useState<any[] | null>(null);
+  const [analizYukleniyor, setAnalizYukleniyor] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const oncekiLoadingRef = useRef(false);
+  const { totalItems } = useCart();
 
   const quickQuestions = [
     "Siparişim nerede?",
@@ -57,7 +64,8 @@ export function UyeFloating() {
     "Puanım kaç, seviyem ne?",
     "Kupon kodlarım neler?",
     "Favorilerim nerede?",
-    "Bildirim ayarlarım nasıl?",
+    "İndirim alarmım var mı?",
+    "Hediye önerir misin 200π bütçeyle",
   ];
 
   const { messages, sendMessage, status } = useChat({
@@ -68,6 +76,24 @@ export function UyeFloating() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isLoading, open]);
+
+  const konus = (metin: string) => {
+    if (!metin || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(metin.slice(0, 900));
+    u.lang = "tr-TR";
+    window.speechSynthesis.speak(u);
+  };
+
+  // Sesli okuma açıksa her cevap bitince sesli oku
+  useEffect(() => {
+    if (oncekiLoadingRef.current && !isLoading && sesliOku) {
+      const son = [...messages].reverse().find((m) => m.role === "assistant");
+      if (son) konus(getMessageText(son.parts));
+    }
+    oncekiLoadingRef.current = isLoading;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoading, sesliOku, messages]);
 
   if (!pathname?.startsWith("/profil") || !user) return null;
 
@@ -105,12 +131,47 @@ export function UyeFloating() {
 
   const cevabiDinle = () => {
     const son = [...messages].reverse().find((m) => m.role === "assistant");
-    const metin = son ? getMessageText(son.parts) : "";
-    if (!metin || !("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(metin.slice(0, 900));
-    u.lang = "tr-TR";
-    window.speechSynthesis.speak(u);
+    if (son) konus(getMessageText(son.parts));
+  };
+
+  // Ürün fotoğrafı yükle → aynı ürünü satanları bul (en ucuz satıcı + favorinden ucuz mu)
+  const handleFile = async (file: File | undefined) => {
+    if (!file) return;
+    setAnalizYukleniyor(true);
+    setAdaylar(null);
+    try {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      await new Promise<void>((res, rej) => {
+        img.onload = () => res();
+        img.onerror = () => rej(new Error("gorsel"));
+        img.src = url;
+      });
+      const canvas = document.createElement("canvas");
+      canvas.width = 48;
+      canvas.height = 48;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("canvas");
+      ctx.drawImage(img, 0, 0, 48, 48);
+      const data = ctx.getImageData(0, 0, 48, 48).data;
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let i = 0; i < data.length; i += 16) {
+        r += data[i]; g += data[i + 1]; b += data[i + 2]; n++;
+      }
+      URL.revokeObjectURL(url);
+      const avg = { r: Math.round(r / n), g: Math.round(g / n), b: Math.round(b / n) };
+      const resp = await fetch("/api/rakip-analiz", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ avgColor: avg, fileName: file.name }),
+      });
+      const d = await resp.json();
+      if (d.ok && Array.isArray(d.candidates)) setAdaylar(d.candidates);
+    } catch {
+      setAdaylar([]);
+    } finally {
+      setAnalizYukleniyor(false);
+    }
   };
 
   return (
@@ -131,6 +192,14 @@ export function UyeFloating() {
             </div>
             <button
               type="button"
+              onClick={() => setSesliOku((v) => !v)}
+              title="Cevapları sesli oku"
+              className={`text-[10px] font-black px-2 py-1 rounded-full transition flex-shrink-0 ${sesliOku ? "bg-white text-primary" : "text-white/85 border border-white/30"}`}
+            >
+              Sesli Oku {sesliOku ? "Açık" : "Kapalı"}
+            </button>
+            <button
+              type="button"
               onClick={() => setOpen(false)}
               aria-label="Umay'ı kapat"
               className="p-1.5 rounded-lg hover:bg-white/15 transition-colors"
@@ -146,6 +215,15 @@ export function UyeFloating() {
                 <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
                   Sipariş takibi, kargo, iade ve iptal, favoriler, adresler, puanlar ve kuponlar hakkında sorabilirsin.
                 </p>
+                <div className="mt-3 text-left rounded-xl bg-primary/5 border border-primary/10 p-3 space-y-1">
+                  <p className="text-[11px] font-black text-primary">BUGÜN SENİN İÇİN:</p>
+                  {uyeGunlukOzet().map((satir) => (
+                    <p key={satir} className="text-[11px] text-foreground/80 leading-snug">• {satir}</p>
+                  ))}
+                  {totalItems > 0 && (
+                    <p className="text-[11px] text-foreground/80 leading-snug">• Sepetinde {totalItems} ürün var</p>
+                  )}
+                </div>
                 <div className="mt-4 flex flex-wrap gap-1.5 justify-center">
                   {quickQuestions.map((q) => (
                     <button
@@ -187,6 +265,42 @@ export function UyeFloating() {
             <div ref={bottomRef} />
           </div>
 
+          {analizYukleniyor && (
+            <div className="px-3 pt-2 flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin text-primary" /> Fotoğraf inceleniyor, aynı ürün aranıyor…
+            </div>
+          )}
+          {adaylar && adaylar.length > 0 && (
+            <div className="px-3 pt-2">
+              <p className="text-[11px] font-black text-muted-foreground mb-1.5">FOTOĞRAFINA BENZEYEN ÜRÜNLER:</p>
+              <div className="space-y-1.5">
+                {adaylar.map((a: any) => {
+                  const fav = UYE_FAVORILER.find((f) => f.id === a.id);
+                  const ucuzMu = fav && a.enUcuz.fiyat < fav.fiyat;
+                  return (
+                    <div key={a.id} className="flex items-center gap-2.5 rounded-xl border border-border bg-background p-2">
+                      <img src={a.img} alt={a.urun} className="h-10 w-10 rounded-lg object-cover flex-shrink-0" />
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-xs font-bold truncate">{a.urun}</span>
+                        <span className="block text-[11px] text-muted-foreground">
+                          {a.satıcılar.length} satıcı · en ucuz {a.enUcuz.fiyat}π ({a.enUcuz.magaza})
+                        </span>
+                      </span>
+                      {ucuzMu && (
+                        <span className="rounded-full bg-green-500 text-white px-1.5 py-0.5 text-[9px] font-black flex-shrink-0">
+                          Favorinden {fav.fiyat - a.enUcuz.fiyat}π ucuz
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          {adaylar && adaylar.length === 0 && (
+            <p className="px-3 pt-2 text-[11px] font-semibold text-muted-foreground">Fotoğrafına benzeyen ürün bulamadım; farklı açıdan tekrar dene.</p>
+          )}
+
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -194,6 +308,25 @@ export function UyeFloating() {
             }}
             className="border-t border-border p-2.5 flex gap-2 flex-shrink-0"
           >
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              aria-label="Ürün fotoğrafı yükle"
+              title="Ürün fotoğrafı yükle — aynı ürünü kimler satıyor bulalım"
+              className="rounded-xl border border-input bg-background px-2.5 flex items-center justify-center text-primary active:scale-95 transition flex-shrink-0"
+            >
+              <ImagePlus className="h-5 w-5" />
+            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                handleFile(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
             <button
               type="button"
               onClick={sesliSor}

@@ -19,7 +19,7 @@ import {
   donemKarsilastir,
 } from "@/lib/ai-araclar";
 import { urunleriBul, magazaBul, analizEt } from "@/lib/rakip-veri";
-import { uyeAracCevabi } from "@/lib/uye-araclar";
+import { uyeAracCevabi, uyeAracCevabiEn } from "@/lib/uye-araclar";
 
 // Umay bilgi motoru: harici API anahtarı gerektirmeyen, eğitilmiş cevaplar.
 // İki ayrı Umay vardır: satıcı Umay'ı (mağaza sahipleri) ve üye Umay'ı (üyeler); görevleri karıştırılmaz.
@@ -730,6 +730,12 @@ export async function bilgiCevabiAsync(
 
   const yon = rolYonlendirmesi(soruNorm, rol);
   if (yon) return { cevap: prefix + yon, bulundu: true };
+
+  // Üye İngilizce soruyorsa İngilizce cevap ver (hitap öneki eklenmez)
+  if (rol === "musteri") {
+    const en = uyeAracCevabiEn(soruNorm);
+    if (en) return { cevap: en, bulundu: true };
+  }
 
   const arac = aracCevabi(soruNorm, rol);
   if (arac) return { cevap: prefix + arac, bulundu: true };

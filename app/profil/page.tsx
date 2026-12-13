@@ -29,6 +29,7 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-context";
+import { uyeGunlukOzet } from "@/lib/uye-araclar";
 import { Header } from "@/components/header";
 import dynamic from "next/dynamic";
 const AiChatPanel        = dynamic(() => import("@/components/ai-chat-panel").then(m => ({ default: m.AiChatPanel })), { ssr: false });
@@ -641,6 +642,18 @@ function ProfilePage() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Umay brifingi */}
+        <div className="pi-gradient text-white rounded-2xl px-4 py-3 flex items-center gap-3">
+          <img src="/asistan-profil.jpg" alt="Umay" className="h-11 w-11 rounded-full object-cover ring-2 ring-white/60 flex-shrink-0" />
+          <div className="flex-1 min-w-0">
+            <p className="text-[11px] font-black text-[#FDBA42] leading-tight">UMAY'IN GÜNÜN ÖZETİ</p>
+            <p className="text-xs leading-snug text-white/90 line-clamp-2">{uyeGunlukOzet().join(" • ")}</p>
+          </div>
+          <Button size="sm" variant="secondary" className="flex-shrink-0 h-8 text-xs" onClick={() => setActiveTab("ai-asistan")}>
+            Umay'a Sor
+          </Button>
+        </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="flex w-full overflow-x-auto mb-4 gap-0.5 [&>button]:shrink-0 [&>button]:px-3 [&>button]:text-xs sm:[&>button]:text-sm">
