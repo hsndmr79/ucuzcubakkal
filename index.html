@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3B0764">
+<meta name="description" content="Ucuzcu Bakkal - uygun fiyat, taze urun ve hizli teslimat. Pi Hackathon dApp demosu.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<title>Ucuzcu Bakkal - Uygun Fiyat, Taze Ürün</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: Arial, Helvetica, sans-serif; background: #FAF7FF; color: #3B0764; margin: 0; }
+  .topbar { background: linear-gradient(90deg, #3B0764, #7C3AED, #DB2777); color: #fff; text-align: center; padding: 9px 16px; font-size: 14px; font-weight: bold; }
+  header { background: #fff; position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 14px rgba(59,7,100,.08); }
+  .header-in { max-width: 1240px; margin: auto; display: flex; align-items: center; gap: 22px; padding: 14px 20px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: #3B0764; }
+  .brand img { height: 54px; width: 54px; object-fit: cover; border-radius: 14px; }
+  .brand b { font-size: 24px; display: block; line-height: 1.1; }
+  .brand small { color: #7C3AED; font-weight: bold; letter-spacing: 1px; font-size: 11px; }
+  .search { flex: 1; display: flex; min-width: 240px; border: 2px solid #3B0764; border-radius: 999px; overflow: hidden; }
+  .search input { flex: 1; border: 0; outline: 0; padding: 12px 18px; font-size: 15px; }
+  .search button { background: #3B0764; color: #fff; border: 0; padding: 0 22px; font-weight: bold; cursor: pointer; }
+  .nav-links { display: flex; gap: 18px; font-weight: bold; font-size: 15px; }
+  .nav-links a { color: #3B0764; text-decoration: none; }
+  .sepet-no { background: #9333EA; color: #fff; border-radius: 999px; padding: 2px 8px; font-size: 12px; }
+  nav.cats { border-top: 1px solid #EDE9FE; }
+  .cats-in { max-width: 1240px; margin: auto; display: flex; gap: 10px; padding: 12px 20px; overflow-x: auto; }
+  .cat { border: 1.5px solid #DDD6FE; background: #fff; color: #3B0764; border-radius: 999px; padding: 8px 18px; font-weight: bold; cursor: pointer; white-space: nowrap; }
+  .cat.active { background: #3B0764; color: #fff; border-color: #3B0764; }
+  main { max-width: 1240px; margin: auto; padding: 24px 20px 60px; }
+  .hero { background: linear-gradient(120deg, #3B0764, #7C3AED 55%, #DB2777); color: #fff; border-radius: 24px; padding: 42px; display: flex; align-items: center; justify-content: space-between; gap: 30px; flex-wrap: wrap; }
+  .hero h1 { font-size: 44px; margin: 0 0 12px; }
+  .hero p { font-size: 18px; opacity: .92; max-width: 560px; }
+  .hero button { background: #fff; color: #3B0764; border: 0; border-radius: 999px; padding: 14px 28px; font-size: 17px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+  .hero img { height: 230px; width: 230px; object-fit: cover; border-radius: 28px; background: #fff; }
+  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 22px 0 8px; }
+  .feature { background: #fff; border-radius: 16px; padding: 18px; font-weight: bold; box-shadow: 0 4px 16px rgba(59,7,100,.06); }
+  .feature span { color: #7C3AED; }
+  h2 { font-size: 28px; margin: 36px 0 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+  .card { background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 4px 18px rgba(59,7,100,.07); }
+  .thumb { height: 150px; display: flex; align-items: center; justify-content: center; font-size: 52px; font-weight: 800; color: #fff; position: relative; }
+  .badge { position: absolute; top: 12px; left: 12px; background: #EA580C; color: #fff; font-size: 12px; font-weight: bold; padding: 5px 10px; border-radius: 999px; }
+  .card-in { padding: 16px; }
+  .card h3 { margin: 0 0 8px; font-size: 17px; }
+  .old { color: #9A8FB5; text-decoration: line-through; font-size: 14px; }
+  .price { color: #3B0764; font-size: 24px; font-weight: 800; }
+  .ekle { width: 100%; margin-top: 12px; background: linear-gradient(90deg, #6D28D9, #9333EA); color: #fff; border: 0; border-radius: 999px; padding: 12px; font-weight: bold; cursor: pointer; min-height: 44px; }
+  .banner { margin-top: 40px; background: #EDE9FE; border-radius: 24px; padding: 34px; text-align: center; }
+  .banner h2 { margin-top: 0; }
+  footer { background: #2A0A4E; color: #EDE9FE; padding: 40px 20px; }
+  .foot-in { max-width: 1240px; margin: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; }
+  footer b { color: #fff; }
+  #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #3B0764; color: #fff; padding: 14px 24px; border-radius: 999px; font-weight: bold; display: none; box-shadow: 0 10px 30px rgba(59,7,100,.3); }
+  @media (max-width: 720px) {
+    .header-in { gap: 12px; padding: 12px 16px; }
+    .search { order: 3; flex-basis: 100%; min-height: 48px; }
+    .nav-links { gap: 12px; font-size: 14px; }
+    .hero { padding: 26px 22px; }
+    .hero h1 { font-size: 32px; }
+    .hero img { height: 120px; width: 120px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); }
+    .cat, .ekle, .hero button, .search button { min-height: 44px; }
+    main { padding: 18px 14px 48px; }
+  }
+</style>
+</head>
+<body>
+<div class="topbar">150 TL ve üzeri alışverişte teslimat ücretsiz · Hafta sonu fırsatları başladı</div>
+
+<header>
+  <div class="header-in">
+    <a class="brand" href="#">
+      <img src="kurumsal-kimlik/logo.jpg" alt="Ucuzcu Bakkal logosu">
+      <span><b>Ucuzcu Bakkal</b><small>UCUZ • TAZE • HIZLI</small></span>
+    </a>
+    <div class="search">
+      <input id="arama" type="text" placeholder="Ürün, marka veya kategori ara...">
+      <button type="button">Ara</button>
+    </div>
+    <div class="nav-links">
+      <a href="#">Hesabım</a>
+      <a href="#">Favoriler</a>
+      <a href="#" onclick="piIleOde(); return false;">Pi ile Öde</a>
+      <a href="#">Sepetim <span class="sepet-no" id="sepetSayi">0</span></a>
+    </div>
+  </div>
+  <nav class="cats"><div class="cats-in" id="categories"></div></nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <h1>Haftanın Fırsatları</h1>
+      <p>Temel gıdadan temizliğe, yüzlerce üründe kaçırılmayacak fiyatlar. Sipariş ver, kapına gelsin.</p>
+      <button type="button" onclick="document.getElementById('urunler').scrollIntoView({behavior:'smooth'})">Alışverişe Başla</button>
+    </div>
+    <img src="kurumsal-kimlik/logo.jpg" alt="Ucuzcu Bakkal logosu">
+  </section>
+
+  <section class="features">
+    <div class="feature"><span>●</span> Hızlı Teslimat<br><small>Bugün ver, bugün kapında</small></div>
+    <div class="feature"><span>●</span> Uygun Fiyat<br><small>Etiketteki neyse kasada da o</small></div>
+    <div class="feature"><span>●</span> Güvenli Ödeme<br><small>Kart ve kapıda ödeme</small></div>
+    <div class="feature"><span>●</span> Kolay İade<br><small>14 gün içinde koşulsuz iade</small></div>
+  </section>
+
+  <h2 id="urunler">Öne Çıkan Ürünler</h2>
+  <div class="grid" id="urunGrid"></div>
+
+  <section class="banner">
+    <h2>Hafta Sonu İndirimi</h2>
+    <p>Seçili ürünlerde %30'a varan indirim. Stoklar tükenmeden sepetini doldur.</p>
+    <button class="ornek-btn ekle" style="width:auto;padding:12px 30px" type="button" onclick="document.getElementById('urunler').scrollIntoView({behavior:'smooth'})">Fırsatları Gör</button>
+  </section>
+</main>
+
+<footer>
+  <div class="foot-in">
+    <div><b>Ucuzcu Bakkal</b><br>Hesaplı alışverişin mahalle adresi.</div>
+    <div><b>Kategoriler</b><br>Gıda<br>İçecek<br>Temizlik<br>Meyve &amp; Sebze</div>
+    <div><b>Yardım</b><br>Kargo Takibi<br>İade ve Değişim<br>İletişim</div>
+    <div><b>Güven</b><br>Güvenli Ödeme<br>Ücretsiz Teslimat<br>7/24 Destek</div>
+  </div>
+</footer>
+
+<div id="toast"></div>
+
+<script>
+const PRODUCTS = [
+  { ad: "Günlük Süt 1 L", fiyat: "32,50", eski: "39,90", cat: "Gıda", harf: "S", renk: "#0284C7" },
+  { ad: "Yumurta 30'lu", fiyat: "145,00", eski: "189,00", cat: "Gıda", harf: "Y", renk: "#D97706" },
+  { ad: "Beyaz Peynir 600 g", fiyat: "118,75", eski: "145,00", cat: "Gıda", harf: "P", renk: "#A16207", rozet: "%18 İndirim" },
+  { ad: "Çay 1 kg", fiyat: "96,00", eski: "120,00", cat: "İçecek", harf: "Ç", renk: "#0F766E" },
+  { ad: "Pirinç 2 kg", fiyat: "88,50", eski: null, cat: "Gıda", harf: "P", renk: "#4D7C0F" },
+  { ad: "Makarna 500 g x4", fiyat: "54,90", eski: "69,90", cat: "Gıda", harf: "M", renk: "#EA580C", rozet: "Çok Satan" },
+  { ad: "Zeytinyağı 1 L", fiyat: "210,00", eski: "260,00", cat: "Gıda", harf: "Z", renk: "#3B0764" },
+  { ad: "Kağıt Havlu 6'lı", fiyat: "72,25", eski: null, cat: "Temizlik", harf: "K", renk: "#7C3AED" },
+  { ad: "Bulaşık Deterjanı 750 ml", fiyat: "41,90", eski: "52,90", cat: "Temizlik", harf: "D", renk: "#2563EB" },
+  { ad: "Elma (kg)", fiyat: "38,00", eski: null, cat: "Meyve & Sebze", harf: "E", renk: "#DC2626" },
+  { ad: "Domates (kg)", fiyat: "29,90", eski: "39,90", cat: "Meyve & Sebze", harf: "D", renk: "#DB2777", rozet: "%25 İndirim" },
+  { ad: "Türk Kahvesi 100 g", fiyat: "47,50", eski: null, cat: "İçecek", harf: "K", renk: "#92400E" }
+];
+const CATS = ["Tümü", "Gıda", "İçecek", "Temizlik", "Meyve & Sebze"];
+let aktifKat = "Tümü";
+let sepet = 0;
+let sepetToplam = 0;
+
+function renderCats() {
+  document.getElementById("categories").innerHTML = CATS.map(function(c) {
+    return '<button type="button" class="cat' + (c === aktifKat ? ' active' : '') + '" onclick="katSec(\'' + c + '\')">' + c + '</button>';
+  }).join("");
+}
+function katSec(c) { aktifKat = c; renderCats(); renderProducts(); }
+function renderProducts() {
+  const q = document.getElementById("arama").value.toLocaleLowerCase("tr-TR");
+  const list = PRODUCTS.filter(function(p) {
+    return (aktifKat === "Tümü" || p.cat === aktifKat) && p.ad.toLocaleLowerCase("tr-TR").includes(q);
+  });
+  document.getElementById("urunGrid").innerHTML = list.map(function(p) {
+    const rozet = p.rozet ? '<span class="badge">' + p.rozet + '</span>' : '';
+    const eski = p.eski ? '<span class="old">₺' + p.eski + '</span> ' : '';
+    const f = parseFloat(p.fiyat.replace(".", "").replace(",", "."));
+    return '<article class="card"><div class="thumb" style="background:' + p.renk + '">' + rozet + p.harf + '</div>' +
+      '<div class="card-in"><h3>' + p.ad + '</h3>' + eski + '<span class="price">₺' + p.fiyat + '</span>' +
+      '<button type="button" class="ekle" onclick="sepeteEkle(\'' + p.ad + '\', ' + f + ')">Sepete Ekle</button></div></article>';
+  }).join("") || '<p>Sonuç bulunamadı.</p>';
+}
+function sepeteEkle(ad, fiyat) {
+  sepet++;
+  sepetToplam += (fiyat || 0);
+  document.getElementById("sepetSayi").textContent = sepet;
+  toastMsg("Sepete eklendi: " + ad);
+}
+function toastMsg(m) {
+  const t = document.getElementById("toast");
+  t.textContent = m;
+  t.style.display = "block";
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(function() { t.style.display = "none"; }, 2600);
+}
+try { if (typeof Pi !== "undefined") { Pi.init({ version: "2.0", sandbox: true }); } } catch (e) {}
+function piIleOde() {
+  if (typeof Pi === "undefined") { toastMsg("Pi ile odeme icin Pi Browser'da acin (demo)"); return; }
+  if (!sepet) { toastMsg("Once sepete urun ekleyin"); return; }
+  Pi.createPayment(
+    { amount: Math.max(0.01, sepetToplam / 100), memo: "Ucuzcu Bakkal hackathon demo siparisi", metadata: { sepetToplamTL: sepetToplam.toFixed(2) } },
+    {
+      onReadyForServerApproval: function(id) { toastMsg("Pi odeme onayi bekleniyor"); },
+      onReadyForServerCompletion: function(id, txid) { toastMsg("Pi odeme tamam"); },
+      onCancel: function(id) { toastMsg("Pi odeme iptal edildi"); },
+      onError: function(e) { toastMsg("Pi odeme hatasi (demo)"); }
+    }
+  );
+}
+document.getElementById("arama").addEventListener("input", renderProducts);
+renderCats();
+renderProducts();
+</script>
+</body>
+</html>

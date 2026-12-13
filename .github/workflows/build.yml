@@ -1,0 +1,22 @@
+name: Derleme ve Tip Kontrolu
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Bagimliliklari kur
+        run: npm ci
+      - name: Tip kontrolu
+        run: npx tsc --noEmit
+      - name: Uretim derlemesi
+        run: npm run build

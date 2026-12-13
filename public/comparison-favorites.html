@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ürün Karşılaştırma ve Favoriler - Ucuzcubakkal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    body { background: #f8fafc; }
+    .tab-button { padding: 12px 24px; border: none; background: none; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; }
+    .tab-button.active { color: #1e3a8a; border-bottom-color: #1e3a8a; }
+    .comparison-table { width: 100%; border-collapse: collapse; }
+    .comparison-table th, .comparison-table td { padding: 16px; border-bottom: 1px solid #e5e7eb; text-align: left; }
+    .comparison-table th { background: #f3f4f6; font-weight: 600; }
+    .product-column { min-width: 150px; }
+  </style>
+</head>
+<body class="p-6">
+
+<div class="max-w-7xl mx-auto">
+  <h1 class="text-3xl font-bold mb-6">Ürün Karşılaştırma ve Favoriler</h1>
+  
+  <div class="flex gap-4 mb-6 border-b border-gray-200">
+    <button class="tab-button active" onclick="switchTab('comparison')">🔀 Karşılaştırma</button>
+    <button class="tab-button" onclick="switchTab('favorites')">❤️ Favoriler</button>
+  </div>
+
+  <!-- KARŞILAŞTIRMA TAB -->
+  <div id="comparison-tab" class="tab-content">
+    <div class="mb-6">
+      <button onclick="addProductToComparison()" class="bg-blue-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-blue-700">+ Ürün Ekle</button>
+    </div>
+    <div class="overflow-x-auto bg-white rounded-lg shadow">
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th class="product-column">Özellik</th>
+            <th class="product-column">iPhone Kılıf</th>
+            <th class="product-column">Kulaklık</th>
+            <th class="product-column">Tişört</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="font-semibold">Fiyat</td>
+            <td>50π</td>
+            <td>200π</td>
+            <td>40π</td>
+          </tr>
+          <tr>
+            <td class="font-semibold">Satıcı</td>
+            <td>CasePro</td>
+            <td>SoundMax</td>
+            <td>FashionHub</td>
+          </tr>
+          <tr>
+            <td class="font-semibold">Puan</td>
+            <td>⭐⭐⭐⭐⭐</td>
+            <td>⭐⭐⭐⭐⭐</td>
+            <td>⭐⭐⭐⭐</td>
+          </tr>
+          <tr>
+            <td class="font-semibold">Stok</td>
+            <td><span class="text-green-600">Var</span></td>
+            <td><span class="text-green-600">Var</span></td>
+            <td><span class="text-green-600">Var</span></td>
+          </tr>
+          <tr>
+            <td class="font-semibold">Kargo</td>
+            <td>Ücretsiz</td>
+            <td>Ücretsiz</td>
+            <td>Ücretsiz</td>
+          </tr>
+          <tr>
+            <td class="font-semibold">Garanti</td>
+            <td>6 Ay</td>
+            <td>1 Yıl</td>
+            <td>30 Gün</td>
+          </tr>
+          <tr>
+            <td class="font-semibold">Satış Sayısı</td>
+            <td>1,250</td>
+            <td>890</td>
+            <td>450</td>
+          </tr>
+          <tr>
+            <td class="font-semibold">İşlem</td>
+            <td><button onclick="removeFromComparison(0)" class="text-red-600 hover:underline">Sil</button></td>
+            <td><button onclick="removeFromComparison(1)" class="text-red-600 hover:underline">Sil</button></td>
+            <td><button onclick="removeFromComparison(2)" class="text-red-600 hover:underline">Sil</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="mt-6 flex gap-4">
+      <button onclick="downloadComparison()" class="bg-green-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-green-700">📥 İndir (PDF)</button>
+      <button onclick="shareComparison()" class="bg-purple-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-purple-700">📤 Paylaş</button>
+    </div>
+  </div>
+
+  <!-- FAVORİLER TAB -->
+  <div id="favorites-tab" class="tab-content hidden">
+    <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
+      <div class="bg-white rounded-lg overflow-hidden shadow hover:shadow-lg transition">
+        <div class="bg-gray-200 h-40 flex items-center justify-center text-4xl">📱</div>
+        <div class="p-4">
+          <h3 class="font-bold mb-2">iPhone Kılıf</h3>
+          <div class="text-xs text-gray-600 mb-2">CasePro</div>
+          <div class="flex justify-between items-center mb-3">
+            <span class="font-bold">50π</span>
+            <span class="text-red-600">❤️</span>
+          </div>
+          <button onclick="addToCart('iphone-case')" class="w-full bg-blue-600 text-white py-2 rounded text-sm font-bold hover:bg-blue-700">Sepete Ekle</button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-lg overflow-hidden shadow hover:shadow-lg transition">
+        <div class="bg-gray-200 h-40 flex items-center justify-center text-4xl">🎧</div>
+        <div class="p-4">
+          <h3 class="font-bold mb-2">Premium Kulaklık</h3>
+          <div class="text-xs text-gray-600 mb-2">SoundMax</div>
+          <div class="flex justify-between items-center mb-3">
+            <span class="font-bold">200π</span>
+            <span class="text-red-600">❤️</span>
+          </div>
+          <button onclick="addToCart('headphones')" class="w-full bg-blue-600 text-white py-2 rounded text-sm font-bold hover:bg-blue-700">Sepete Ekle</button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-lg overflow-hidden shadow hover:shadow-lg transition">
+        <div class="bg-gray-200 h-40 flex items-center justify-center text-4xl">🧘</div>
+        <div class="p-4">
+          <h3 class="font-bold mb-2">Yoga Matı</h3>
+          <div class="text-xs text-gray-600 mb-2">YogaWorld</div>
+          <div class="flex justify-between items-center mb-3">
+            <span class="font-bold">150π</span>
+            <span class="text-red-600">❤️</span>
+          </div>
+          <button onclick="addToCart('yoga-mat')" class="w-full bg-blue-600 text-white py-2 rounded text-sm font-bold hover:bg-blue-700">Sepete Ekle</button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-lg overflow-hidden shadow hover:shadow-lg transition">
+        <div class="bg-gray-200 h-40 flex items-center justify-center text-4xl">👕</div>
+        <div class="p-4">
+          <h3 class="font-bold mb-2">Pamuk Tişört</h3>
+          <div class="text-xs text-gray-600 mb-2">FashionHub</div>
+          <div class="flex justify-between items-center mb-3">
+            <span class="font-bold">40π</span>
+            <span class="text-red-600">❤️</span>
+          </div>
+          <button onclick="addToCart('tshirt')" class="w-full bg-blue-600 text-white py-2 rounded text-sm font-bold hover:bg-blue-700">Sepete Ekle</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function switchTab(tabName) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+    document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabName + '-tab').classList.remove('hidden');
+    event.target.classList.add('active');
+  }
+
+  function addProductToComparison() {
+    alert('Ürün karşılaştırmaya ekleme formu açıldı');
+  }
+
+  function removeFromComparison(index) {
+    alert(`Ürün karşılaştırmadan silindi`);
+  }
+
+  function downloadComparison() {
+    alert('Karşılaştırma PDF olarak indirildi');
+  }
+
+  function shareComparison() {
+    alert('Karşılaştırma bağlantısı kopyalandı: https://ucuzcubakkal.com/compare/12345');
+  }
+
+  function addToCart(productId) {
+    alert(`"${productId}" sepete eklendi`);
+  }
+</script>
+
+</body>
+</html>

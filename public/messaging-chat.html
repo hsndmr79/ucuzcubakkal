@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mesajlaşma ve Canlı Chat - Ucuzcubakkal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    body { background: #f8fafc; }
+    .chat-container { display: flex; height: calc(100vh - 120px); }
+    .chat-list { width: 280px; background: white; border-right: 1px solid #e5e7eb; overflow-y: auto; }
+    .chat-window { flex: 1; display: flex; flex-direction: column; background: white; }
+    .chat-messages { flex: 1; overflow-y: auto; padding: 20px; }
+    .message-in { display: flex; gap: 8px; margin-bottom: 12px; }
+    .message-out { display: flex; gap: 8px; margin-bottom: 12px; justify-content: flex-end; }
+    .bubble-in { background: #e5e7eb; border-radius: 12px; padding: 10px 12px; max-width: 70%; }
+    .bubble-out { background: #1e3a8a; color: white; border-radius: 12px; padding: 10px 12px; max-width: 70%; }
+    .contact-item { padding: 12px; border-bottom: 1px solid #f3f4f6; cursor: pointer; transition: all 0.2s; }
+    .contact-item:hover { background: #f9fafb; }
+    .contact-item.active { background: #eff6ff; border-left: 3px solid #1e3a8a; }
+    .chat-input { padding: 16px; border-top: 1px solid #e5e7eb; display: flex; gap: 8px; }
+  </style>
+</head>
+<body>
+
+<div class="max-w-7xl mx-auto p-6">
+  <h1 class="text-3xl font-bold mb-6">Mesajlaşma ve Canlı Chat</h1>
+
+  <div class="flex gap-4 mb-4">
+    <button onclick="switchChat('messages')" class="px-4 py-2 rounded-lg font-semibold border-2 border-blue-600 bg-blue-600 text-white">💌 Satıcı Mesajları</button>
+    <button onclick="switchChat('support')" class="px-4 py-2 rounded-lg font-semibold border-2 border-gray-300 text-gray-700 hover:bg-gray-50">🆘 Destek Chat</button>
+  </div>
+
+  <div class="chat-container rounded-lg shadow overflow-hidden">
+    <!-- SES TABLOsu -->
+    <div id="messages-chat" class="w-full">
+      <div class="flex h-full">
+        <!-- KONTAKLARı LİSTESİ -->
+        <div class="chat-list">
+          <div class="p-4 border-b border-gray-200">
+            <input type="text" placeholder="Ara..." class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+          </div>
+          <div class="contact-item active" onclick="selectContact('casepro')">
+            <div class="font-semibold text-sm">CasePro</div>
+            <div class="text-xs text-gray-600">Ürün hakkında soru...</div>
+            <div class="text-xs text-gray-400 mt-1">5 dak. önce</div>
+          </div>
+          <div class="contact-item" onclick="selectContact('soundmax')">
+            <div class="font-semibold text-sm">SoundMax</div>
+            <div class="text-xs text-gray-600">Kargo durumu hakkında</div>
+            <div class="text-xs text-gray-400 mt-1">2 saat önce</div>
+          </div>
+          <div class="contact-item" onclick="selectContact('fashionhub')">
+            <div class="font-semibold text-sm">FashionHub</div>
+            <div class="text-xs text-gray-600">Size sorular var...</div>
+            <div class="text-xs text-gray-400 mt-1">1 gün önce</div>
+          </div>
+        </div>
+
+        <!-- CHAT PENCERESİ -->
+        <div class="chat-window">
+          <div class="p-4 border-b border-gray-200 flex justify-between items-center">
+            <div>
+              <h3 class="font-bold">CasePro</h3>
+              <div class="text-xs text-gray-600">Elektronik Aksesuarları | ⭐⭐⭐⭐⭐</div>
+            </div>
+            <button onclick="callSupport()" class="text-gray-600 hover:text-blue-600">📞</button>
+          </div>
+
+          <!-- MESAJLAR -->
+          <div class="chat-messages">
+            <div class="message-in">
+              <div class="bubble-in">
+                <p class="text-sm">Merhaba! iPhone kılıf stokta var mı?</p>
+                <div class="text-xs text-gray-600 mt-1">14:30</div>
+              </div>
+            </div>
+
+            <div class="message-out">
+              <div class="bubble-out">
+                <p class="text-sm">Evet, stokta var. Kaç adet ister misiniz?</p>
+                <div class="text-xs text-gray-300 mt-1">14:31</div>
+              </div>
+            </div>
+
+            <div class="message-in">
+              <div class="bubble-in">
+                <p class="text-sm">2 adet istiyorum. Kargo ücretsiz mi?</p>
+                <div class="text-xs text-gray-600 mt-1">14:32</div>
+              </div>
+            </div>
+
+            <div class="message-out">
+              <div class="bubble-out">
+                <p class="text-sm">100π üzeri siparişlerde kargo ücretsiz 🎁</p>
+                <div class="text-xs text-gray-300 mt-1">14:33</div>
+              </div>
+            </div>
+
+            <div class="message-in">
+              <div class="bubble-in">
+                <p class="text-sm">Harika! Teşekkür ederim</p>
+                <div class="text-xs text-gray-600 mt-1">14:34</div>
+              </div>
+            </div>
+
+            <div class="message-in">
+              <div class="bubble-in">
+                <p class="text-sm">Sipariş verdim, kargo numarası: TR123456</p>
+                <div class="text-xs text-gray-600 mt-1">Bugün 10:15</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- MESAJ GÖNDERME -->
+          <div class="chat-input">
+            <input type="text" id="messageInput" placeholder="Mesajınızı yazın..." class="flex-1 border border-gray-300 rounded-lg px-4 py-2">
+            <button onclick="sendMessage()" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700">Gönder</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DESTEK CHAT -->
+    <div id="support-chat" class="w-full hidden">
+      <div class="flex h-full flex-col">
+        <!-- HEADER -->
+        <div class="p-4 border-b border-gray-200 flex justify-between items-center bg-green-50">
+          <div>
+            <h3 class="font-bold">Destek Merkezi</h3>
+            <div class="text-xs text-gray-600">Online - Ortalama yanıt süresi: 5 dakika</div>
+          </div>
+          <div class="text-green-600 text-xl">●</div>
+        </div>
+
+        <!-- MESAJLAR -->
+        <div class="chat-messages">
+          <div class="message-in">
+            <div class="bubble-in">
+              <p class="text-sm">Merhaba! Size nasıl yardımcı olabilirim?</p>
+              <div class="text-xs text-gray-600 mt-1">15:00</div>
+            </div>
+          </div>
+
+          <div class="message-out">
+            <div class="bubble-out">
+              <p class="text-sm">Iadeh süreci hakkında soru sormak istiyorum</p>
+              <div class="text-xs text-gray-300 mt-1">15:02</div>
+            </div>
+          </div>
+
+          <div class="message-in">
+            <div class="bubble-in">
+              <p class="text-sm">Tabii! İade süreci 30 gün içinde başlatılabilir. Nasıl yardımcı olabilirim?</p>
+              <div class="text-xs text-gray-600 mt-1">15:03</div>
+            </div>
+          </div>
+
+          <div class="message-out">
+            <div class="bubble-out">
+              <p class="text-sm">Kargo maliyeti kimden ödenir?</p>
+              <div class="text-xs text-gray-300 mt-1">15:05</div>
+            </div>
+          </div>
+
+          <div class="message-in">
+            <div class="bubble-in">
+              <p class="text-sm">Ürün hatalıysa biz öderiz. Ürün tercih görmüyorsa müşteri öder.</p>
+              <div class="text-xs text-gray-600 mt-1">15:06</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MESAJ GÖNDERME -->
+        <div class="chat-input">
+          <input type="text" id="supportInput" placeholder="Mesajınızı yazın..." class="flex-1 border border-gray-300 rounded-lg px-4 py-2">
+          <button onclick="sendSupportMessage()" class="bg-green-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-700">Gönder</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function switchChat(type) {
+    document.getElementById('messages-chat').classList.add('hidden');
+    document.getElementById('support-chat').classList.add('hidden');
+    
+    if(type === 'messages') {
+      document.getElementById('messages-chat').classList.remove('hidden');
+    } else {
+      document.getElementById('support-chat').classList.remove('hidden');
+    }
+  }
+
+  function selectContact(contact) {
+    document.querySelectorAll('.contact-item').forEach(c => c.classList.remove('active'));
+    event.target.closest('.contact-item').classList.add('active');
+  }
+
+  function sendMessage() {
+    const input = document.getElementById('messageInput');
+    const text = input.value.trim();
+    if(text) {
+      const messagesDiv = document.querySelector('#messages-chat .chat-messages');
+      const messageHtml = `
+        <div class="message-out">
+          <div class="bubble-out">
+            <p class="text-sm">${text}</p>
+            <div class="text-xs text-gray-300 mt-1">Şimdi</div>
+          </div>
+        </div>
+      `;
+      messagesDiv.innerHTML += messageHtml;
+      input.value = '';
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+  }
+
+  function sendSupportMessage() {
+    const input = document.getElementById('supportInput');
+    const text = input.value.trim();
+    if(text) {
+      const messagesDiv = document.querySelector('#support-chat .chat-messages');
+      const messageHtml = `
+        <div class="message-out">
+          <div class="bubble-out">
+            <p class="text-sm">${text}</p>
+            <div class="text-xs text-gray-300 mt-1">Şimdi</div>
+          </div>
+        </div>
+      `;
+      messagesDiv.innerHTML += messageHtml;
+      input.value = '';
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+  }
+
+  function callSupport() {
+    alert('Video araması başlatıldı');
+  }
+</script>
+
+</body>
+</html>

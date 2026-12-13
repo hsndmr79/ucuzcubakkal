@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sepet ve Ödeme - Ucuzcubakkal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    body { background: #f8fafc; }
+    .order-step { text-align: center; flex: 1; }
+    .order-step.active { color: #1e3a8a; }
+    .order-step.completed::before { content: '✓'; }
+  </style>
+</head>
+<body class="p-6">
+
+<div class="max-w-6xl mx-auto">
+  <h1 class="text-3xl font-bold mb-6">Sepet ve Ödeme</h1>
+
+  <!-- ADIMLAR -->
+  <div class="flex gap-4 mb-8 pb-4 border-b-2 border-gray-200">
+    <div class="order-step active"><div class="font-bold">1. Sepet</div></div>
+    <div class="order-step"><div class="font-bold">2. Adres</div></div>
+    <div class="order-step"><div class="font-bold">3. Kargo</div></div>
+    <div class="order-step"><div class="font-bold">4. Ödeme</div></div>
+    <div class="order-step"><div class="font-bold">5. Onay</div></div>
+  </div>
+
+  <div class="grid grid-cols-3 gap-6">
+    <!-- SEPET -->
+    <div class="col-span-2">
+      <div class="bg-white rounded-lg p-6 shadow mb-6">
+        <h2 class="text-2xl font-bold mb-4">Sepetim</h2>
+        
+        <!-- ÜRÜN 1 -->
+        <div class="flex gap-4 pb-4 border-b border-gray-200 mb-4">
+          <div class="w-24 h-24 bg-gray-200 rounded-lg flex items-center justify-center text-3xl">📱</div>
+          <div class="flex-1">
+            <h3 class="font-bold">iPhone Kılıf</h3>
+            <div class="text-sm text-gray-600">CasePro</div>
+            <div class="mt-2 flex gap-2 items-center">
+              <button onclick="decreaseQty()" class="bg-gray-200 w-6 h-6 rounded">−</button>
+              <span id="qty1" class="w-6 text-center">1</span>
+              <button onclick="increaseQty()" class="bg-gray-200 w-6 h-6 rounded">+</button>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="font-bold text-lg">50π</div>
+            <button onclick="removeItem(1)" class="text-red-600 text-sm hover:underline">Sil</button>
+          </div>
+        </div>
+
+        <!-- ÜRÜN 2 -->
+        <div class="flex gap-4 pb-4 border-b border-gray-200 mb-4">
+          <div class="w-24 h-24 bg-gray-200 rounded-lg flex items-center justify-center text-3xl">🎧</div>
+          <div class="flex-1">
+            <h3 class="font-bold">Premium Kulaklık</h3>
+            <div class="text-sm text-gray-600">SoundMax</div>
+            <div class="mt-2 flex gap-2 items-center">
+              <button onclick="decreaseQty2()" class="bg-gray-200 w-6 h-6 rounded">−</button>
+              <span id="qty2" class="w-6 text-center">1</span>
+              <button onclick="increaseQty2()" class="bg-gray-200 w-6 h-6 rounded">+</button>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="font-bold text-lg">200π</div>
+            <button onclick="removeItem(2)" class="text-red-600 text-sm hover:underline">Sil</button>
+          </div>
+        </div>
+
+        <!-- KUPON -->
+        <div class="bg-gray-50 p-4 rounded-lg">
+          <label class="font-semibold text-sm mb-2 block">Kupon Kodu</label>
+          <div class="flex gap-2">
+            <input type="text" id="couponCode" placeholder="Kupon kodunu girin" class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm">
+            <button onclick="applyCoupon()" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700 text-sm">Uygula</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ÖZET -->
+    <div class="bg-white rounded-lg p-6 shadow h-fit">
+      <h3 class="font-bold text-lg mb-4">Sipariş Özeti</h3>
+      
+      <div class="space-y-3 pb-3 border-b border-gray-200 mb-3">
+        <div class="flex justify-between text-sm">
+          <span>Ürün Toplamı</span>
+          <span id="subtotal">250π</span>
+        </div>
+        <div class="flex justify-between text-sm">
+          <span>Kargo</span>
+          <span id="shipping">Ücretsiz</span>
+        </div>
+        <div class="flex justify-between text-sm text-green-600">
+          <span>İndirim</span>
+          <span id="discount">-0π</span>
+        </div>
+      </div>
+
+      <div class="flex justify-between font-bold text-xl mb-6">
+        <span>Toplam</span>
+        <span id="total">250π</span>
+      </div>
+
+      <button onclick="proceedToPayment()" class="w-full bg-green-600 text-white py-3 rounded-lg font-bold hover:bg-green-700 mb-2">Ödemeye Devam Et</button>
+      <button onclick="continueShopping()" class="w-full bg-gray-200 text-gray-800 py-3 rounded-lg font-bold hover:bg-gray-300">Alışverişe Devam Et</button>
+    </div>
+  </div>
+
+  <!-- ÖDEME SAYFASI (GİZLİ) -->
+  <div id="paymentPanel" class="hidden mt-8 bg-white rounded-lg p-6 shadow">
+    <h2 class="text-2xl font-bold mb-6">Ödeme Yöntemi Seçin</h2>
+    
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <button onclick="selectPaymentMethod('pi')" class="p-4 border-2 border-gray-300 rounded-lg hover:border-blue-600 transition">
+        <div class="text-3xl mb-2">π</div>
+        <div class="font-semibold text-sm">Pi Network</div>
+      </button>
+      <button onclick="selectPaymentMethod('usdt')" class="p-4 border-2 border-gray-300 rounded-lg hover:border-blue-600 transition">
+        <div class="text-3xl mb-2">💵</div>
+        <div class="font-semibold text-sm">USDT</div>
+      </button>
+      <button onclick="selectPaymentMethod('card')" class="p-4 border-2 border-gray-300 rounded-lg hover:border-blue-600 transition">
+        <div class="text-3xl mb-2">💳</div>
+        <div class="font-semibold text-sm">Kredi Kartı</div>
+      </button>
+      <button onclick="selectPaymentMethod('bank')" class="p-4 border-2 border-gray-300 rounded-lg hover:border-blue-600 transition">
+        <div class="text-3xl mb-2">🏦</div>
+        <div class="font-semibold text-sm">Banka Transferi</div>
+      </button>
+    </div>
+
+    <div id="paymentDetails" class="bg-gray-50 p-4 rounded-lg mb-4"></div>
+
+    <button onclick="completePayment()" class="w-full bg-green-600 text-white py-3 rounded-lg font-bold hover:bg-green-700">Ödemeyi Tamamla</button>
+  </div>
+</div>
+
+<script>
+  function increaseQty() { document.getElementById('qty1').textContent = parseInt(document.getElementById('qty1').textContent) + 1; updateTotal(); }
+  function decreaseQty() { let q = parseInt(document.getElementById('qty1').textContent); if(q > 1) document.getElementById('qty1').textContent = q - 1; updateTotal(); }
+  function increaseQty2() { document.getElementById('qty2').textContent = parseInt(document.getElementById('qty2').textContent) + 1; updateTotal(); }
+  function decreaseQty2() { let q = parseInt(document.getElementById('qty2').textContent); if(q > 1) document.getElementById('qty2').textContent = q - 1; updateTotal(); }
+  
+  function updateTotal() {
+    const qty1 = parseInt(document.getElementById('qty1').textContent);
+    const qty2 = parseInt(document.getElementById('qty2').textContent);
+    const subtotal = (50 * qty1) + (200 * qty2);
+    document.getElementById('subtotal').textContent = subtotal + 'π';
+    document.getElementById('total').textContent = subtotal + 'π';
+  }
+
+  function removeItem(id) {
+    alert(`Ürün ${id} sepetten silindi`);
+    updateTotal();
+  }
+
+  function applyCoupon() {
+    const code = document.getElementById('couponCode').value;
+    if(code === 'SAVE10') {
+      alert('Kupon uygulandı: %10 indirim');
+      document.getElementById('discount').textContent = '-25π';
+      document.getElementById('total').textContent = '225π';
+    } else {
+      alert('Geçersiz kupon kodu');
+    }
+  }
+
+  function proceedToPayment() {
+    document.getElementById('paymentPanel').classList.remove('hidden');
+  }
+
+  function continueShopping() {
+    window.location.href = '/advanced-search.html';
+  }
+
+  function selectPaymentMethod(method) {
+    const details = {
+      'pi': '<p class="font-semibold mb-2">Pi Network ile Ödeme</p><p class="text-sm text-gray-600">Pi Cüzdan Adresi: gcjU6Lfgj...</p>',
+      'usdt': '<p class="font-semibold mb-2">USDT ile Ödeme</p><p class="text-sm text-gray-600">Ethereum Adresi: 0x123...</p>',
+      'card': '<div><label class="block text-sm font-semibold mb-2">Kart Numarası</label><input type="text" placeholder="1234 5678 9012 3456" class="w-full border border-gray-300 rounded px-3 py-2 mb-2"><div class="grid grid-cols-2 gap-2"><input type="text" placeholder="MM/YY" class="border border-gray-300 rounded px-3 py-2"><input type="text" placeholder="CVC" class="border border-gray-300 rounded px-3 py-2"></div></div>',
+      'bank': '<p class="font-semibold mb-2">Banka Transferi</p><p class="text-sm text-gray-600">IBAN: TR12 0004 1000 0000 5555 5555</p>'
+    };
+    document.getElementById('paymentDetails').innerHTML = details[method];
+  }
+
+  function completePayment() {
+    alert('Ödeme başarılı! Sipariş numaranız: #ORD12345');
+    window.location.href = '/customer-dashboard.html';
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,2146 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ucuzcubakkal - Admin Paneli</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * { font-family: 'Inter', sans-serif; box-sizing: border-box; }
+    body { background: #f8fafc; }
+    .sidebar { position: fixed; left: 0; top: 0; width: 280px; height: 100vh; background: #1e293b; color: white; overflow-y: auto; z-index: 50; }
+    .sidebar-item { padding: 12px 20px; cursor: pointer; transition: all .2s; border-left: 3px solid transparent; }
+    .sidebar-item:hover { background: #334155; }
+    .sidebar-item.active { background: #0f172a; border-left-color: #3b82f6; font-weight: 600; }
+    .main-content { margin-left: 280px; min-height: 100vh; }
+    .header { background: white; padding: 20px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+    .panel-section { display: none; }
+    .panel-section.active { display: block; }
+    .stat-card { background: white; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; }
+    .stat-number { font-size: 28px; font-weight: 700; color: #1e293b; }
+    .stat-label { font-size: 14px; color: #64748b; margin-top: 8px; }
+    .table-container { background: white; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; }
+    .table-header { background: #f1f5f9; padding: 16px; font-weight: 600; color: #334155; display: grid; gap: 16px; }
+    .table-row { padding: 16px; border-bottom: 1px solid #e2e8f0; display: grid; gap: 16px; }
+    .table-row:last-child { border-bottom: none; }
+    .table-row:hover { background: #f8fafc; }
+    .btn { padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all .2s; border: none; }
+    .btn-primary { background: #3b82f6; color: white; }
+    .btn-primary:hover { background: #2563eb; }
+    .btn-danger { background: #ef4444; color: white; }
+    .btn-danger:hover { background: #dc2626; }
+    .btn-success { background: #10b981; color: white; }
+    .btn-success:hover { background: #059669; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; }
+    .modal.active { display: flex; }
+    .modal-content { background: white; border-radius: 12px; padding: 32px; max-width: 600px; width: 90%; max-height: 90vh; overflow-y: auto; }
+    .form-group { margin-bottom: 16px; }
+    .form-label { display: block; font-weight: 600; margin-bottom: 6px; color: #1e293b; font-size: 14px; }
+    .form-input, .form-select, .form-textarea { width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; font-family: 'Inter', sans-serif; }
+    .form-input:focus, .form-select:focus, .form-textarea:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+    .chart-container { position: relative; height: 300px; margin-bottom: 32px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 768px) { .sidebar { width: 100%; height: auto; position: static; } .main-content { margin-left: 0; } .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="p-6 border-b border-slate-700">
+    <h1 class="text-xl font-black text-white">Ucuzcubakkal Admin</h1>
+    <p class="text-xs text-slate-400 mt-1">Yönetim Paneli</p>
+  </div>
+  <div class="mt-6">
+    <div class="px-4 py-2 text-xs text-slate-400 uppercase font-bold">MENU</div>
+    <div class="sidebar-item active" onclick="switchPanel('dashboard')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('kategoriler')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M6 9h12M6 15h12"/></svg>
+      Kategoriler
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('mesajlar')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Toplu Mesajlar
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('gorusler')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/></svg>
+      Görüş ve Öneriler
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('raporlar')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>
+      Raporlar
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('toplar')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2z"/></svg>
+      Top Listeler
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('komisyon')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><circle cx="12" cy="12" r="1"/><path d="M12 1v6m0 6v4"/></svg>
+      Komisyon
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('yoneticiler')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/><path d="M16 12c1.1 0 2 .9 2 2v4a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-4c0-1.1.9-2 2-2h2m-8 0a4 4 0 1 1 8 0 4 4 0 0 1-8 0z"/></svg>
+      Yöneticiler
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('saticilar')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M13 16H3V4h10m0-2h8l3 9m-11 0h11"/></svg>
+      Satıcılar
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('auditLog')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"/></svg>
+      Etkinlik Logu
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('blacklist')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+      Kara Liste
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('notifications')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      Bildirimler
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('email')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+      Email
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('sms')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      SMS
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('promo')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><line x1="3" y1="3" x2="21" y2="21"/><rect x="3" y="8" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/></svg>
+      Promosyon
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('invoices')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+      Faturalar
+    </div>
+    <hr class="my-2 border-gray-300">
+    <div class="sidebar-item" onclick="switchPanel('urunOnay')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+      Ürün Onaylama
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('disputes')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M20 21H4a2 2 0 0 1-2-2V5c0-1.1.9-2 2-2h14l4 4v10a2 2 0 0 1-2 2z"/><circle cx="7" cy="15" r="1"/><circle cx="13" cy="15" r="1"/><circle cx="19" cy="15" r="1"/></svg>
+      Anlaşmazlıklar
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('autoPay')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+      Otomatik Ödemeler
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('sellerHealth')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/><path d="M12.5 7H11v6l5.2 3.2.8-1.3-4.5-2.7z"/></svg>
+      Satıcı Sağlığı
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('reportGraphs')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><polyline points="23 6 13.5 15.5 8.5 10.5 1 17"/><polyline points="17 6 23 6 23 12"/></svg>
+      Rapor Grafikleri
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('segmentation')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><rect x="2" y="2" width="8" height="8"/><rect x="14" y="2" width="8" height="8"/><rect x="2" y="14" width="8" height="8"/><rect x="14" y="14" width="8" height="8"/></svg>
+      Müşteri Segmentasyonu
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('stockAlert')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M9 11l3 3L22 4"/><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      Stok Uyarıları
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('adminRoles')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Yönetici Rolleri
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('statsBoard')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="7"/></svg>
+      İstatistik Tahtası
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('contentFilter')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M1 4a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v2.586a1 1 0 0 1-.293.707l-6.414 6.414a1 1 0 0 0-.293.707V17l-4 4v-6.586a1 1 0 0 0-.293-.707L1.293 7.293A1 1 0 0 1 1 6.586V4z"/></svg>
+      İçerik Filtreleme
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('campaigns')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M9.59 0h1.42L6.51 7h-1.42L9.59 0zm-6.84 0h1.41L.67 7H-.75L2.75 0zm13.68 0h1.41L14.35 7h-1.41L16.43 0zM.87 10H0v14h.87V10zm2.44 0h-.87v14h.87V10zm2.44 0h-.87v14h.87V10zm2.44 0h-.87v14h.87V10zm2.44 0h-.87v14h.87V10zm2.44 0h-.87v14h.87V10zm2.44 0h-.87v14h.87V10zm2.44 0h-.87v14h.87V10zm2.44 0h-.87v14h.87V10z"/></svg>
+      Kampanyalar
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('taxReport')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M9 11l3 3L22 4"/><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      Vergi Raporu
+    </div>
+    <hr class="my-2 border-gray-300">
+    <div class="sidebar-item" onclick="switchPanel('liveChat')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Live Chat
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('predictive')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M12 2v20m10-10H2"/></svg>
+      Tahminleme Analizi
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('hourlyReports')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      Saatlik Raporlar
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('userBehavior')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Müşteri Davranışı
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('productRecommend')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M9 11l3 3L22 4"/><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      Ürün Önerileri
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('dynamicPrice')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      Dinamik Fiyatlar
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('seasonalDiscount')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+      Sezonsal İndirimler
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('sellerRisk')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M12 9v2m0 4v2m-6-4h.01M7 9h.01M17 9h.01M16 12.01h.01M19 12.01h.01M12 19h.01M19 19h.01M5 19h.01"/></svg>
+      Satıcı Risk Analizi
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('fraudDetection')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      Hile Tespiti
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('survey')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+      Müşteri Anketi
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('certification')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      Satıcı Sertifikasyon
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('socialMedia')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M18 2h-3a6 6 0 0 0-6 6v3H7v4h2v8h4v-8h3l1-4h-4V8a2 2 0 0 1 2-2h3z"/></svg>
+      Sosyal Medya
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('imageQuality')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      Fotoğraf Kontrolü
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('multiLanguage')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M3 5a2 2 0 0 1 2-2h3.28a1 1 0 0 1 .948.684l1.498 4.493a1 1 0 0 1-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 0 1 1.21-.502l4.493 1.498a1 1 0 0 1 .684.949V19a2 2 0 0 1-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+      Çoklu Dil
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('darkMode')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      Karanlık Mod
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('mobileApp')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12" y2="18"/></svg>
+      Mobil Uygulaması
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('webhooks')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M12 2L2 7l10 5 10-5-10-5z"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      Webhook İntegrasyonu
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('bulkOps')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><path d="M9 3H5a2 2 0 0 0-2 2v4m0 0a9 9 0 0 1 18 0m0 0V5a2 2 0 0 0-2-2h-4m0 0a9 9 0 0 1-18 0"/></svg>
+      Toplu İşlemler
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('ticketing')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="16.5" y1="2" x2="16.5" y2="22"/><line x1="7.5" y1="2" x2="7.5" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+      Destek Biletleri
+    </div>
+    <div class="sidebar-item" onclick="switchPanel('economyReport')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:10px"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      İç Ekonomi Raporu
+    </div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+  <!-- HEADER -->
+  <div class="header">
+    <h2 class="text-2xl font-bold" id="headerTitle">Dashboard</h2>
+    <div class="flex items-center gap-4">
+      <span id="adminName" class="text-sm text-gray-600">Admin</span>
+      <button onclick="logoutAdmin()" class="btn btn-danger text-sm">Çıkış</button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard" class="panel-section active p-6">
+    <div class="mb-8">
+      <h3 class="text-xl font-bold mb-6">Hızlı İstatistikler</h3>
+      <div class="grid-2">
+        <div class="stat-card">
+          <div class="stat-number" id="totalSales">0</div>
+          <div class="stat-label">Toplam Satış (π)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number" id="totalOrders">0</div>
+          <div class="stat-label">Toplam Siparişler</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number" id="totalUsers">0</div>
+          <div class="stat-label">Toplam Kullanıcı</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number" id="totalSellers">0</div>
+          <div class="stat-label">Toplam Satıcı</div>
+        </div>
+      </div>
+    </div>
+    <div class="chart-container">
+      <h3 class="text-xl font-bold mb-4">Aylık Satış Trendi</h3>
+      <canvas id="salesChart"></canvas>
+    </div>
+  </div>
+
+  <!-- KATEGORİLER -->
+  <div id="kategoriler" class="panel-section p-6">
+    <div class="flex justify-between items-center mb-6">
+      <h3 class="text-xl font-bold">Kategori ve Alt Kategori Yönetimi</h3>
+      <button onclick="openCategoryModal()" class="btn btn-primary">Yeni Kategori</button>
+    </div>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 1fr 1fr 1fr auto auto;">
+        <div>Kategori Adı</div>
+        <div>Alt Kategoriler</div>
+        <div>Ürün Sayısı</div>
+        <div>İşlem</div>
+        <div></div>
+      </div>
+      <div id="categoryList"></div>
+    </div>
+  </div>
+
+  <!-- TOPLU MESAJLAR -->
+  <div id="mesajlar" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Toplu Mesaj Gönder</h3>
+    <div class="bg-white rounded-lg p-6 border border-slate-200 mb-6">
+      <div class="form-group">
+        <label class="form-label">Alıcılar</label>
+        <select id="messageRecipient" class="form-select">
+          <option value="all-sellers">Tüm Satıcılara</option>
+          <option value="all-buyers">Tüm Alıcılara</option>
+          <option value="specific">Belirli Satıcılara</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Başlık</label>
+        <input type="text" id="messageTitle" placeholder="Mesaj başlığı" class="form-input">
+      </div>
+      <div class="form-group">
+        <label class="form-label">İçerik</label>
+        <textarea id="messageContent" rows="5" placeholder="Mesaj içeriği..." class="form-textarea"></textarea>
+      </div>
+      <button onclick="sendBulkMessage()" class="btn btn-primary">Gönder</button>
+    </div>
+    <h4 class="text-lg font-bold mb-4">Gönderilen Mesajlar</h4>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 1fr 1fr 1fr auto;">
+        <div>Alıcılar</div>
+        <div>Başlık</div>
+        <div>Tarih</div>
+        <div>Durum</div>
+      </div>
+      <div id="messageHistory"></div>
+    </div>
+  </div>
+
+  <!-- GÖRÜŞ VE ÖNERİLER -->
+  <div id="gorusler" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Görüş ve Öneriler Yönetimi</h3>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 1fr 2fr 1fr auto;">
+        <div>Gönderen</div>
+        <div>Şikayet/Öneri</div>
+        <div>Tarih</div>
+        <div>İşlem</div>
+      </div>
+      <div id="feedbackList"></div>
+    </div>
+  </div>
+
+  <!-- RAPORLAR -->
+  <div id="raporlar" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Analiz ve Raporlama</h3>
+    <div class="mb-6 flex gap-4">
+      <select id="reportType" class="form-select w-full md:w-1/3">
+        <option value="seller">Satıcı Analizi</option>
+        <option value="buyer">Alıcı Analizi</option>
+      </select>
+      <select id="reportPeriod" class="form-select w-full md:w-1/3">
+        <option value="monthly">Aylık</option>
+        <option value="3months">3 Aylık</option>
+        <option value="6months">6 Aylık</option>
+        <option value="yearly">Yıllık</option>
+      </select>
+      <button onclick="generateReport()" class="btn btn-primary">Rapor Oluştur</button>
+    </div>
+    <div id="reportContent"></div>
+  </div>
+
+  <!-- TOP LİSTELER -->
+  <div id="toplar" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Top Listeler</h3>
+    <div class="grid-2 mb-8">
+      <div>
+        <h4 class="text-lg font-bold mb-4">Top 10 Satıcı (En Çok Satan)</h4>
+        <div class="table-container">
+          <div class="table-header" style="grid-template-columns: auto 1fr 1fr;">
+            <div>#</div>
+            <div>Satıcı Adı</div>
+            <div>Satış (π)</div>
+          </div>
+          <div id="topSellersList"></div>
+        </div>
+      </div>
+      <div>
+        <h4 class="text-lg font-bold mb-4">Top 10 Alıcı (En Çok Alan)</h4>
+        <div class="table-container">
+          <div class="table-header" style="grid-template-columns: auto 1fr 1fr;">
+            <div>#</div>
+            <div>Alıcı Adı</div>
+            <div>Satın Alma (π)</div>
+          </div>
+          <div id="topBuyersList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KOMİSYON YÖNETİMİ -->
+  <div id="komisyon" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Komisyon Yönetimi</h3>
+    <div class="bg-white rounded-lg p-6 border border-slate-200 mb-6">
+      <div class="mb-6">
+        <h4 class="text-lg font-bold mb-4">Standart Komisyon Ayarı</h4>
+        <div class="flex items-center gap-4">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-bold">%5 Standart Komisyon</span>
+            <input type="checkbox" id="commissionEnabled" checked onchange="toggleCommission()">
+            <span id="commissionStatus" class="text-sm text-green-600">Aktif</span>
+          </div>
+        </div>
+      </div>
+      <hr class="my-6">
+      <h4 class="text-lg font-bold mb-4">Manuel Komisyon Özelleştirme</h4>
+      <div class="form-group">
+        <label class="form-label">Satıcı Seç</label>
+        <select id="sellerForCommission" class="form-select"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Özel Komisyon Oranı (%)</label>
+        <input type="number" id="customCommission" min="0" max="100" placeholder="5" class="form-input">
+      </div>
+      <button onclick="applyCustomCommission()" class="btn btn-primary">Uygula</button>
+    </div>
+    <h4 class="text-lg font-bold mb-4">Komisyon Raporu</h4>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 1fr 1fr 1fr 1fr;">
+        <div>Satıcı</div>
+        <div>Toplam Satış</div>
+        <div>Komisyon %</div>
+        <div>Ödenmesi Gereken</div>
+      </div>
+      <div id="commissionList"></div>
+    </div>
+  </div>
+
+  <!-- YÖNETİCİLER -->
+  <div id="yoneticiler" class="panel-section p-6">
+    <div class="flex justify-between items-center mb-6">
+      <h3 class="text-xl font-bold">Yönetici Yönetimi</h3>
+      <button onclick="openAdminModal()" class="btn btn-primary">Yeni Yönetici</button>
+    </div>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 1fr 1fr 1fr auto;">
+        <div>Kullanıcı Adı</div>
+        <div>Yetkiler</div>
+        <div>Oluşturma Tarihi</div>
+        <div>İşlem</div>
+      </div>
+      <div id="adminsList"></div>
+    </div>
+  </div>
+
+  <!-- SATICILAR -->
+  <div id="saticilar" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Satıcı Onaylama Yönetimi</h3>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 1fr 1fr 1fr 1fr auto;">
+        <div>Satıcı Adı</div>
+        <div>E-posta</div>
+        <div>Başvuru Tarihi</div>
+        <div>Durum</div>
+        <div>İşlem</div>
+      </div>
+      <div id="sellersList"></div>
+    </div>
+  </div>
+
+  <!-- ETKİNLİK LOGU -->
+  <div id="auditLog" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Etkinlik Logu (Audit Log)</h3>
+    <div class="mb-4 flex gap-2">
+      <button onclick="downloadAuditLog()" class="btn btn-primary">📥 İndir</button>
+      <button onclick="clearAuditLog()" class="btn btn-danger">🗑️ Temizle</button>
+    </div>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 150px 1fr 150px 200px auto;">
+        <div>Tarih/Saat</div>
+        <div>İşlem</div>
+        <div>Yönetici</div>
+        <div>Detay</div>
+        <div>Durum</div>
+      </div>
+      <div id="auditLogList"></div>
+    </div>
+  </div>
+
+  <!-- KARA LİSTE -->
+  <div id="blacklist" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Kara Liste (Blacklist)</h3>
+    <div class="mb-4">
+      <button onclick="openBlacklistModal()" class="btn btn-danger">+ Kişi/IP Ekle</button>
+    </div>
+    <div class="grid-2">
+      <div class="table-container">
+        <div class="text-lg font-bold mb-4 p-4">Banlı Satıcılar</div>
+        <div id="bannedSellersList"></div>
+      </div>
+      <div class="table-container">
+        <div class="text-lg font-bold mb-4 p-4">Banlı IP Adresleri</div>
+        <div id="bannedIPList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GERÇEKZAMANLı BİLDİRİMLER -->
+  <div id="notifications" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Gerçek Zamanlı Bildirimler</h3>
+    <div class="mb-4">
+      <div class="stat-card mb-4">
+        <div class="stat-number" id="notifCount">0</div>
+        <div class="stat-label">Okunmamış Bildirimler</div>
+      </div>
+    </div>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 40px 1fr 150px auto;">
+        <div>✓</div>
+        <div>Bildirim</div>
+        <div>Zaman</div>
+        <div>İşlem</div>
+      </div>
+      <div id="notificationsList"></div>
+    </div>
+  </div>
+
+  <!-- EMAIL GÖNDERİMİ -->
+  <div id="email" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Email Gönderimi</h3>
+    <div class="table-container p-6">
+      <div class="form-group">
+        <label class="form-label">Email Gönder:</label>
+        <select id="emailTarget" class="form-select">
+          <option value="all-sellers">Tüm Satıcılara</option>
+          <option value="all-buyers">Tüm Alıcılara</option>
+          <option value="specific">Belirli Kişilere</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Konu</label>
+        <input type="text" id="emailSubject" class="form-input" placeholder="Email konusu">
+      </div>
+      <div class="form-group">
+        <label class="form-label">İçerik</label>
+        <textarea id="emailContent" rows="5" class="form-textarea" placeholder="Email içeriği"></textarea>
+      </div>
+      <button onclick="sendEmail()" class="btn btn-primary w-full">✉️ Email Gönder</button>
+      <div id="emailHistory" class="mt-6"></div>
+    </div>
+  </div>
+
+  <!-- SMS GÖNDERİMİ -->
+  <div id="sms" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">SMS Gönderimi</h3>
+    <div class="table-container p-6">
+      <div class="form-group">
+        <label class="form-label">SMS Gönder:</label>
+        <select id="smsTarget" class="form-select">
+          <option value="all-sellers">Tüm Satıcılara</option>
+          <option value="all-buyers">Tüm Alıcılara</option>
+          <option value="specific">Belirli Kişilere</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">SMS İçeriği (160 karakter)</label>
+        <textarea id="smsContent" rows="3" class="form-textarea" placeholder="SMS metni" maxlength="160"></textarea>
+        <div class="text-xs text-gray-500 mt-1"><span id="charCount">0</span>/160</div>
+      </div>
+      <button onclick="sendSMS()" class="btn btn-primary w-full">📱 SMS Gönder</button>
+      <div id="smsHistory" class="mt-6"></div>
+    </div>
+  </div>
+
+  <!-- PROMOSYON KODLARI -->
+  <div id="promo" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Promosyon Kodları</h3>
+    <div class="mb-4">
+      <button onclick="openPromoModal()" class="btn btn-success">+ Yeni Kod Oluştur</button>
+    </div>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 100px 80px 80px 120px 100px 80px auto;">
+        <div>Kod</div>
+        <div>İndirim %</div>
+        <div>Max Kullanım</div>
+        <div>Kullanılan</div>
+        <div>Bitiş Tarihi</div>
+        <div>Durum</div>
+        <div>İşlem</div>
+      </div>
+      <div id="promoList"></div>
+    </div>
+  </div>
+
+  <!-- VERGI RAPORU -->
+  <div id="taxReport" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Vergi Raporu Yönetimi</h3>
+    <div class="mb-4 flex gap-2">
+      <select id="taxPeriod" class="form-select" style="width:200px">
+        <option value="monthly">Aylık</option>
+        <option value="quarterly">3 Aylık</option>
+        <option value="yearly">Yıllık</option>
+      </select>
+      <button onclick="generateTaxReport()" class="btn btn-primary">Rapor Oluştur</button>
+      <button onclick="downloadTaxReport()" class="btn btn-primary">İndir</button>
+    </div>
+    <div id="taxReportContent" class="table-container p-4"></div>
+  </div>
+
+  <!-- LIVE CHAT DESTEĞI -->
+  <div id="liveChat" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Live Chat Destek Sistemi</h3>
+    <div class="grid-2">
+      <div class="table-container p-4"><h4>Aktif Sohbetler</h4><div id="activeChatsList"></div></div>
+      <div class="table-container p-4"><h4>Chat</h4><div id="chatMessages" style="height:200px;border:1px solid #ccc;overflow-y:auto;padding:10px;"></div><div class="mt-2"><input type="text" id="chatInput" class="form-input" placeholder="Mesaj yazın"/><button onclick="sendChatMessage()" class="btn btn-primary mt-2">Gönder</button></div></div>
+    </div>
+  </div>
+
+  <!-- TAHMİNLEME ANALİZİ -->
+  <div id="predictive" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">İstatistik Tahminleme Analizi (AI)</h3>
+    <div class="grid-2">
+      <div class="table-container p-4"><h4>Satış Tahmini (Sonraki 30 Gün)</h4><div id="salesForecast"></div></div>
+      <div class="table-container p-4"><h4>Trend Analizi</h4><div id="trendAnalysis"></div></div>
+    </div>
+  </div>
+
+  <!-- SAATLİK RAPORLAR -->
+  <div id="hourlyReports" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Saatlik Raporlar</h3>
+    <div class="mb-4">
+      <label class="form-label"><input type="checkbox" id="hourlyReportToggle" onchange="toggleHourlyReports()"> Otomatik Saatlik Rapor Gönderimi</label>
+    </div>
+    <div class="table-container" id="hourlyReportsList"></div>
+  </div>
+
+  <!-- MÜŞTERİ DAVRANIŞI ANALİZİ -->
+  <div id="userBehavior" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Müşteri Davranış Analizi</h3>
+    <div class="grid-2">
+      <div class="table-container p-4"><h4>Sayfa Görüşü Heatmap</h4><div style="height:150px;background:#f0f0f0;border-radius:8px;display:flex;align-items:center;justify-content:center">Heatmap Görseli</div></div>
+      <div class="table-container p-4"><h4>Sepet Terk Analizi</h4><div id="cartAbandonmentStats"></div></div>
+    </div>
+  </div>
+
+  <!-- ÜRÜN ÖNERİLERİ -->
+  <div id="productRecommend" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Satıcı İlan Önerileri Sistemi</h3>
+    <div class="mb-4"><button onclick="generateProductSuggestions()" class="btn btn-primary">Öneriler Oluştur</button></div>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 150px 120px 120px auto;">
+        <div>Satıcı</div><div>Önerilen Ürün</div><div>Tahmini Satış</div><div>İşlem</div>
+      </div>
+      <div id="productSuggestionsList"></div>
+    </div>
+  </div>
+
+  <!-- DİNAMİK FIYATLAR -->
+  <div id="dynamicPrice" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Dinamik Fiyat Algoritması</h3>
+    <div class="mb-4">
+      <label class="form-label"><input type="checkbox" id="dynamicPriceToggle" onchange="toggleDynamicPrice()"> Dinamik Fiyatlar Aktif</label>
+      <div class="mt-2">Güncelleme Sıklığı: <select id="priceUpdateFreq" class="form-select" style="width:150px"><option>Her 1 saat</option><option>Her 4 saat</option><option>Günlük</option></select></div>
+    </div>
+    <div class="table-container" id="dynamicPriceLog"></div>
+  </div>
+
+  <!-- SEZONSAL İNDİRİMLER -->
+  <div id="seasonalDiscount" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Sezonsal İndirim Planlayıcısı</h3>
+    <div class="mb-4"><button onclick="createSeasonalDiscount()" class="btn btn-success">+ Yeni Sezonsal İndirim</button></div>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 150px 80px 120px 120px auto;">
+        <div>Sezon</div><div>İndirim %</div><div>Başlama</div><div>Bitiş</div><div>İşlem</div>
+      </div>
+      <div id="seasonalList"></div>
+    </div>
+  </div>
+
+  <!-- SATICI RİSK ANALİZİ -->
+  <div id="sellerRisk" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Satıcı Risk Analizi</h3>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 100px 80px 100px 100px auto;">
+        <div>Satıcı</div><div>Risk %</div><div>Sebep</div><div>Durum</div><div>İşlem</div>
+      </div>
+      <div id="sellerRiskList"></div>
+    </div>
+  </div>
+
+  <!-- HILE TESPİT SİSTEMİ -->
+  <div id="fraudDetection" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Hile Tespit Sistemi</h3>
+    <div class="mb-4"><button onclick="scanFraud()" class="btn btn-danger">Hile Taraması Başlat</button></div>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 120px 150px 80px auto;">
+        <div>Hesap</div><div>Şüpheli Aktivite</div><div>Risk</div><div>İşlem</div>
+      </div>
+      <div id="fraudList"></div>
+    </div>
+  </div>
+
+  <!-- MÜŞTERİ MEMNUNIYET ANKETİ -->
+  <div id="survey" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Müşteri Memnuniyet Anketi</h3>
+    <div class="mb-4"><button onclick="launchSurvey()" class="btn btn-primary">Anket Başlat</button></div>
+    <div class="grid-2">
+      <div class="table-container p-4"><h4>Anket Sonuçları</h4><div id="surveyResults"></div></div>
+      <div class="table-container p-4"><h4>Ortalama Puan</h4><div id="averageScore" class="text-4xl font-bold">0</div></div>
+    </div>
+  </div>
+
+  <!-- SATICI SERTİFİKASYON -->
+  <div id="certification" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Satıcı Sertifikasyon Sistemi</h3>
+    <div class="mb-4"><button onclick="createCertification()" class="btn btn-success">+ Yeni Sertifikasyon</button></div>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 100px 120px 100px 100px auto;">
+        <div>Satıcı</div><div>Rozet</div><div>Koşul</div><div>Durum</div><div>İşlem</div>
+      </div>
+      <div id="certificationList"></div>
+    </div>
+  </div>
+
+  <!-- SOSYAL MEDYA PAYLAŞIMI -->
+  <div id="socialMedia" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Sosyal Medya Paylaşımı</h3>
+    <div class="mb-4">
+      <label><input type="checkbox" id="shareTwitter"> Twitter</label>
+      <label><input type="checkbox" id="shareInstagram"> Instagram</label>
+      <label><input type="checkbox" id="shareFacebook"> Facebook</label>
+      <button onclick="postToSocial()" class="btn btn-success">Paylaş</button>
+    </div>
+    <div class="table-container" id="socialMediaLog"></div>
+  </div>
+
+  <!-- FOTOĞRAF KALİTESİ KONTROLÜ -->
+  <div id="imageQuality" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Fotoğraf Kalitesi Kontrolü</h3>
+    <div class="mb-4"><button onclick="scanImageQuality()" class="btn btn-primary">Fotoğrafları Tara</button></div>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 150px 100px 120px auto;">
+        <div>Ürün</div><div>Kalite</div><div>Durum</div><div>İşlem</div>
+      </div>
+      <div id="imageQualityList"></div>
+    </div>
+  </div>
+
+  <!-- ÇOKLU DİL DESTEĞİ -->
+  <div id="multiLanguage" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Çoklu Dil Desteği</h3>
+    <div class="mb-4">
+      <select onchange="switchLanguage(this.value)" class="form-select" style="width:200px">
+        <option value="tr">Türkçe</option><option value="en">English</option><option value="ar">العربية</option><option value="fr">Français</option><option value="es">Español</option>
+      </select>
+    </div>
+    <div class="table-container p-4" id="languageStats"></div>
+  </div>
+
+  <!-- KARANLIK MOD -->
+  <div id="darkMode" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Karanlık Mod Ayarları</h3>
+    <div class="mb-4">
+      <label class="form-label"><input type="checkbox" id="darkModeToggle" onchange="toggleDarkMode()"> Karanlık Mod Aktif</label>
+    </div>
+    <div class="table-container p-4"><p>Gece çalışan yöneticiler için göz dostu arayüz</p></div>
+  </div>
+
+  <!-- MOBİL UYGULAMASI -->
+  <div id="mobileApp" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Mobil Admin Uygulaması</h3>
+    <div class="table-container p-4">
+      <p>Admin panelini mobil telefondan yönetebilirsiniz.</p>
+      <div class="mt-4">
+        <button class="btn btn-primary">iOS İndir</button>
+        <button class="btn btn-primary">Android İndir</button>
+      </div>
+      <div id="mobileAppStats" class="mt-4"></div>
+    </div>
+  </div>
+
+  <!-- WEBHOOK ENTEGRASYONu -->
+  <div id="webhooks" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Webhook Entegrasyonu</h3>
+    <div class="mb-4"><button onclick="addWebhook()" class="btn btn-success">+ Yeni Webhook</button></div>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 200px 150px 80px auto;">
+        <div>URL</div><div>Event Tipi</div><div>Durum</div><div>İşlem</div>
+      </div>
+      <div id="webhooksList"></div>
+    </div>
+  </div>
+
+  <!-- TOPLU İŞLEM ARAÇLARI -->
+  <div id="bulkOps" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Toplu İşlem Araçları</h3>
+    <div class="mb-4">
+      <button onclick="bulkUpdateProducts()" class="btn btn-primary">Ürünleri Toplu Güncelle</button>
+      <button onclick="bulkUpdatePrices()" class="btn btn-primary">Fiyatları Toplu Değiştir</button>
+      <button onclick="bulkSendMessages()" class="btn btn-primary">Toplu Mesaj</button>
+    </div>
+    <div id="bulkOpsLog" class="table-container p-4"></div>
+  </div>
+
+  <!-- DESTEK BİLET SİSTEMİ -->
+  <div id="ticketing" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Destek Bilet Sistemi</h3>
+    <div class="mb-4"><button onclick="openTicketModal()" class="btn btn-primary">+ Yeni Bilet</button></div>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 80px 200px 100px 100px auto;">
+        <div>Bilet ID</div><div>Konu</div><div>Müşteri</div><div>Durum</div><div>İşlem</div>
+      </div>
+      <div id="ticketsList"></div>
+    </div>
+  </div>
+
+  <!-- İÇ EKONOMİ RAPORU -->
+  <div id="economyReport" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">İç Ekonomi Raporu</h3>
+    <div class="grid-2">
+      <div class="table-container p-4"><h4>Platform Sağlığı</h4><div id="platformHealth" class="mt-2"></div></div>
+      <div class="table-container p-4"><h4>Satıcı Ekosistemi</h4><div id="sellerEco" class="mt-2"></div></div>
+    </div>
+  <div id="campaigns" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Kampanya Yönetimi</h3>
+    <div class="mb-4">
+      <button onclick="openCampaignModal()" class="btn btn-success">+ Yeni Kampanya</button>
+    </div>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 120px 200px 80px 80px 100px auto;">
+        <div>Kampanya Adı</div>
+        <div>Ürün</div>
+        <div>İndirim %</div>
+        <div>Başlama</div>
+        <div>Bitiş</div>
+        <div>İşlem</div>
+      </div>
+      <div id="campaignsList"></div>
+    </div>
+  </div>
+
+  <!-- İÇERİK FİLTRELEME -->
+  <div id="contentFilter" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">İçerik Filtreleme (AI)</h3>
+    <div class="mb-4">
+      <button onclick="startContentScan()" class="btn btn-primary">Uygunsuz İçerik Tara</button>
+    </div>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 150px 200px 80px 150px auto;">
+        <div>Ürün</div>
+        <div>Sorun</div>
+        <div>Risk %</div>
+        <div>Durum</div>
+        <div>İşlem</div>
+      </div>
+      <div id="filteredContentList"></div>
+    </div>
+  </div>
+
+  <!-- İSTATİSTİK TAHTASI -->
+  <div id="statsBoard" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">İstatistik Tahtası (Dashboard)</h3>
+    <div class="grid-2">
+      <div class="table-container p-4">
+        <h4 class="font-bold mb-3">Son 7 Günlük Satışlar</h4>
+        <div id="dailySalesChart"></div>
+      </div>
+      <div class="table-container p-4">
+        <h4 class="font-bold mb-3">Kategori Dağılımı</h4>
+        <div id="categorySalesChart"></div>
+      </div>
+    </div>
+    <div class="mt-4 table-container p-4">
+      <h4 class="font-bold mb-3">Saat Bazında Siparişler</h4>
+      <div id="hourlyOrdersChart"></div>
+    </div>
+  </div>
+
+  <!-- YÖNETİCİ ROLLERI -->
+  <div id="adminRoles" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Yönetici Rolleri ve İzinleri</h3>
+    <div class="mb-4">
+      <button onclick="openRoleModal()" class="btn btn-primary">+ Yeni Rol Oluştur</button>
+    </div>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 120px 200px auto;">
+        <div>Rol Adı</div>
+        <div>İzinler</div>
+        <div>İşlem</div>
+      </div>
+      <div id="rolesList"></div>
+    </div>
+    <div class="mt-6 table-container p-4">
+      <h4 class="font-bold mb-3">Yöneticiler</h4>
+      <div id="adminList"></div>
+    </div>
+  </div>
+
+  <!-- STOK UYARILARI -->
+  <div id="stockAlert" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Stok Uyarı Sistemi</h3>
+    <div class="mb-4">
+      <input type="number" id="stockThreshold" placeholder="Stok limit (örn: 5)" class="form-input" style="width:200px">
+      <button onclick="setStockThreshold()" class="btn btn-primary">Eşik Belirle</button>
+    </div>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 200px 100px 100px 120px auto;">
+        <div>Ürün</div>
+        <div>Satıcı</div>
+        <div>Stok</div>
+        <div>Eşik</div>
+        <div>İşlem</div>
+      </div>
+      <div id="lowStockList"></div>
+    </div>
+  </div>
+
+  <!-- MÜŞTERİ SEGMENTASYONU -->
+  <div id="segmentation" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Müşteri Segmentasyonu</h3>
+    <div class="grid-2">
+      <div class="table-container p-4">
+        <h4 class="font-bold mb-3">Yüksek Değerli Müşteriler</h4>
+        <div id="highValueCustomers"></div>
+      </div>
+      <div class="table-container p-4">
+        <h4 class="font-bold mb-3">Düşük Aktiviteli Müşteriler</h4>
+        <div id="lowActivityCustomers"></div>
+      </div>
+    </div>
+    <div class="mt-4 table-container p-4">
+      <h4 class="font-bold mb-3">Yeni Müşteriler (Son 30 Gün)</h4>
+      <div id="newCustomers"></div>
+    </div>
+  </div>
+
+  <!-- RAPOR GRAFİKLERİ -->
+  <div id="reportGraphs" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Rapor Grafikleri</h3>
+    <div class="mb-4">
+      <select id="reportPeriod" class="form-select" style="width:200px">
+        <option value="weekly">Haftalık</option>
+        <option value="monthly">Aylık</option>
+        <option value="yearly">Yıllık</option>
+      </select>
+      <button onclick="generateGraphReport()" class="btn btn-primary">Grafik Oluştur</button>
+    </div>
+    <div id="graphsContainer" class="grid-2 gap-4"></div>
+  </div>
+
+  <!-- SATICI SAĞLIK SKORU -->
+  <div id="sellerHealth" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Satıcı Sağlık Skoru</h3>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 120px 80px 100px 120px 100px auto;">
+        <div>Satıcı Adı</div>
+        <div>Skor</div>
+        <div>Satış</div>
+        <div>Oran %</div>
+        <div>Durum</div>
+        <div>İşlem</div>
+      </div>
+      <div id="sellerHealthList"></div>
+    </div>
+  </div>
+
+  <!-- OTOMATIK ÖDEME SİSTEMİ -->
+  <div id="autoPay" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Otomatik Ödeme Sistemi</h3>
+    <div class="mb-4">
+      <label class="form-label"><input type="checkbox" id="autoPayEnabled"> Otomatik Ödeme Sistemi Aktif</label>
+      <div class="mt-2">
+        <label class="form-label">Ödeme Güncelleme Sıklığı:</label>
+        <select id="autoPayFrequency" class="form-select" style="width:200px">
+          <option value="daily">Günlük</option>
+          <option value="weekly">Haftalık</option>
+          <option value="monthly">Aylık</option>
+        </select>
+      </div>
+      <button onclick="setupAutoPay()" class="btn btn-success mt-2">Ayarla</button>
+    </div>
+    <div class="table-container mt-4">
+      <div class="table-header" style="grid-template-columns: 100px 100px 100px 100px auto;">
+        <div>Satıcı</div>
+        <div>Miktar (π)</div>
+        <div>Durum</div>
+        <div>Tarih</div>
+        <div>İşlem</div>
+      </div>
+      <div id="autoPayHistory"></div>
+    </div>
+  </div>
+
+  <!-- ANLAŞMAZLIK YÖNETİMİ -->
+  <div id="disputes" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Anlaşmazlık Yönetimi (Dispute Resolution)</h3>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 100px 150px 150px 100px auto;">
+        <div>Anlaşmazlık ID</div>
+        <div>Satıcı</div>
+        <div>Alıcı</div>
+        <div>Durum</div>
+        <div>İşlem</div>
+      </div>
+      <div id="disputesList"></div>
+    </div>
+  </div>
+
+  <!-- ÜRÜN ONAYLAMA SİSTEMİ -->
+  <div id="urunOnay" class="panel-section p-6">
+    <h3 class="text-xl font-bold mb-6">Ürün Onaylama Sistemi</h3>
+    <div class="mb-4">
+      <div class="stat-card">
+        <div class="stat-number" id="pendingProducts">0</div>
+        <div class="stat-label">Onay Bekleyen Ürünler</div>
+      </div>
+    </div>
+    <div class="table-container">
+      <div class="table-header" style="grid-template-columns: 150px 120px 150px 100px auto;">
+        <div>Ürün Adı</div>
+        <div>Satıcı</div>
+        <div>Başvuru Tarihi</div>
+        <div>Durum</div>
+        <div>İşlem</div>
+      </div>
+      <div id="pendingProductsList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: KATEGORİ -->
+<div id="categoryModal" class="modal">
+  <div class="modal-content">
+    <h3 class="text-xl font-bold mb-4">Yeni Kategori Ekle</h3>
+    <div class="form-group">
+      <label class="form-label">Kategori Adı</label>
+      <input type="text" id="categoryName" class="form-input" placeholder="Kategori adı">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Alt Kategori (virgülle ayırınız)</label>
+      <textarea id="subCategories" rows="3" class="form-textarea" placeholder="Alt Kategori 1, Alt Kategori 2, Alt Kategori 3"></textarea>
+    </div>
+    <div class="flex gap-4">
+      <button onclick="saveCategory()" class="btn btn-primary flex-1">Kaydet</button>
+      <button onclick="closeCategoryModal()" class="btn" style="border:1px solid #e2e8f0;flex:1">İptal</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: YÖNETİCİ -->
+<div id="adminModal" class="modal">
+  <div class="modal-content">
+    <h3 class="text-xl font-bold mb-4">Yeni Yönetici Ekle</h3>
+    <div class="form-group">
+      <label class="form-label">Kullanıcı Adı</label>
+      <input type="text" id="newAdminUsername" class="form-input" placeholder="Kullanıcı adı">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Şifre</label>
+      <input type="password" id="newAdminPassword" class="form-input" placeholder="Şifre">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Yetkiler</label>
+      <div class="space-y-2">
+        <label class="flex items-center"><input type="checkbox" class="mr-2"> Kategori Yönetimi</label>
+        <label class="flex items-center"><input type="checkbox" class="mr-2"> Mesaj Yönetimi</label>
+        <label class="flex items-center"><input type="checkbox" class="mr-2"> Raporlar</label>
+        <label class="flex items-center"><input type="checkbox" class="mr-2"> Komisyon</label>
+        <label class="flex items-center"><input type="checkbox" class="mr-2"> Yönetici Yönetimi</label>
+      </div>
+    </div>
+    <div class="flex gap-4">
+      <button onclick="saveAdmin()" class="btn btn-primary flex-1">Kaydet</button>
+      <button onclick="closeAdminModal()" class="btn" style="border:1px solid #e2e8f0;flex:1">İptal</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ─── STATE ─── */
+const adminData = JSON.parse(localStorage.getItem('ucb_admin_data') || '{}');
+let currentAdmin = JSON.parse(localStorage.getItem('ucb_current_admin') || 'null');
+
+/* ─── INIT ─── */
+function initAdmin() {
+  if (!currentAdmin) {
+    window.location.href = '/admin-login.html';
+    return;
+  }
+  document.getElementById('adminName').textContent = currentAdmin.username;
+  loadDashboard();
+  loadCategories();
+  loadAdmins();
+  loadSellers();
+}
+
+/* ─── DASHBOARD ─── */
+function loadDashboard() {
+  // Mock veriler (database'den çekileceği zaman gerçek veriler olacak)
+  document.getElementById('totalSales').textContent = '15,234.56';
+  document.getElementById('totalOrders').textContent = '342';
+  document.getElementById('totalUsers').textContent = '1,245';
+  document.getElementById('totalSellers').textContent = '89';
+  
+  // Chart
+  const ctx = document.getElementById('salesChart');
+  if (ctx && ctx.getContext) {
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran'],
+        datasets: [{
+          label: 'Satış (π)',
+          data: [1200, 1900, 3200, 2800, 4100, 3800],
+          borderColor: '#3b82f6',
+          backgroundColor: 'rgba(59, 130, 246, 0.1)',
+          tension: 0.4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: true } },
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+  }
+}
+
+/* ─── KATEGORİ YÖNETİMİ ─── */
+function openCategoryModal() {
+  document.getElementById('categoryModal').classList.add('active');
+}
+function closeCategoryModal() {
+  document.getElementById('categoryModal').classList.remove('active');
+  document.getElementById('categoryName').value = '';
+  document.getElementById('subCategories').value = '';
+}
+function saveCategory() {
+  const name = document.getElementById('categoryName').value.trim();
+  const subs = document.getElementById('subCategories').value.split(',').map(s => s.trim()).filter(s => s);
+  
+  if (!name) { alert('Kategori adı gerekli!'); return; }
+  
+  if (!adminData.categories) adminData.categories = [];
+  adminData.categories.push({ id: Date.now(), name, subCategories: subs });
+  localStorage.setItem('ucb_admin_data', JSON.stringify(adminData));
+  closeCategoryModal();
+  loadCategories();
+  alert('Kategori eklendi!');
+}
+function loadCategories() {
+  const list = document.getElementById('categoryList');
+  if (!adminData.categories || adminData.categories.length === 0) {
+    list.innerHTML = '<div class="p-4 text-center text-gray-500">Henüz kategori yok</div>';
+    return;
+  }
+  list.innerHTML = adminData.categories.map(cat => `
+    <div class="table-row" style="grid-template-columns: 1fr 1fr 1fr auto auto;">
+      <div>${cat.name}</div>
+      <div class="text-sm text-gray-600">${cat.subCategories.length} alt kategori</div>
+      <div class="text-sm text-gray-600">0 ürün</div>
+      <button onclick="editCategory('${cat.id}')" class="btn" style="border:1px solid #e2e8f0;padding:4px 8px;font-size:12px">Düzenle</button>
+      <button onclick="deleteCategory('${cat.id}')" class="btn btn-danger" style="padding:4px 8px;font-size:12px">Sil</button>
+    </div>
+  `).join('');
+}
+function deleteCategory(id) {
+  if (!confirm('Kategoriyi silmek istediğinize emin misiniz?')) return;
+  adminData.categories = adminData.categories.filter(c => c.id != id);
+  localStorage.setItem('ucb_admin_data', JSON.stringify(adminData));
+  loadCategories();
+  alert('Kategori silindi!');
+}
+
+/* ─── TOPLU MESAJ ─── */
+function sendBulkMessage() {
+  const recipient = document.getElementById('messageRecipient').value;
+  const title = document.getElementById('messageTitle').value.trim();
+  const content = document.getElementById('messageContent').value.trim();
+  
+  if (!title || !content) { alert('Başlık ve içerik gerekli!'); return; }
+  
+  if (!adminData.messages) adminData.messages = [];
+  adminData.messages.push({
+    id: Date.now(),
+    recipient,
+    title,
+    content,
+    date: new Date().toLocaleString('tr-TR')
+  });
+  localStorage.setItem('ucb_admin_data', JSON.stringify(adminData));
+  
+  document.getElementById('messageTitle').value = '';
+  document.getElementById('messageContent').value = '';
+  alert('Mesaj gönderildi!');
+  loadMessages();
+}
+function loadMessages() {
+  const list = document.getElementById('messageHistory');
+  if (!adminData.messages || adminData.messages.length === 0) {
+    list.innerHTML = '<div class="p-4 text-center text-gray-500">Henüz mesaj gönderilmedi</div>';
+    return;
+  }
+  list.innerHTML = adminData.messages.map(msg => `
+    <div class="table-row" style="grid-template-columns: 1fr 1fr 1fr auto;">
+      <div class="text-sm">${msg.recipient === 'all-sellers' ? 'Tüm Satıcılara' : msg.recipient === 'all-buyers' ? 'Tüm Alıcılara' : 'Belirli Satıcılara'}</div>
+      <div class="text-sm">${msg.title}</div>
+      <div class="text-sm text-gray-600">${msg.date}</div>
+      <div class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">Gönderildi</div>
+    </div>
+  `).join('');
+}
+
+/* ─── YÖNETİCİ YÖNETİMİ ─── */
+function openAdminModal() {
+  document.getElementById('adminModal').classList.add('active');
+}
+function closeAdminModal() {
+  document.getElementById('adminModal').classList.remove('active');
+}
+function saveAdmin() {
+  const username = document.getElementById('newAdminUsername').value.trim();
+  const password = document.getElementById('newAdminPassword').value.trim();
+  
+  if (!username || !password) { alert('Kullanıcı adı ve şifre gerekli!'); return; }
+  if (password.length < 6) { alert('Şifre en az 6 karakter olmalı!'); return; }
+  
+  if (!adminData.admins) adminData.admins = [];
+  adminData.admins.push({
+    id: Date.now(),
+    username,
+    password: btoa(password),
+    createdDate: new Date().toLocaleString('tr-TR')
+  });
+  localStorage.setItem('ucb_admin_data', JSON.stringify(adminData));
+  closeAdminModal();
+  loadAdmins();
+  alert('Yönetici eklendi!');
+}
+function loadAdmins() {
+  const list = document.getElementById('adminsList');
+  if (!adminData.admins || adminData.admins.length === 0) {
+    list.innerHTML = '<div class="p-4 text-center text-gray-500">Henüz yönetici eklenmedi</div>';
+    return;
+  }
+  list.innerHTML = adminData.admins.map(admin => `
+    <div class="table-row" style="grid-template-columns: 1fr 1fr 1fr auto;">
+      <div>${admin.username}</div>
+      <div class="text-sm text-gray-600">Tüm İşlemler</div>
+      <div class="text-sm text-gray-600">${admin.createdDate}</div>
+      <button onclick="deleteAdmin('${admin.id}')" class="btn btn-danger" style="padding:4px 8px;font-size:12px">Sil</button>
+    </div>
+  `).join('');
+}
+function deleteAdmin(id) {
+  if (!confirm('Yöneticiyi silmek istediğinize emin misiniz?')) return;
+  adminData.admins = adminData.admins.filter(a => a.id != id);
+  localStorage.setItem('ucb_admin_data', JSON.stringify(adminData));
+  loadAdmins();
+  alert('Yönetici silindi!');
+}
+
+/* ─── SATICI YÖNETİMİ ─── */
+function loadSellers() {
+  const list = document.getElementById('sellersList');
+  // Mock veriler
+  const sellers = [
+    { id: 1, name: 'CasePro', email: 'casepro@mail.com', date: '2024-01-15', status: 'beklemede' },
+    { id: 2, name: 'FashionHub', email: 'fashion@mail.com', date: '2024-01-10', status: 'onaylandi' },
+  ];
+  list.innerHTML = sellers.map(seller => `
+    <div class="table-row" style="grid-template-columns: 1fr 1fr 1fr 1fr auto;">
+      <div>${seller.name}</div>
+      <div class="text-sm">${seller.email}</div>
+      <div class="text-sm text-gray-600">${seller.date}</div>
+      <div><span class="text-xs ${seller.status === 'beklemede' ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800'} px-2 py-1 rounded">${seller.status === 'beklemede' ? 'Beklemede' : 'Onaylandı'}</span></div>
+      <div class="flex gap-2">
+        ${seller.status === 'beklemede' ? `
+          <button onclick="approveSeller('${seller.id}')" class="btn btn-success" style="padding:4px 8px;font-size:12px">Onayla</button>
+          <button onclick="rejectSeller('${seller.id}')" class="btn btn-danger" style="padding:4px 8px;font-size:12px">Reddet</button>
+        ` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+function approveSeller(id) {
+  alert('Satıcı onaylandı!');
+}
+function rejectSeller(id) {
+  alert('Satıcı reddedildi!');
+}
+
+/* ─── PANEL SEÇİMİ ─── */
+function switchPanel(panelName) {
+  document.querySelectorAll('.panel-section').forEach(p => p.classList.remove('active'));
+  document.getElementById(panelName).classList.add('active');
+  
+  document.querySelectorAll('.sidebar-item').forEach(item => item.classList.remove('active'));
+  event.target.closest('.sidebar-item').classList.add('active');
+  
+  const titles = {
+    'dashboard': 'Dashboard',
+    'kategoriler': 'Kategoriler',
+    'mesajlar': 'Toplu Mesajlar',
+    'gorusler': 'Görüş ve Öneriler',
+    'raporlar': 'Raporlar',
+    'toplar': 'Top Listeler',
+    'komisyon': 'Komisyon',
+    'yoneticiler': 'Yöneticiler',
+    'saticilar': 'Satıcı Onaylama',
+    'auditLog': 'Etkinlik Logu',
+    'blacklist': 'Kara Liste',
+    'notifications': 'Bildirimler',
+    'email': 'Email Gönderimi',
+    'sms': 'SMS Gönderimi',
+    'promo': 'Promosyon Kodları',
+    'invoices': 'Fatura Yönetimi',
+    'urunOnay': 'Ürün Onaylama',
+    'disputes': 'Anlaşmazlık Yönetimi',
+    'autoPay': 'Otomatik Ödemeler',
+    'sellerHealth': 'Satıcı Sağlık Skoru',
+    'reportGraphs': 'Rapor Grafikleri',
+    'segmentation': 'Müşteri Segmentasyonu',
+    'stockAlert': 'Stok Uyarıları',
+    'adminRoles': 'Yönetici Rolleri',
+    'statsBoard': 'İstatistik Tahtası',
+    'contentFilter': 'İçerik Filtreleme',
+    'campaigns': 'Kampanya Yönetimi',
+    'taxReport': 'Vergi Raporu',
+    'liveChat': 'Live Chat Desteği',
+    'predictive': 'Tahminleme Analizi',
+    'hourlyReports': 'Saatlik Raporlar',
+    'userBehavior': 'Müşteri Davranış Analizi',
+    'productRecommend': 'Satıcı İlan Önerileri',
+    'dynamicPrice': 'Dinamik Fiyatlar',
+    'seasonalDiscount': 'Sezonsal İndirimler',
+    'sellerRisk': 'Satıcı Risk Analizi',
+    'fraudDetection': 'Hile Tespit Sistemi',
+    'survey': 'Müşteri Memnuniyet Anketi',
+    'certification': 'Satıcı Sertifikasyon',
+    'socialMedia': 'Sosyal Medya Paylaşımı',
+    'imageQuality': 'Fotoğraf Kalitesi Kontrolü',
+    'multiLanguage': 'Çoklu Dil Desteği',
+    'darkMode': 'Karanlık Mod',
+    'mobileApp': 'Mobil Admin Uygulaması',
+    'webhooks': 'Webhook Entegrasyonu',
+    'bulkOps': 'Toplu İşlem Araçları',
+    'ticketing': 'Destek Bilet Sistemi',
+    'economyReport': 'İç Ekonomi Raporu'
+  };
+  document.getElementById('headerTitle').textContent = titles[panelName] || 'Panel';
+  
+  if (panelName === 'mesajlar') loadMessages();
+}
+
+/* ─── KOMİSYON ─── */
+function toggleCommission() {
+  const enabled = document.getElementById('commissionEnabled').checked;
+  document.getElementById('commissionStatus').textContent = enabled ? 'Aktif' : 'Pasif';
+  document.getElementById('commissionStatus').className = `text-sm ${enabled ? 'text-green-600' : 'text-red-600'}`;
+}
+function applyCustomCommission() {
+  alert('Özel komisyon oranı uygulandı!');
+}
+
+/* ─── ÇIKIŞ ─── */
+function logoutAdmin() {
+  localStorage.removeItem('ucb_current_admin');
+  window.location.href = '/admin-login.html';
+}
+
+/* ─── ETKİNLİK LOGU (AUDIT LOG) ─── */
+let auditLog = JSON.parse(localStorage.getItem('ucb_audit_log') || '[]');
+function addAuditLog(action, detail, status = 'Başarılı') {
+  auditLog.push({
+    tarih: new Date().toLocaleString('tr-TR'),
+    islem: action,
+    yonetici: currentAdmin.username,
+    detay: detail,
+    durum: status
+  });
+  localStorage.setItem('ucb_audit_log', JSON.stringify(auditLog));
+  renderAuditLog();
+}
+function renderAuditLog() {
+  const html = auditLog.slice(-50).reverse().map(log => `
+    <div class="table-row" style="grid-template-columns: 150px 1fr 150px 200px auto;">
+      <div class="text-sm">${log.tarih}</div>
+      <div class="text-sm">${log.islem}</div>
+      <div class="text-sm">${log.yonetici}</div>
+      <div class="text-sm truncate">${log.detay}</div>
+      <div class="text-sm font-bold" style="color:${log.durum==='Başarılı'?'#10b981':'#ef4444'}">${log.durum}</div>
+    </div>
+  `).join('');
+  document.getElementById('auditLogList').innerHTML = html || '<div class="p-4 text-gray-500">Henüz etkinlik yok</div>';
+}
+function downloadAuditLog() {
+  const csv = ['Tarih,İşlem,Yönetici,Detay,Durum'].concat(auditLog.map(l => `"${l.tarih}","${l.islem}","${l.yonetici}","${l.detay}","${l.durum}"`)).join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `AuditLog_${new Date().toISOString()}.csv`;
+  link.click();
+  addAuditLog('Etkinlik Logu İndirildi', 'CSV olarak indirildi');
+}
+function clearAuditLog() {
+  if(confirm('Tüm etkinlikleri silmek istediğinize emin misiniz?')) {
+    auditLog = [];
+    localStorage.removeItem('ucb_audit_log');
+    renderAuditLog();
+    alert('Etkinlik logu temizlendi');
+  }
+}
+
+/* ─── KARA LİSTE (BLACKLIST) ─── */
+let blacklist = JSON.parse(localStorage.getItem('ucb_blacklist') || '{"sellers":[],"ips":[]}');
+function openBlacklistModal() {
+  const type = prompt('Eklenecek tür: "satıcı" veya "ip"?');
+  if(type==='satıcı') {
+    const seller = prompt('Satıcı adını girin:');
+    if(seller) {
+      blacklist.sellers.push({name:seller, date:new Date().toLocaleString('tr-TR')});
+      localStorage.setItem('ucb_blacklist', JSON.stringify(blacklist));
+      renderBlacklist();
+      addAuditLog('Kara Liste', `Satıcı eklendi: ${seller}`);
+    }
+  } else if(type==='ip') {
+    const ip = prompt('IP adresini girin:');
+    if(ip) {
+      blacklist.ips.push({ip:ip, date:new Date().toLocaleString('tr-TR')});
+      localStorage.setItem('ucb_blacklist', JSON.stringify(blacklist));
+      renderBlacklist();
+      addAuditLog('Kara Liste', `IP eklendi: ${ip}`);
+    }
+  }
+}
+function renderBlacklist() {
+  const sellerHTML = blacklist.sellers.map((s,i) => `
+    <div class="table-row" style="grid-template-columns: 1fr auto;">
+      <div>${s.name}</div>
+      <button onclick="removeSeller(${i})" class="btn btn-danger btn-sm">Sil</button>
+    </div>
+  `).join('');
+  document.getElementById('bannedSellersList').innerHTML = sellerHTML || '<div class="p-4 text-gray-500">Henüz satıcı yok</div>';
+  
+  const ipHTML = blacklist.ips.map((ip,i) => `
+    <div class="table-row" style="grid-template-columns: 1fr auto;">
+      <div>${ip.ip}</div>
+      <button onclick="removeIP(${i})" class="btn btn-danger btn-sm">Sil</button>
+    </div>
+  `).join('');
+  document.getElementById('bannedIPList').innerHTML = ipHTML || '<div class="p-4 text-gray-500">Henüz IP yok</div>';
+}
+function removeSeller(i) {
+  blacklist.sellers.splice(i,1);
+  localStorage.setItem('ucb_blacklist', JSON.stringify(blacklist));
+  renderBlacklist();
+  addAuditLog('Kara Liste', 'Satıcı silindi');
+}
+function removeIP(i) {
+  blacklist.ips.splice(i,1);
+  localStorage.setItem('ucb_blacklist', JSON.stringify(blacklist));
+  renderBlacklist();
+  addAuditLog('Kara Liste', 'IP silindi');
+}
+
+/* ─── GERÇEKZAMANLı BİLDİRİMLER ─── */
+let notifications = JSON.parse(localStorage.getItem('ucb_admin_notifications') || '[]');
+function addNotification(message) {
+  notifications.unshift({message, time:new Date().toLocaleTimeString('tr-TR'), read:false});
+  if(notifications.length > 50) notifications.pop();
+  localStorage.setItem('ucb_admin_notifications', JSON.stringify(notifications));
+  renderNotifications();
+}
+function renderNotifications() {
+  const unread = notifications.filter(n => !n.read).length;
+  document.getElementById('notifCount').textContent = unread;
+  const html = notifications.map((n,i) => `
+    <div class="table-row" style="grid-template-columns: 40px 1fr 150px auto;">
+      <div><input type="checkbox" onchange="markNotifRead(${i})" ${n.read?'checked':''}></div>
+      <div class="text-sm ${n.read?'text-gray-400':''}">${n.message}</div>
+      <div class="text-xs text-gray-500">${n.time}</div>
+      <button onclick="deleteNotif(${i})" class="btn btn-danger btn-sm">Sil</button>
+    </div>
+  `).join('');
+  document.getElementById('notificationsList').innerHTML = html || '<div class="p-4 text-gray-500">Bildirim yok</div>';
+}
+function markNotifRead(i) {
+  notifications[i].read = !notifications[i].read;
+  localStorage.setItem('ucb_admin_notifications', JSON.stringify(notifications));
+  renderNotifications();
+}
+function deleteNotif(i) {
+  notifications.splice(i,1);
+  localStorage.setItem('ucb_admin_notifications', JSON.stringify(notifications));
+  renderNotifications();
+}
+
+/* ─── EMAIL GÖNDERİMİ ─── */
+let emailHistory = JSON.parse(localStorage.getItem('ucb_email_history') || '[]');
+function sendEmail() {
+  const target = document.getElementById('emailTarget').value;
+  const subject = document.getElementById('emailSubject').value;
+  const content = document.getElementById('emailContent').value;
+  if(!subject || !content) {alert('Konu ve içerik gerekli');return;}
+  emailHistory.push({target, subject, content, date:new Date().toLocaleString('tr-TR')});
+  localStorage.setItem('ucb_email_history', JSON.stringify(emailHistory));
+  alert(`Email gönderildi (${target})`);
+  addNotification(`Email gönderildi: ${target}`);
+  addAuditLog('Email Gönderimi', `Konu: ${subject}, Hedef: ${target}`);
+  document.getElementById('emailSubject').value = '';
+  document.getElementById('emailContent').value = '';
+}
+
+/* ─── SMS GÖNDERİMİ ─── */
+let smsHistory = JSON.parse(localStorage.getItem('ucb_sms_history') || '[]');
+function sendSMS() {
+  const target = document.getElementById('smsTarget').value;
+  const content = document.getElementById('smsContent').value;
+  if(!content) {alert('SMS içeriği gerekli');return;}
+  smsHistory.push({target, content, date:new Date().toLocaleString('tr-TR')});
+  localStorage.setItem('ucb_sms_history', JSON.stringify(smsHistory));
+  alert(`SMS gönderildi (${target})`);
+  addNotification(`SMS gönderildi: ${target}`);
+  addAuditLog('SMS Gönderimi', `Hedef: ${target}`);
+  document.getElementById('smsContent').value = '';
+  document.getElementById('charCount').textContent = '0';
+}
+document.getElementById('smsContent')?.addEventListener('input', (e) => {
+  document.getElementById('charCount').textContent = e.target.value.length;
+});
+
+/* ─── PROMOSYON KODLARI ─── */
+let promos = JSON.parse(localStorage.getItem('ucb_promos') || '[]');
+function openPromoModal() {
+  const code = prompt('Promosyon Kodu:');
+  if(!code) return;
+  const discount = prompt('İndirim %:');
+  if(!discount) return;
+  const maxUse = prompt('Max Kullanım:');
+  if(!maxUse) return;
+  promos.push({code, discount:parseInt(discount), maxUse:parseInt(maxUse), used:0, expiry:new Date(Date.now()+30*24*60*60*1000).toLocaleDateString('tr-TR'), active:true});
+  localStorage.setItem('ucb_promos', JSON.stringify(promos));
+  renderPromos();
+  addAuditLog('Promosyon Kodu', `Oluşturuldu: ${code}`);
+}
+function renderPromos() {
+  const html = promos.map((p,i) => `
+    <div class="table-row" style="grid-template-columns: 100px 80px 80px 120px 100px 80px auto;">
+      <div class="font-bold">${p.code}</div>
+      <div>%${p.discount}</div>
+      <div>${p.maxUse}</div>
+      <div>${p.used}/${p.maxUse}</div>
+      <div>${p.expiry}</div>
+      <div><span class="text-xs font-bold" style="color:${p.active?'#10b981':'#ef4444'}">${p.active?'Aktif':'Pasif'}</span></div>
+      <div class="flex gap-1"><button onclick="togglePromo(${i})" class="btn btn-primary btn-sm">Aç/Kapat</button><button onclick="deletePromo(${i})" class="btn btn-danger btn-sm">Sil</button></div>
+    </div>
+  `).join('');
+  document.getElementById('promoList').innerHTML = html || '<div class="p-4 text-gray-500">Promosyon kodu yok</div>';
+}
+function togglePromo(i) {
+  promos[i].active = !promos[i].active;
+  localStorage.setItem('ucb_promos', JSON.stringify(promos));
+  renderPromos();
+}
+function deletePromo(i) {
+  promos.splice(i,1);
+  localStorage.setItem('ucb_promos', JSON.stringify(promos));
+  renderPromos();
+}
+
+/* ─── FATURA YÖNETİMİ ─── */
+let invoices = JSON.parse(localStorage.getItem('ucb_invoices') || '[]');
+function generateInvoices() {
+  invoices.push({
+    seller:'CasePro', invoiceNo:`INV-${Date.now()}`, amount:150, commission:5, date:new Date().toLocaleDateString('tr-TR'), status:'Ödenecek'
+  });
+  localStorage.setItem('ucb_invoices', JSON.stringify(invoices));
+  renderInvoices();
+  addNotification('Faturalar oluşturuldu');
+  addAuditLog('Fatura Oluşturma', 'Satıcı komisyonları hesaplandı');
+}
+function renderInvoices() {
+  const html = invoices.map((inv,i) => `
+    <div class="table-row" style="grid-template-columns: 100px 120px 100px 100px 120px 100px auto;">
+      <div>${inv.seller}</div>
+      <div class="font-bold">${inv.invoiceNo}</div>
+      <div>${inv.amount}π</div>
+      <div>%${inv.commission}</div>
+      <div>${inv.date}</div>
+      <div><span class="text-xs font-bold" style="color:${inv.status==='Ödenecek'?'#ef4444':'#10b981'}">${inv.status}</span></div>
+      <div class="flex gap-1"><button onclick="payInvoice(${i})" class="btn btn-success btn-sm">Öde</button><button onclick="deleteInvoice(${i})" class="btn btn-danger btn-sm">Sil</button></div>
+    </div>
+  `).join('');
+  document.getElementById('invoicesList').innerHTML = html || '<div class="p-4 text-gray-500">Fatura yok</div>';
+}
+function payInvoice(i) {
+  invoices[i].status = 'Ödendi';
+  localStorage.setItem('ucb_invoices', JSON.stringify(invoices));
+  renderInvoices();
+  addAuditLog('Fatura Ödeme', `Fatura ödendi: ${invoices[i].invoiceNo}`);
+}
+function deleteInvoice(i) {
+  invoices.splice(i,1);
+  localStorage.setItem('ucb_invoices', JSON.stringify(invoices));
+  renderInvoices();
+}
+function downloadInvoices() {
+  const csv = ['Satıcı,Fatura No,Tutar,Komisyon,Tarih,Durum'].concat(invoices.map(i => `"${i.seller}","${i.invoiceNo}","${i.amount}","${i.commission}","${i.date}","${i.status}"`)).join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `Invoices_${new Date().toISOString()}.csv`;
+  link.click();
+  addAuditLog('Fatura İndirme', 'Tüm faturalar CSV olarak indirildi');
+}
+
+/* ─── ÜRÜN ONAYLAMA SİSTEMİ ─── */
+let pendingProducts = JSON.parse(localStorage.getItem('ucb_pending_products') || '[]');
+function renderPendingProducts() {
+  const html = pendingProducts.map((p,i) => `
+    <div class="table-row" style="grid-template-columns: 150px 120px 150px 100px auto;">
+      <div class="font-bold">${p.name}</div>
+      <div>${p.seller}</div>
+      <div>${p.date}</div>
+      <div><span style="color:#f59e0b">Beklemede</span></div>
+      <div class="flex gap-1"><button onclick="approveProduct(${i})" class="btn btn-success btn-sm">Onayla</button><button onclick="rejectProduct(${i})" class="btn btn-danger btn-sm">Reddet</button></div>
+    </div>
+  `).join('');
+  document.getElementById('pendingProductsList').innerHTML = html || '<div class="p-4 text-gray-500">Onay bekleyen ürün yok</div>';
+  document.getElementById('pendingProducts').textContent = pendingProducts.length;
+}
+function approveProduct(i) {
+  addAuditLog('Ürün Onaylama', `Ürün onaylandı: ${pendingProducts[i].name}`);
+  addNotification(`Ürün onaylandı: ${pendingProducts[i].name}`);
+  pendingProducts.splice(i,1);
+  localStorage.setItem('ucb_pending_products', JSON.stringify(pendingProducts));
+  renderPendingProducts();
+}
+function rejectProduct(i) {
+  const reason = prompt('Red sebebi:');
+  if(reason) {
+    addAuditLog('Ürün Reddetme', `${pendingProducts[i].name} reddedildi: ${reason}`);
+    addNotification(`Ürün reddedildi: ${pendingProducts[i].name}`);
+    pendingProducts.splice(i,1);
+    localStorage.setItem('ucb_pending_products', JSON.stringify(pendingProducts));
+    renderPendingProducts();
+  }
+}
+
+/* ─── ANLAŞMAZLIK YÖNETİMİ ─── */
+let disputes = JSON.parse(localStorage.getItem('ucb_disputes') || '[]');
+function renderDisputes() {
+  const html = disputes.map((d,i) => `
+    <div class="table-row" style="grid-template-columns: 100px 150px 150px 100px auto;">
+      <div>${d.id}</div>
+      <div>${d.seller}</div>
+      <div>${d.buyer}</div>
+      <div style="color:${d.status==='Açık'?'#ef4444':'#10b981'}">${d.status}</div>
+      <div class="flex gap-1"><button onclick="resolveDispute(${i})" class="btn btn-primary btn-sm">Çöz</button><button onclick="closeDispute(${i})" class="btn btn-success btn-sm">Kapat</button></div>
+    </div>
+  `).join('');
+  document.getElementById('disputesList').innerHTML = html || '<div class="p-4 text-gray-500">Anlaşmazlık yok</div>';
+}
+function resolveDispute(i) {
+  const resolution = prompt('Çözüm açıklaması:');
+  if(resolution) {
+    disputes[i].status = 'Çözüldü';
+    addAuditLog('Anlaşmazlık Çözümü', `${disputes[i].id} çözüldü`);
+    localStorage.setItem('ucb_disputes', JSON.stringify(disputes));
+    renderDisputes();
+  }
+}
+function closeDispute(i) {
+  disputes[i].status = 'Kapalı';
+  addAuditLog('Anlaşmazlık Kapatma', `${disputes[i].id} kapatıldı`);
+  localStorage.setItem('ucb_disputes', JSON.stringify(disputes));
+  renderDisputes();
+}
+
+/* ─── OTOMATIK ÖDEME SİSTEMİ ─── */
+let autoPayHistory = JSON.parse(localStorage.getItem('ucb_auto_pay_history') || '[]');
+let autoPaySettings = JSON.parse(localStorage.getItem('ucb_auto_pay_settings') || '{"enabled":false,"frequency":"monthly"}');
+function setupAutoPay() {
+  autoPaySettings.enabled = document.getElementById('autoPayEnabled').checked;
+  autoPaySettings.frequency = document.getElementById('autoPayFrequency').value;
+  localStorage.setItem('ucb_auto_pay_settings', JSON.stringify(autoPaySettings));
+  alert('Otomatik ödeme ayarlandı');
+  addAuditLog('Otomatik Ödeme', `Ayarı güncellendi: ${autoPaySettings.enabled?'Aktif':'Pasif'}`);
+}
+function renderAutoPayHistory() {
+  const html = autoPayHistory.map((h,i) => `
+    <div class="table-row" style="grid-template-columns: 100px 100px 100px 100px auto;">
+      <div>${h.seller}</div>
+      <div>${h.amount}π</div>
+      <div style="color:#10b981">${h.status}</div>
+      <div>${h.date}</div>
+      <div><button onclick="confirmPayment(${i})" class="btn btn-success btn-sm">Onayla</button></div>
+    </div>
+  `).join('');
+  document.getElementById('autoPayHistory').innerHTML = html || '<div class="p-4 text-gray-500">Ödeme geçmişi yok</div>';
+  document.getElementById('autoPayEnabled').checked = autoPaySettings.enabled;
+  document.getElementById('autoPayFrequency').value = autoPaySettings.frequency;
+}
+function confirmPayment(i) {
+  alert(`${autoPayHistory[i].seller} adresine ${autoPayHistory[i].amount}π gönderildi`);
+  addNotification(`Ödeme gönderildi: ${autoPayHistory[i].seller}`);
+}
+
+/* ─── SATICI SAĞLIK SKORU ─── */
+let sellerScores = [
+  {name:'CasePro', score:95, sales:150, rate:98},
+  {name:'FashionHub', score:88, sales:120, rate:92},
+  {name:'YogaWorld', score:92, sales:85, rate:95}
+];
+function renderSellerHealth() {
+  const html = sellerScores.map((s,i) => `
+    <div class="table-row" style="grid-template-columns: 120px 80px 100px 120px 100px auto;">
+      <div>${s.name}</div>
+      <div class="font-bold" style="color:${s.score>=90?'#10b981':s.score>=70?'#f59e0b':'#ef4444'}">${s.score}/100</div>
+      <div>${s.sales}</div>
+      <div>${s.rate}%</div>
+      <div style="color:${s.score>=90?'#10b981':s.score>=70?'#f59e0b':'#ef4444'}">${s.score>=90?'Mükemmel':s.score>=70?'İyi':'Risk'}</div>
+      <div><button onclick="viewSellerDetails('${s.name}')" class="btn btn-primary btn-sm">Detay</button></div>
+    </div>
+  `).join('');
+  document.getElementById('sellerHealthList').innerHTML = html;
+}
+
+/* ─── RAPOR GRAFİKLERİ ─── */
+function generateGraphReport() {
+  const period = document.getElementById('reportPeriod').value;
+  const html = `
+    <div class="table-container p-4">
+      <h4 class="font-bold mb-3">Satış Trendleri (${period})</h4>
+      <div style="height:200px;background:#f0f0f0;border-radius:8px;display:flex;align-items:center;justify-content:center">
+        📊 ${period} satış grafiği
+      </div>
+    </div>
+    <div class="table-container p-4">
+      <h4 class="font-bold mb-3">Kategoriler Arası Satış</h4>
+      <div style="height:200px;background:#f0f0f0;border-radius:8px;display:flex;align-items:center;justify-content:center">
+        📈 Kategori grafiği
+      </div>
+    </div>
+    <div class="table-container p-4">
+      <h4 class="font-bold mb-3">Satıcı Performansı</h4>
+      <div style="height:200px;background:#f0f0f0;border-radius:8px;display:flex;align-items:center;justify-content:center">
+        📉 Performans grafiği
+      </div>
+    </div>
+  `;
+  document.getElementById('graphsContainer').innerHTML = html;
+  addAuditLog('Rapor Grafikleri', `${period} raporu oluşturuldu`);
+}
+
+/* ─── MÜŞTERİ SEGMENTASYONU ─── */
+function renderSegmentation() {
+  const highValue = `<div class="p-2 border-b">Yüksek Değerli Müşteri 1 - 5000π harcama</div><div class="p-2 border-b">Yüksek Değerli Müşteri 2 - 4200π harcama</div>`;
+  const lowActivity = `<div class="p-2 border-b">Müşteri X - 30 gün inaktif</div><div class="p-2 border-b">Müşteri Y - 45 gün inaktif</div>`;
+  const newCustomers = `<div class="p-2 border-b">Yeni Müşteri 1 - 2 gün önce katılmış</div><div class="p-2 border-b">Yeni Müşteri 2 - 1 hafta önce katılmış</div>`;
+  document.getElementById('highValueCustomers').innerHTML = highValue;
+  document.getElementById('lowActivityCustomers').innerHTML = lowActivity;
+  document.getElementById('newCustomers').innerHTML = newCustomers;
+}
+
+/* ─── STOK UYARILARI ─── */
+function setStockThreshold() {
+  const threshold = document.getElementById('stockThreshold').value;
+  localStorage.setItem('ucb_stock_threshold', threshold);
+  alert(`Stok eşiği ${threshold} olarak ayarlandı`);
+  addAuditLog('Stok Eşiği', `Eşik ${threshold} olarak değiştirildi`);
+}
+function renderLowStock() {
+  const lowStockProducts = [
+    {name:'iPhone Kılıf', seller:'CasePro', stock:2, threshold:5},
+    {name:'Yoga Matı', seller:'YogaWorld', stock:3, threshold:5}
+  ];
+  const html = lowStockProducts.map((p,i) => `
+    <div class="table-row" style="grid-template-columns: 200px 100px 100px 120px auto;">
+      <div>${p.name}</div>
+      <div>${p.seller}</div>
+      <div style="color:#ef4444;font-bold">${p.stock}</div>
+      <div>${p.threshold}</div>
+      <div><button onclick="notifySeller('${p.seller}')" class="btn btn-warning btn-sm">Uyar</button></div>
+    </div>
+  `).join('');
+  document.getElementById('lowStockList').innerHTML = html;
+}
+function notifySeller(seller) {
+  addNotification(`${seller} - Stok uyarısı gönderildi`);
+  alert(`${seller} stok uyarısı alındı`);
+}
+
+/* ─── YÖNETİCİ ROLLERI ─── */
+let adminRoles = JSON.parse(localStorage.getItem('ucb_admin_roles') || '[]');
+function openRoleModal() {
+  const roleName = prompt('Rol adı:');
+  if(!roleName) return;
+  const permissions = prompt('İzinler (virgülle ayrılmış): dashboard,users,reports');
+  if(permissions) {
+    adminRoles.push({name:roleName, permissions:permissions.split(',')});
+    localStorage.setItem('ucb_admin_roles', JSON.stringify(adminRoles));
+    renderRoles();
+  }
+}
+function renderRoles() {
+  const html = adminRoles.map((r,i) => `
+    <div class="table-row" style="grid-template-columns: 120px 200px auto;">
+      <div>${r.name}</div>
+      <div class="text-sm">${r.permissions.join(', ')}</div>
+      <div><button onclick="deleteRole(${i})" class="btn btn-danger btn-sm">Sil</button></div>
+    </div>
+  `).join('');
+  document.getElementById('rolesList').innerHTML = html || '<div class="p-4 text-gray-500">Rol yok</div>';
+  
+  const adminList = `<div class="p-2 border-b">Admin1 - Süper Yönetici (Tüm İzinler)</div><div class="p-2 border-b">Admin2 - Satış Yöneticisi</div>`;
+  document.getElementById('adminList').innerHTML = adminList;
+}
+function deleteRole(i) {
+  adminRoles.splice(i,1);
+  localStorage.setItem('ucb_admin_roles', JSON.stringify(adminRoles));
+  renderRoles();
+}
+
+/* ─── İSTATİSTİK TAHTASI ─── */
+function renderStatsBoard() {
+  document.getElementById('dailySalesChart').innerHTML = `
+    <div style="height:200px;background:#f0f0f0;border-radius:8px;display:flex;align-items:center;justify-content:center">
+      Gn:500π Pz:450π Çr:480π Pr:520π Cm:600π Cmt:550π Pz:510π
+    </div>`;
+  document.getElementById('categorySalesChart').innerHTML = `
+    <div style="height:200px;background:#f0f0f0;border-radius:8px;display:flex;align-items:center;justify-content:center">
+      Elektronik:35% Giyim:25% Spor:20% Diğer:20%
+    </div>`;
+  document.getElementById('hourlyOrdersChart').innerHTML = `
+    <div style="height:200px;background:#f0f0f0;border-radius:8px;display:flex;align-items:center;justify-content:center">
+      09:30 10:45 11:20 12:60 13:50 14:40 15:35
+    </div>`;
+}
+
+/* ─── İÇERİK FİLTRELEME AI ─── */
+function startContentScan() {
+  alert('İçerik taraması başlatılıyor... (30 saniye)');
+  const filteredContent = [
+    {product:'Ürün1', issue:'Uygunsuz resim', risk:85, status:'Raporlandı'},
+    {product:'Ürün2', issue:'Yanıltıcı başlık', risk:45, status:'Uyarıldı'}
+  ];
+  const html = filteredContent.map((f,i) => `
+    <div class="table-row" style="grid-template-columns: 150px 200px 80px 150px auto;">
+      <div>${f.product}</div>
+      <div>${f.issue}</div>
+      <div style="color:${f.risk>70?'#ef4444':'#f59e0b'}">${f.risk}%</div>
+      <div>${f.status}</div>
+      <div><button onclick="reviewContent(${i})" class="btn btn-primary btn-sm">İncele</button></div>
+    </div>
+  `).join('');
+  document.getElementById('filteredContentList').innerHTML = html;
+  addNotification('İçerik taraması tamamlandı');
+}
+
+/* ─── KAMPANYA YÖNETİMİ ─── */
+let campaigns = JSON.parse(localStorage.getItem('ucb_campaigns') || '[]');
+function openCampaignModal() {
+  const name = prompt('Kampanya adı:');
+  if(!name) return;
+  const discount = prompt('İndirim %:');
+  if(!discount) return;
+  campaigns.push({name, discount:parseInt(discount), start:new Date().toLocaleDateString('tr-TR'), end:'', products:0, active:true});
+  localStorage.setItem('ucb_campaigns', JSON.stringify(campaigns));
+  renderCampaigns();
+}
+function renderCampaigns() {
+  const html = campaigns.map((c,i) => `
+    <div class="table-row" style="grid-template-columns: 120px 200px 80px 80px 100px auto;">
+      <div>${c.name}</div>
+      <div>${c.products} ürün</div>
+      <div>%${c.discount}</div>
+      <div>${c.start}</div>
+      <div>${c.end || 'Belirlen…'}</div>
+      <div class="flex gap-1"><button onclick="editCampaign(${i})" class="btn btn-primary btn-sm">Düzenle</button><button onclick="deleteCampaign(${i})" class="btn btn-danger btn-sm">Sil</button></div>
+    </div>
+  `).join('');
+  document.getElementById('campaignsList').innerHTML = html || '<div class="p-4 text-gray-500">Kampanya yok</div>';
+}
+
+/* ─── VERGİ RAPORU ─── */
+function generateTaxReport() {
+  const period = document.getElementById('taxPeriod').value;
+  const report = `
+    <div class="p-4 space-y-2">
+      <p><strong>Vergi Raporu - ${period}</strong></p>
+      <p>Toplam Satış: 50.000π</p>
+      <p>KDV (%20): 10.000π</p>
+      <p>Komisyon Gideri: 2.500π</p>
+      <p>Net Gelir: 37.500π</p>
+    </div>
+  `;
+  document.getElementById('taxReportContent').innerHTML = report;
+  addAuditLog('Vergi Raporu', `${period} vergi raporu oluşturuldu`);
+}
+function downloadTaxReport() {
+  const csv = 'Vergi Raporu,Tutar\\nToplam Satış,50000\\nKDV,10000\\nKomisyon,2500';
+  const blob = new Blob([csv], {type:'text/csv'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `TaxReport_${new Date().toISOString()}.csv`;
+  link.click();
+}
+
+/* ─── 20 YENİ ÖZELLİK ─── */
+
+// 1. LIVE CHAT
+let activeChats = JSON.parse(localStorage.getItem('ucb_active_chats') || '[]');
+function renderActiveChats() {
+  const html = activeChats.map((c,i) => `<div class="p-2 border-b">Müşteri${i+1} - Aktif</div>`).join('');
+  document.getElementById('activeChatsList').innerHTML = html || '<div class="p-2 text-gray-500">Sohbet yok</div>';
+}
+function sendChatMessage() {
+  const msg = document.getElementById('chatInput').value;
+  if(msg) {
+    document.getElementById('chatMessages').innerHTML += `<div class="p-2 bg-blue-100">Admin: ${msg}</div>`;
+    document.getElementById('chatInput').value = '';
+    addNotification('Chat mesajı gönderildi');
+  }
+}
+
+// 2. TAHMINLEME ANALİZİ
+function renderPredictive() {
+  document.getElementById('salesForecast').innerHTML = '<div class="p-2">Tahmini Satış: +15% artış</div><div class="p-2">Güven Düzeyi: 92%</div>';
+  document.getElementById('trendAnalysis').innerHTML = '<div class="p-2">En Hızlı Büyüyen: Elektronik (+30%)</div><div class="p-2">En Yavaş: Spor (-5%)</div>';
+}
+
+// 3. SAATLİK RAPORLAR
+function toggleHourlyReports() {
+  const enabled = document.getElementById('hourlyReportToggle').checked;
+  localStorage.setItem('ucb_hourly_reports', enabled);
+  alert(`Saatlik raporlar ${enabled ? 'aktif' : 'pasif'} hale getirildi`);
+  addAuditLog('Saatlik Raporlar', `${enabled ? 'Aktif' : 'Pasif'}`);
+}
+function renderHourlyReports() {
+  const reports = ['09:00 - 500π satış', '10:00 - 520π satış', '11:00 - 480π satış'];
+  const html = reports.map(r => `<div class="p-2 border-b">${r}</div>`).join('');
+  document.getElementById('hourlyReportsList').innerHTML = html;
+}
+
+// 4. MÜŞTERİ DAVRANIŞI
+function renderUserBehavior() {
+  document.getElementById('cartAbandonmentStats').innerHTML = '<div class="p-2">Terk Oranı: 18%</div><div class="p-2">Kurtarılan: 45</div><div class="p-2">Kayıp: 250π</div>';
+}
+
+// 5. ÜRÜN ÖNERİLERİ
+function generateProductSuggestions() {
+  const suggestions = [{seller:'CasePro',product:'Koruma Filmi',sales:120},{seller:'Fashion',product:'Çanta',sales:95}];
+  const html = suggestions.map(s => `<div class="table-row" style="grid-template-columns: 150px 120px 120px auto;"><div>${s.seller}</div><div>${s.product}</div><div>${s.sales}π</div><div><button class="btn btn-success btn-sm">Öner</button></div></div>`).join('');
+  document.getElementById('productSuggestionsList').innerHTML = html;
+  addNotification('Ürün önerileri oluşturuldu');
+}
+
+// 6. DİNAMİK FIYATLAR
+function toggleDynamicPrice() {
+  const enabled = document.getElementById('dynamicPriceToggle').checked;
+  alert(`Dinamik fiyatlandırma ${enabled ? 'aktiv' : 'pasif'} hale getirildi`);
+  addAuditLog('Dinamik Fiyatlar', `${enabled ? 'Aktiv' : 'Pasif'}`);
+}
+
+// 7. SEZONSAL İNDİRİMLER
+let seasonalDiscounts = JSON.parse(localStorage.getItem('ucb_seasonal_discounts') || '[]');
+function createSeasonalDiscount() {
+  const season = prompt('Sezon adı (Örn: Yeni Yıl):');
+  if(!season) return;
+  const discount = prompt('İndirim %:');
+  seasonalDiscounts.push({season, discount:parseInt(discount), start:new Date().toLocaleDateString('tr-TR'), active:true});
+  localStorage.setItem('ucb_seasonal_discounts', JSON.stringify(seasonalDiscounts));
+  renderSeasonalDiscounts();
+}
+function renderSeasonalDiscounts() {
+  const html = seasonalDiscounts.map(s => `<div class="table-row" style="grid-template-columns: 150px 80px 120px 120px auto;"><div>${s.season}</div><div>%${s.discount}</div><div>${s.start}</div><div>-</div><div><button class="btn btn-danger btn-sm">Sil</button></div></div>`).join('');
+  document.getElementById('seasonalList').innerHTML = html || '<div class="p-4 text-gray-500">Henüz indirim yok</div>';
+}
+
+// 8. SATICI RİSK ANALİZİ
+function renderSellerRiskAnalysis() {
+  const risks = [{seller:'CasePro',risk:5,reason:'İyi Performans'},{seller:'Unknown',risk:85,reason:'Düşük Satış Oranı'}];
+  const html = risks.map(r => `<div class="table-row" style="grid-template-columns: 100px 80px 100px 100px auto;"><div>${r.seller}</div><div style="color:${r.risk>50?'#ef4444':'#10b981'}">${r.risk}%</div><div>${r.reason}</div><div>${r.risk<30?'Güvenli':'Riskli'}</div><div><button class="btn btn-primary btn-sm">İncele</button></div></div>`).join('');
+  document.getElementById('sellerRiskList').innerHTML = html;
+}
+
+// 9. HILE TESPİT
+function scanFraud() {
+  alert('Hile taraması başlatıldı...');
+  const frauds = [{account:'User123',activity:'Çok Hızlı İşlemler',risk:78},{account:'Bot_Account',activity:'Sahte Yorumlar',risk:95}];
+  const html = frauds.map(f => `<div class="table-row" style="grid-template-columns: 120px 150px 80px auto;"><div>${f.account}</div><div>${f.activity}</div><div style="color:#ef4444">${f.risk}%</div><div><button class="btn btn-danger btn-sm">Ban</button></div></div>`).join('');
+  document.getElementById('fraudList').innerHTML = html;
+  addNotification('Hile taraması tamamlandı');
+}
+
+// 10. MÜŞTERİ ANKETI
+function launchSurvey() {
+  alert('Anket müşterilere gönderildi');
+  document.getElementById('averageScore').textContent = '4.7';
+  document.getElementById('surveyResults').innerHTML = '<div class="p-2">Memnuniyet: 92%</div><div class="p-2">Geri Dönüş Oranı: 45%</div>';
+  addNotification('Anket başlatıldı');
+}
+
+// 11. SATICI SERTİFİKASYON
+let certifications = JSON.parse(localStorage.getItem('ucb_certifications') || '[]');
+function createCertification() {
+  alert('Yeni sertifikasyon programı oluşturuldu');
+  certifications.push({seller:'CasePro',badge:'Premium',condition:'100+ Satış',status:'Aktif'});
+  localStorage.setItem('ucb_certifications', JSON.stringify(certifications));
+  renderCertifications();
+}
+function renderCertifications() {
+  const html = certifications.map(c => `<div class="table-row" style="grid-template-columns: 100px 120px 100px 100px auto;"><div>${c.seller}</div><div>${c.badge}</div><div>${c.condition}</div><div>${c.status}</div><div><button class="btn btn-primary btn-sm">Düzenle</button></div></div>`).join('');
+  document.getElementById('certificationList').innerHTML = html;
+}
+
+// 12. SOSYAL MEDYA PAYLAŞIMI
+function postToSocial() {
+  const twitter = document.getElementById('shareTwitter').checked;
+  const instagram = document.getElementById('shareInstagram').checked;
+  const facebook = document.getElementById('shareFacebook').checked;
+  const platforms = [twitter ? 'Twitter' : '', instagram ? 'Instagram' : '', facebook ? 'Facebook' : ''].filter(p=>p).join(', ');
+  alert(`En çok satılan ürünler ${platforms || 'hiçbir platformda'} paylaşıldı`);
+  addNotification(`Sosyal Medya paylaşımı: ${platforms}`);
+}
+
+// 13. FOTOĞRAF KALİTESİ
+function scanImageQuality() {
+  alert('Fotoğraf taraması başlatıldı...');
+  const images = [{product:'iPhone Kılıf',quality:'Yüksek',status:'✓'},{product:'Eski Ürün',quality:'Düşük',status:'⚠️'}];
+  const html = images.map(i => `<div class="table-row" style="grid-template-columns: 150px 100px 120px auto;"><div>${i.product}</div><div>${i.quality}</div><div>${i.status}</div><div><button class="btn btn-primary btn-sm">Düzelt</button></div></div>`).join('');
+  document.getElementById('imageQualityList').innerHTML = html;
+}
+
+// 14. ÇOKLU DİL
+function switchLanguage(lang) {
+  const langs = {tr:'Türkçe',en:'English',ar:'العربية',fr:'Français',es:'Español'};
+  alert(`Dil ${langs[lang]} olarak değiştirildi`);
+  localStorage.setItem('ucb_admin_lang', lang);
+  document.getElementById('languageStats').innerHTML = `<div class="p-2">Seçili Dil: ${langs[lang]}</div><div class="p-2">Etkinleştirilebilir Diller: ${Object.values(langs).join(', ')}</div>`;
+}
+
+// 15. KARANLIK MOD
+function toggleDarkMode() {
+  const enabled = document.getElementById('darkModeToggle').checked;
+  document.body.style.backgroundColor = enabled ? '#1a1a1a' : 'white';
+  document.body.style.color = enabled ? 'white' : 'black';
+  localStorage.setItem('ucb_dark_mode', enabled);
+}
+
+// 16. MOBİL UYGULAMASI
+function renderMobileApp() {
+  document.getElementById('mobileAppStats').innerHTML = '<div class="p-2">iOS: 50 kurulum</div><div class="p-2">Android: 75 kurulum</div>';
+}
+
+// 17. WEBHOOK
+let webhooks = JSON.parse(localStorage.getItem('ucb_webhooks') || '[]');
+function addWebhook() {
+  const url = prompt('Webhook URL:');
+  if(!url) return;
+  const event = prompt('Event Tipi (order_created, product_updated vb):');
+  webhooks.push({url, event, status:'Aktif'});
+  localStorage.setItem('ucb_webhooks', JSON.stringify(webhooks));
+  renderWebhooks();
+}
+function renderWebhooks() {
+  const html = webhooks.map(w => `<div class="table-row" style="grid-template-columns: 200px 150px 80px auto;"><div class="text-sm truncate">${w.url}</div><div>${w.event}</div><div style="color:#10b981">${w.status}</div><div><button class="btn btn-danger btn-sm">Sil</button></div></div>`).join('');
+  document.getElementById('webhooksList').innerHTML = html || '<div class="p-4 text-gray-500">Webhook yok</div>';
+}
+
+// 18. TOPLU İŞLEMLER
+function bulkUpdateProducts() {
+  alert('100 ürün toplu olarak güncellendi');
+  document.getElementById('bulkOpsLog').innerHTML = '<div class="p-2">100 Ürün Güncellendi - 2 dakika</div><div class="p-2">Başarı Oranı: 100%</div>';
+  addNotification('Toplu güncelleme tamamlandı');
+}
+function bulkUpdatePrices() {
+  alert('Fiyatlar %5 arttırıldı');
+  addNotification('Fiyat güncelleme tamamlandı');
+}
+function bulkSendMessages() {
+  alert('500 mesaj gönderiliyor...');
+  addNotification('Toplu mesaj gönderimi başlatıldı');
+}
+
+// 19. BİLET SİSTEMİ
+let tickets = JSON.parse(localStorage.getItem('ucb_support_tickets') || '[]');
+function openTicketModal() {
+  const subject = prompt('Bilet Konusu:');
+  if(!subject) return;
+  tickets.push({id:`TKT-${Date.now()}`,subject,customer:'System',status:'Açık',date:new Date().toLocaleDateString('tr-TR')});
+  localStorage.setItem('ucb_support_tickets', JSON.stringify(tickets));
+  renderTickets();
+}
+function renderTickets() {
+  const html = tickets.map((t,i) => `<div class="table-row" style="grid-template-columns: 80px 200px 100px 100px auto;"><div>${t.id}</div><div class="truncate">${t.subject}</div><div>${t.customer}</div><div style="color:${t.status==='Açık'?'#f59e0b':'#10b981'}">${t.status}</div><div><button class="btn btn-primary btn-sm">Cevapla</button></div></div>`).join('');
+  document.getElementById('ticketsList').innerHTML = html || '<div class="p-4 text-gray-500">Bilet yok</div>';
+}
+
+// 20. İÇ EKONOMİ RAPORU
+function renderEconomyReport() {
+  document.getElementById('platformHealth').innerHTML = '<div class="p-2">Satış Sağlığı: 95%</div><div class="p-2">Kullanıcı Memnuniyeti: 4.8/5</div>';
+  document.getElementById('sellerEco').innerHTML = '<div class="p-2">Ortalama Satıcı Puanı: 4.7</div><div class="p-2">Aktif Satıcılar: 250</div>';
+}
+
+/* ─── BAŞLAT ─── */
+initAdmin();
+renderAuditLog();
+renderBlacklist();
+renderNotifications();
+renderPromos();
+renderInvoices();
+renderPendingProducts();
+renderDisputes();
+renderAutoPayHistory();
+renderSellerHealth();
+renderSegmentation();
+renderLowStock();
+renderRoles();
+renderStatsBoard();
+renderCampaigns();
+renderActiveChats();
+renderPredictive();
+renderHourlyReports();
+renderUserBehavior();
+renderSellerRiskAnalysis();
+renderSeasonalDiscounts();
+renderCertifications();
+renderWebhooks();
+renderMobileApp();
+renderTickets();
+renderEconomyReport();
+</script>
+
+</body>
+</html>

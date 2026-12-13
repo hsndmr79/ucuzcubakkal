@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gelişmiş Arama ve Filtreleme - Ucuzcubakkal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    body { background: #f8fafc; }
+    .filter-panel { width: 280px; background: white; border-radius: 12px; padding: 20px; border: 1px solid #e5e7eb; }
+    .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+    .product-card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); transition: all 0.2s; }
+    .product-card:hover { transform: translateY(-4px); box-shadow: 0 10px 25px rgba(0,0,0,0.15); }
+    .filter-section { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid #e5e7eb; }
+    .filter-section:last-child { border-bottom: none; }
+  </style>
+</head>
+<body class="p-6">
+
+<div class="max-w-7xl mx-auto">
+  <h1 class="text-3xl font-bold mb-6">Gelişmiş Ürün Arama ve Filtreleme</h1>
+  
+  <div class="flex gap-6">
+    <!-- FILTER PANEL -->
+    <div class="filter-panel h-fit sticky top-6">
+      <h3 class="font-bold text-lg mb-4">Filtreler</h3>
+      
+      <div class="filter-section">
+        <label class="font-semibold text-sm mb-3 block">Fiyat Aralığı</label>
+        <input type="range" min="0" max="1000" id="priceRange" class="w-full" onchange="applyFilters()">
+        <div class="text-xs text-gray-600 mt-2">0π - <span id="priceValue">500</span>π</div>
+      </div>
+
+      <div class="filter-section">
+        <label class="font-semibold text-sm mb-3 block">Kategori</label>
+        <div class="space-y-2">
+          <label class="flex items-center"><input type="checkbox" class="category-filter" value="elektronik" onchange="applyFilters()"> Elektronik</label>
+          <label class="flex items-center"><input type="checkbox" class="category-filter" value="giyim" onchange="applyFilters()"> Giyim</label>
+          <label class="flex items-center"><input type="checkbox" class="category-filter" value="spor" onchange="applyFilters()"> Spor</label>
+          <label class="flex items-center"><input type="checkbox" class="category-filter" value="ev" onchange="applyFilters()"> Ev</label>
+        </div>
+      </div>
+
+      <div class="filter-section">
+        <label class="font-semibold text-sm mb-3 block">Satıcı Puanı</label>
+        <div class="space-y-2">
+          <label class="flex items-center"><input type="checkbox" class="rating-filter" value="5" onchange="applyFilters()"> ⭐⭐⭐⭐⭐</label>
+          <label class="flex items-center"><input type="checkbox" class="rating-filter" value="4" onchange="applyFilters()"> ⭐⭐⭐⭐</label>
+          <label class="flex items-center"><input type="checkbox" class="rating-filter" value="3" onchange="applyFilters()"> ⭐⭐⭐</label>
+        </div>
+      </div>
+
+      <div class="filter-section">
+        <label class="font-semibold text-sm mb-3 block">Stok Durumu</label>
+        <div class="space-y-2">
+          <label class="flex items-center"><input type="checkbox" class="stock-filter" value="in-stock" onchange="applyFilters()"> Stokta Var</label>
+          <label class="flex items-center"><input type="checkbox" class="stock-filter" value="pre-order" onchange="applyFilters()"> Ön Sipariş</label>
+        </div>
+      </div>
+
+      <button onclick="resetFilters()" class="w-full bg-gray-200 text-gray-800 py-2 rounded-lg font-semibold hover:bg-gray-300 transition">Filtreleri Sıfırla</button>
+    </div>
+
+    <!-- SEARCH & RESULTS -->
+    <div class="flex-1">
+      <div class="mb-6 bg-white p-4 rounded-lg border border-gray-200">
+        <div class="flex gap-4">
+          <input type="text" id="searchInput" placeholder="Ürün adı, satıcı ara..." class="flex-1 border border-gray-300 rounded-lg px-4 py-2" onkeyup="applyFilters()">
+          <select id="sortBy" class="border border-gray-300 rounded-lg px-4 py-2" onchange="applyFilters()">
+            <option value="newest">En Yeni</option>
+            <option value="price-low">Fiyat (Düşük)</option>
+            <option value="price-high">Fiyat (Yüksek)</option>
+            <option value="popular">Popüler</option>
+            <option value="rating">Yüksek Puan</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="resultCount" class="text-sm text-gray-600 mb-4">Sonuç gösteriliyor...</div>
+      <div class="product-grid" id="productGrid"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const products = [
+    { id: 1, name: 'iPhone Kılıf', price: 50, category: 'elektronik', rating: 5, seller: 'CasePro', stock: true },
+    { id: 2, name: 'Yoga Matı', price: 150, category: 'spor', rating: 4, seller: 'YogaWorld', stock: true },
+    { id: 3, name: 'Kulaklık', price: 200, category: 'elektronik', rating: 5, seller: 'SoundMax', stock: true },
+    { id: 4, name: 'Tişört', price: 40, category: 'giyim', rating: 4, seller: 'FashionHub', stock: true },
+    { id: 5, name: 'Battaniye', price: 80, category: 'ev', rating: 5, seller: 'HomeComfort', stock: false },
+    { id: 6, name: 'Spor Ayakkabı', price: 150, category: 'spor', rating: 4, seller: 'SportGear', stock: true },
+  ];
+
+  function applyFilters() {
+    const priceRange = document.getElementById('priceRange').value;
+    const searchText = document.getElementById('searchInput').value.toLowerCase();
+    const categories = Array.from(document.querySelectorAll('.category-filter:checked')).map(e => e.value);
+    const ratings = Array.from(document.querySelectorAll('.rating-filter:checked')).map(e => parseInt(e.value));
+    const stocks = Array.from(document.querySelectorAll('.stock-filter:checked')).map(e => e.value);
+    const sortBy = document.getElementById('sortBy').value;
+
+    document.getElementById('priceValue').textContent = priceRange;
+
+    let filtered = products.filter(p => {
+      const matchPrice = p.price <= priceRange;
+      const matchSearch = p.name.toLowerCase().includes(searchText) || p.seller.toLowerCase().includes(searchText);
+      const matchCategory = categories.length === 0 || categories.includes(p.category);
+      const matchRating = ratings.length === 0 || ratings.includes(p.rating);
+      const matchStock = stocks.length === 0 || (stocks.includes('in-stock') && p.stock) || (stocks.includes('pre-order') && !p.stock);
+      
+      return matchPrice && matchSearch && matchCategory && matchRating && matchStock;
+    });
+
+    // Sıralama
+    if (sortBy === 'price-low') filtered.sort((a, b) => a.price - b.price);
+    if (sortBy === 'price-high') filtered.sort((a, b) => b.price - a.price);
+    if (sortBy === 'popular') filtered.reverse();
+
+    document.getElementById('resultCount').textContent = `${filtered.length} ürün bulundu`;
+    renderProducts(filtered);
+  }
+
+  function renderProducts(items) {
+    const html = items.map(p => `
+      <div class="product-card">
+        <div class="bg-gray-200 h-40 flex items-center justify-center">
+          <span class="text-4xl">📦</span>
+        </div>
+        <div class="p-4">
+          <h4 class="font-bold text-sm mb-2">${p.name}</h4>
+          <div class="text-xs text-gray-600 mb-2">${p.seller}</div>
+          <div class="flex justify-between items-center mb-2">
+            <span class="font-bold text-lg">${p.price}π</span>
+            <span>${'⭐'.repeat(p.rating)}</span>
+          </div>
+          <div class="text-xs ${p.stock ? 'text-green-600' : 'text-orange-600'} mb-3">${p.stock ? 'Stokta Var' : 'Ön Sipariş'}</div>
+          <button onclick="addToCart(${p.id})" class="w-full bg-blue-600 text-white py-2 rounded-lg text-xs font-bold hover:bg-blue-700">Sepete Ekle</button>
+        </div>
+      </div>
+    `).join('');
+    document.getElementById('productGrid').innerHTML = html || '<div class="col-span-3 text-center py-8 text-gray-500">Ürün bulunamadı</div>';
+  }
+
+  function resetFilters() {
+    document.querySelectorAll('input[type="checkbox"]').forEach(e => e.checked = false);
+    document.getElementById('priceRange').value = 500;
+    document.getElementById('searchInput').value = '';
+    document.getElementById('sortBy').value = 'newest';
+    applyFilters();
+  }
+
+  function addToCart(productId) {
+    alert(`Ürün #${productId} sepete eklendi`);
+  }
+
+  // İlk yüklemede ürünleri göster
+  applyFilters();
+</script>
+
+</body>
+</html>

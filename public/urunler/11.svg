@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fee2e2"/><stop offset="1" stop-color="#fff7ed"/></linearGradient>
+    <linearGradient id="main" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b91c1c"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <circle cx="300" cy="300" r="215" fill="#ffffff" opacity="0.35"/>
+  <circle cx="300" cy="300" r="165" fill="#ffffff" opacity="0.25"/>
+  <ellipse cx="300" cy="478" rx="165" ry="24" fill="#000" opacity="0.14"/>
+  
+    <rect x="178" y="185" width="244" height="252" fill="#b91c1c"/>
+    <rect x="198" y="205" width="204" height="212" fill="none" stroke="#fef3c7" stroke-width="10"/>
+    <rect x="222" y="229" width="156" height="164" fill="none" stroke="#f59e0b" stroke-width="8"/>
+    <polygon points="300,262 344,311 300,360 256,311" fill="#fef3c7"/>
+    <polygon points="300,285 326,311 300,337 274,311" fill="#b91c1c"/>
+    <path d="M198 437 v22 M240 437 v22 M282 437 v22 M324 437 v22 M366 437 v22 M198 185 v-22 M240 185 v-22 M282 185 v-22 M324 185 v-22 M366 185 v-22" stroke="#fef3c7" stroke-width="6" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Ucuzcu Bakkal simgesi">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#581C87"/>
+      <stop offset="1" stop-color="#3B0764"/>
+    </linearGradient>
+  </defs>
+  <rect x="10" y="10" width="220" height="220" rx="52" fill="url(#g)"/>
+  <path d="M72 100 Q120 38 168 100" fill="none" stroke="#FFFFFF" stroke-width="15" stroke-linecap="round"/>
+  <path d="M52 108 H188 L176 184 Q174 198 160 198 H80 Q66 198 64 184 Z" fill="#FFFFFF"/>
+  <rect x="82" y="122" width="12" height="52" rx="6" fill="#3B0764"/>
+  <rect x="114" y="122" width="12" height="52" rx="6" fill="#3B0764"/>
+  <rect x="146" y="122" width="12" height="52" rx="6" fill="#3B0764"/>
+  <circle cx="84" cy="212" r="8" fill="#FFFFFF"/>
+  <circle cx="156" cy="212" r="8" fill="#FFFFFF"/>
+  <path d="M176 32 L181 47 L196 52 L181 57 L176 72 L171 57 L156 52 L171 47 Z" fill="#E9D5FF"/>
+</svg>
