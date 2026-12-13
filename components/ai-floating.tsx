@@ -177,7 +177,7 @@ export function AiFloating() {
     <>
       {/* Açık sohbet penceresi */}
       {open && (
-        <div className="fixed right-4 bottom-24 md:bottom-28 z-50 w-[calc(100vw-2rem)] max-w-sm h-[min(560px,72vh)] bg-card border border-border rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
+        <div className="fixed right-4 bottom-40 md:bottom-28 z-50 w-[calc(100vw-2rem)] max-w-sm h-[min(560px,72vh)] bg-card border border-border rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
           <div className="pi-gradient text-white px-4 py-3 flex items-center gap-3 flex-shrink-0">
             <div className="flex h-11 w-11 items-center justify-center overflow-visible">
               <div className="origin-center scale-[0.58]">
@@ -391,7 +391,7 @@ export function AiFloating() {
       )}
 
       {/* Hareketli asistan butonu + etiketi */}
-      <div className="fixed right-4 bottom-20 md:bottom-6 z-50 flex flex-col items-center gap-1">
+      <div className="fixed right-4 bottom-36 md:bottom-6 z-50 flex flex-col items-center gap-1">
         <button
           type="button"
           onClick={() => setOpen(!open)}

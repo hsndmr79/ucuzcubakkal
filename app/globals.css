@@ -189,6 +189,14 @@
 @media (prefers-reduced-motion: reduce) {
   .umay-zipla { animation: none; }
 }
+/* Sonner toast kapsayicisi mobilde tam genislikte otursun (sagdan 16px tasma duzeltmesi) */
+@media (max-width: 767px) {
+  [data-sonner-toaster] {
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+  }
+}
 
 /* ============================================================
    MOBILE OPTIMIZATIONS (iOS Safari, Android WebView, Pi Browser)

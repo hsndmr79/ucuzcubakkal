@@ -1091,9 +1091,9 @@ function ArtisanPanel() {
         {/* Sabah brifingi + Bugün Yapılacaklar */}
         <Card className="mb-4">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-primary" /> Günün Özeti — Bugün Yapılacaklar
-              <span className="ml-auto flex gap-2">
+            <CardTitle className="text-sm flex flex-wrap items-center gap-x-2 gap-y-2">
+              <Sparkles className="h-4 w-4 text-primary flex-shrink-0" /> Günün Özeti — Bugün Yapılacaklar
+              <span className="ml-auto flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => { setKomutAcik(true); }}>
                   Komut (Ctrl+K)
                 </Button>
