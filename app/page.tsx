@@ -646,7 +646,7 @@ export default function HomePage() {
 
         {/* ── Keşif Karoları (Trendyol düzeni) ── */}
         <section className="pt-4 pb-1" aria-label="Hızlı keşif">
-          <div className="flex gap-2.5 lg:justify-between overflow-x-auto px-4 pt-2 pb-2 scrollbar-hide snap-x snap-mandatory">
+          <div className="flex gap-2.5 justify-between overflow-x-auto px-4 pt-2 pb-2 scrollbar-hide snap-x snap-mandatory">
             {[
               { icon: Compass,      label: "Ürünleri Keşfet",       sub: "Tüm kategoriler", href: "/kategoriler", cls: "from-violet-500 to-purple-700 shadow-violet-500/40" },
               { icon: TrendingDown, label: "Bugün Fiyatı Düşenler", sub: "Flaş indirimler", href: "/kampanyalar", cls: "from-orange-500 to-red-600 shadow-orange-500/40" },
@@ -656,6 +656,7 @@ export default function HomePage() {
               { icon: Ticket,       label: "İndirim Kuponlarım",    sub: "Sepette avantaj", href: "/kampanyalar", cls: "from-yellow-400 to-amber-600 shadow-yellow-500/40" },
               { icon: Heart,        label: "Sana Özel",             sub: "Seçilmiş ürünler", href: "/ara",         cls: "from-pink-500 to-rose-600 shadow-pink-500/40" },
               { icon: HandMetal,    label: "Pi İle Ödeme",          sub: "",                href: "/odeme",       cls: "from-[#3B0764] to-[#9333EA] shadow-purple-700/40", img: "/pi-logo.png" },
+              { icon: Truck,        label: "Siparişlerim",          sub: "Kargo takibi",    href: "/profil?tab=orders", cls: "from-sky-500 to-blue-700 shadow-sky-500/40" },
               { icon: Sparkles,     label: "Umay'a Sor",            sub: "Asistanın",       href: "/profil",      cls: "from-violet-600 to-primary shadow-primary/40",          img: "/asistan-profil.jpg" },
             ].map(({ icon: Icon, label, sub, href, cls, img }) => (
               <Link key={label} href={href} className="flex-shrink-0 snap-start group">
