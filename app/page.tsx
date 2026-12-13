@@ -707,7 +707,7 @@ export default function HomePage() {
 
         {/* ── Keşif Karoları (Trendyol düzeni) ── */}
         <section className="pt-4 pb-1" aria-label="Hızlı keşif">
-          <div className="flex gap-2.5 justify-between overflow-x-auto px-4 pt-2 pb-2 scrollbar-hide snap-x snap-mandatory">
+          <div className="grid grid-cols-5 gap-x-1 gap-y-3 px-4 pt-2 pb-2 sm:gap-x-2 lg:flex lg:flex-nowrap lg:justify-between lg:gap-2.5">
             {[
               { icon: Compass,      label: "Ürünleri Keşfet",       sub: "Tüm kategoriler", href: "/kategoriler", cls: "from-violet-500 to-purple-700 shadow-violet-500/40" },
               { icon: TrendingDown, label: "Bugün Fiyatı Düşenler", sub: "Flaş indirimler", href: "/kampanyalar", cls: "from-orange-500 to-red-600 shadow-orange-500/40" },
@@ -720,22 +720,22 @@ export default function HomePage() {
               { icon: Truck,        label: "Siparişlerim",          sub: "Kargo takibi",    href: "/profil?tab=orders", cls: "from-sky-500 to-blue-700 shadow-sky-500/40" },
               { icon: Sparkles,     label: "Umay'a Sor",            sub: "Asistanın",       href: "/profil",      cls: "from-violet-600 to-primary shadow-primary/40",          img: "/asistan-profil.jpg" },
             ].map(({ icon: Icon, label, sub, href, cls, img }) => (
-              <Link key={label} href={href} className="flex-shrink-0 snap-start group">
-                <div className="flex flex-col items-center gap-1.5 w-[80px]">
-                  <div className={`mt-1 ${img === "/asistan-profil.jpg" ? "bg-gradient-to-tr from-amber-400 via-fuchsia-500 to-violet-600 p-[3px] h-14 w-14 sm:h-16 sm:w-16" : `bg-gradient-to-br ${cls} h-12 w-12 sm:h-14 sm:w-14`} rounded-full text-white flex items-center justify-center active:scale-90 transition-all shadow-md ring-2 ring-white group-hover:scale-105`}>
+              <Link key={label} href={href} className="min-w-0 group">
+                <div className="flex flex-col items-center gap-1.5 w-full lg:w-[80px]">
+                  <div className={`mt-1 ${img === "/asistan-profil.jpg" ? "bg-gradient-to-tr from-amber-400 via-fuchsia-500 to-violet-600 p-[3px] h-11 w-11 sm:h-14 sm:w-14 lg:h-16 lg:w-16" : `bg-gradient-to-br ${cls} h-11 w-11 sm:h-14 sm:w-14`} rounded-full text-white flex items-center justify-center active:scale-90 transition-all shadow-md ring-2 ring-white group-hover:scale-105`}>
                     {img ? (
                       <img
                         src={img}
                         alt={img === "/asistan-profil.jpg" ? "Umay" : "Pi resmi amblemi"}
-                        className={img === "/asistan-profil.jpg" ? "h-full w-full rounded-full object-cover border-2 border-background" : "h-7 w-7 sm:h-8 sm:w-8 object-contain drop-shadow"}
+                        className={img === "/asistan-profil.jpg" ? "h-full w-full rounded-full object-cover border-2 border-background" : "h-6 w-6 sm:h-8 sm:w-8 object-contain drop-shadow"}
                       />
                     ) : (
                       <Icon className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.2} fill={label === "Sana Özel" ? "currentColor" : "none"} />
                     )}
                   </div>
                   <div className="text-center">
-                    <p className="text-[11px] font-black leading-tight text-foreground group-hover:text-primary transition-colors">{label}</p>
-                    {sub && <p className="text-[10px] leading-tight font-semibold text-muted-foreground">{sub}</p>}
+                    <p className="text-[10px] sm:text-[11px] font-black leading-tight text-foreground group-hover:text-primary transition-colors line-clamp-2">{label}</p>
+                    {sub && <p className="text-[9px] sm:text-[10px] leading-tight font-semibold text-muted-foreground line-clamp-1">{sub}</p>}
                   </div>
                 </div>
               </Link>
