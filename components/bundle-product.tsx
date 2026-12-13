@@ -31,7 +31,7 @@ interface Bundle {
 
 const SAMPLE_PRODUCTS: BundleItem[] = [
   { id: 1, name: "El Dokuma Kilim Yastık",  price: 125, image: "https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=800&q=80" },
-  { id: 2, name: "Seramik Vazo",             price: 89,  image: "https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=800&q=80" },
+  { id: 2, name: "Seramik Vazo",             price: 89,  image: "https://images.unsplash.com/photo-1526198049595-f32cde2a219d?auto=format&fit=crop&w=800&q=80" },
   { id: 3, name: "El Örgüsü Çanta",          price: 160, image: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=800&q=80" },
   { id: 4, name: "Ahşap Oyma Çerçeve",       price: 75,  image: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=800&q=80" },
 ];

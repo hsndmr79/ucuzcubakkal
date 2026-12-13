@@ -20,7 +20,7 @@ interface PreviousOrder {
 
 const PREV_ORDERS: PreviousOrder[] = [
   { id: "p1", product: "El Dokuma Kilim Yastık", price: 125, image: "https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=800&q=80", date: "28 Şubat", artisan: "Ayşe Hanım Atölyesi" },
-  { id: "p2", product: "Seramik Vazo - Turkuaz",  price: 89,  image: "https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=800&q=80", date: "20 Şubat", artisan: "Çömlek Sanatı"       },
+  { id: "p2", product: "Seramik Vazo - Turkuaz",  price: 89,  image: "https://images.unsplash.com/photo-1526198049595-f32cde2a219d?auto=format&fit=crop&w=800&q=80", date: "20 Şubat", artisan: "Çömlek Sanatı"       },
 ];
 
 export function QuickReorder() {

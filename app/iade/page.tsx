@@ -32,7 +32,7 @@ const RETURNABLE_ORDERS = [
     id: "ORD-002",
     date: "20 Şubat 2026",
     items: [
-      { id: "i2", name: "Seramik Vazo - Turkuaz", artisan: "Mehmet Usta", price: 89, qty: 1, image: "https://images.unsplash.com/photo-1578500494198-246f612d3b3d?auto=format&fit=crop&w=800&q=80" },
+      { id: "i2", name: "Seramik Vazo - Turkuaz", artisan: "Mehmet Usta", price: 89, qty: 1, image: "https://images.unsplash.com/photo-1526198049595-f32cde2a219d?auto=format&fit=crop&w=800&q=80" },
     ],
     total: 104,
   },

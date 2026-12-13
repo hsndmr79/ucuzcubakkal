@@ -332,14 +332,14 @@ function ArtisanPanel() {
   // ── State ──────────────────────────────────────────────────────
   const [products, setProducts] = useState<Product[]>([
     { id: 1, name: "El Dokuma Kilim Yastık",  price: 125, stock: 8,  sold: 45, rating: 4.9, status: "active", image: "https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=800&q=80", views: 312 },
-    { id: 2, name: "Seramik Vazo",             price: 89,  stock: 3,  sold: 23, rating: 4.7, status: "active", image: "https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=800&q=80", views: 187 },
+    { id: 2, name: "Seramik Vazo",             price: 89,  stock: 3,  sold: 23, rating: 4.7, status: "active", image: "https://images.unsplash.com/photo-1526198049595-f32cde2a219d?auto=format&fit=crop&w=800&q=80", views: 187 },
     { id: 3, name: "El Örgüsü Çanta",          price: 160, stock: 12, sold: 17, rating: 4.8, status: "active", image: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=800&q=80", views: 243 },
     { id: 4, name: "Ahşap Oyma Çerçeve",       price: 75,  stock: 2,  sold: 9,  rating: 4.6, status: "draft",  image: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80&crop=top", views: 54  },
   ]);
 
   const [orders, setOrders] = useState<Order[]>([
     { id: 1001, product: "El Dokuma Kilim Yastık", customer: "Mehmet K.", quantity: 2, total: 250, status: "pending",   date: "2024-01-15", productImage: "https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=800&q=80", customerNote: "Sarı tonlarda tercih ederim, hediye paketleme lütfen." },
-    { id: 1002, product: "Seramik Vazo",           customer: "Ayşe Y.",   quantity: 1, total: 89,  status: "shipped",   date: "2024-01-14", productImage: "https://images.unsplash.com/photo-1578500494198-246f612d3b3d?auto=format&fit=crop&w=800&q=80", trackingNo: "1Z999AA10123456784" },
+    { id: 1002, product: "Seramik Vazo",           customer: "Ayşe Y.",   quantity: 1, total: 89,  status: "shipped",   date: "2024-01-14", productImage: "https://images.unsplash.com/photo-1526198049595-f32cde2a219d?auto=format&fit=crop&w=800&q=80", trackingNo: "1Z999AA10123456784" },
     { id: 1003, product: "El Örgüsü Çanta",        customer: "Zeynep A.", quantity: 1, total: 160, status: "delivered", date: "2024-01-10", productImage: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=800&q=80" },
   ]);
 

@@ -88,7 +88,7 @@ const MOCK_ARTISANS: Record<string, any> = {
     coverImage: null,
     badges: ["Süper Satıcı"],
     products: [
-      { id: "2", name: "Seramik Vazo", price: 89, rating: 4.8, reviews: 95, image: "https://images.unsplash.com/photo-1578500494198-246f612d3b3d?auto=format&fit=crop&w=800&q=80", category: "Dekorasyon" },
+      { id: "2", name: "Seramik Vazo", price: 89, rating: 4.8, reviews: 95, image: "https://images.unsplash.com/photo-1526198049595-f32cde2a219d?auto=format&fit=crop&w=800&q=80", category: "Dekorasyon" },
       { id: "8", name: "Porselen Çay Takımı", price: 320, rating: 4.9, reviews: 203, image: "https://images.unsplash.com/photo-1578500494198-246f612d3b3d?auto=format&fit=crop&w=800&q=80", category: "Mutfak" },
       { id: "15", name: "Seramik Kupa", price: 45, rating: 4.8, reviews: 78, image: "https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=800&q=80", category: "Mutfak" },
     ],

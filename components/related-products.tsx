@@ -23,13 +23,13 @@ type RelatedProductsProps = {
 
 const ALL_PRODUCTS: Product[] = [
   { id: "1", name: "El Dokuma Kilim Yastık", artisan: "Ayşe Hanım Atölyesi", price: 125, rating: 4.9, reviews: 127, image: "https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=800&q=80" },
-  { id: "2", name: "Seramik Vazo - Turkuaz", artisan: "Çömlek Sanatı", price: 89, rating: 4.8, reviews: 94, image: "https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=800&q=80" },
-  { id: "3", name: "Ahşap Tepsi", artisan: "Marangoz Mehmet", price: 156, rating: 5.0, reviews: 203, image: "https://images.unsplash.com/photo-1578500494198-246f612d3b3d?auto=format&fit=crop&w=800&q=80" },
+  { id: "2", name: "Seramik Vazo - Turkuaz", artisan: "Çömlek Sanatı", price: 89, rating: 4.8, reviews: 94, image: "https://images.unsplash.com/photo-1526198049595-f32cde2a219d?auto=format&fit=crop&w=800&q=80" },
+  { id: "3", name: "Ahşap Tepsi", artisan: "Marangoz Mehmet", price: 156, rating: 5.0, reviews: 203, image: "https://images.unsplash.com/photo-1784901393087-988ae280ea4c?auto=format&fit=crop&w=800&q=80" },
   { id: "4", name: "Özel Tasarım Kolye", artisan: "Gümüş Atölye", price: 210, rating: 4.9, reviews: 156, image: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80&crop=top" },
   { id: "5", name: "El İşlemeli Keten Çanta", artisan: "Fatma Teyze Nakışları", price: 175, rating: 4.7, reviews: 88, image: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=800&q=80" },
   { id: "6", name: "Doğal Taş Bileklik", artisan: "Taş Atölyesi", price: 95, rating: 4.8, reviews: 112, image: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=800&q=80" },
   { id: "7", name: "Ahşap Oymalı Çerçeve", artisan: "Usta Oymacı", price: 220, rating: 5.0, reviews: 67, image: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80&crop=top" },
-  { id: "8", name: "Renkli Cam Vazo", artisan: "Cam Sanatı Atölyesi", price: 310, rating: 4.9, reviews: 45, image: "https://images.unsplash.com/photo-1578500494198-246f612d3b3d?auto=format&fit=crop&w=800&q=80&crop=top" },
+  { id: "8", name: "Renkli Cam Vazo", artisan: "Cam Sanatı Atölyesi", price: 310, rating: 4.9, reviews: 45, image: "https://images.unsplash.com/photo-1526198049595-f32cde2a219d?auto=format&fit=crop&w=800&q=80&crop=top" },
 ];
 
 export function RelatedProducts({ currentId }: RelatedProductsProps) {

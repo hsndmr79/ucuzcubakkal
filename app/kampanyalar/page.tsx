@@ -44,8 +44,8 @@ const CAMPAIGNS: Campaign[] = [
     color: "bg-secondary",
     products: [
       { id: "1", name: "El Dokuma Kilim Yastık", price: 87, originalPrice: 125, image: "https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=800&q=80" },
-      { id: "2", name: "Seramik Vazo - Turkuaz", price: 62, originalPrice: 89, image: "https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=800&q=80" },
-      { id: "3", name: "Ahşap Tepsi", price: 109, originalPrice: 156, image: "https://images.unsplash.com/photo-1578500494198-246f612d3b3d?auto=format&fit=crop&w=800&q=80" },
+      { id: "2", name: "Seramik Vazo - Turkuaz", price: 62, originalPrice: 89, image: "https://images.unsplash.com/photo-1526198049595-f32cde2a219d?auto=format&fit=crop&w=800&q=80" },
+      { id: "3", name: "Ahşap Tepsi", price: 109, originalPrice: 156, image: "https://images.unsplash.com/photo-1784901393087-988ae280ea4c?auto=format&fit=crop&w=800&q=80" },
     ],
   },
   {

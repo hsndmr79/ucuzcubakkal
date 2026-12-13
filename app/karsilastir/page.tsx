@@ -11,8 +11,8 @@ import { useCart } from "@/lib/cart-context";
 
 const ALL_PRODUCTS = [
   { id: "1", name: "El Dokuma Kilim Yastık", artisan: "Ayşe Hanım Atölyesi", price: 125, rating: 4.9, reviews: 127, stock: 12, category: "Ev Dekorasyonu", image: "https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=800&q=80", customizable: true, material: "Pamuk", origin: "Türkiye", weight: "500g" },
-  { id: "2", name: "Seramik Vazo", artisan: "Çömlek Sanatı", price: 89, rating: 4.8, reviews: 94, stock: 3, category: "Ev Dekorasyonu", image: "https://images.unsplash.com/photo-1578500494198-246f612d3b3d?auto=format&fit=crop&w=800&q=80", customizable: false, material: "Seramik", origin: "Türkiye", weight: "800g" },
-  { id: "3", name: "Ahşap Tepsi", artisan: "Marangoz Mehmet", price: 156, rating: 5.0, reviews: 203, stock: 2, category: "Ev Dekorasyonu", image: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80&crop=top", customizable: true, material: "Ceviz Ağacı", origin: "Türkiye", weight: "1.2kg" },
+  { id: "2", name: "Seramik Vazo", artisan: "Çömlek Sanatı", price: 89, rating: 4.8, reviews: 94, stock: 3, category: "Ev Dekorasyonu", image: "https://images.unsplash.com/photo-1526198049595-f32cde2a219d?auto=format&fit=crop&w=800&q=80", customizable: false, material: "Seramik", origin: "Türkiye", weight: "800g" },
+  { id: "3", name: "Ahşap Tepsi", artisan: "Marangoz Mehmet", price: 156, rating: 5.0, reviews: 203, stock: 2, category: "Ev Dekorasyonu", image: "https://images.unsplash.com/photo-1784901393087-988ae280ea4c?auto=format&fit=crop&w=800&q=80&crop=top", customizable: true, material: "Ceviz Ağacı", origin: "Türkiye", weight: "1.2kg" },
   { id: "4", name: "Özel Tasarım Kolye", artisan: "Gümüş Atölye", price: 210, rating: 4.9, reviews: 156, stock: 8, category: "Moda", image: "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=800&q=80", customizable: true, material: "925 Gümüş", origin: "Türkiye", weight: "30g" },
 ];
 

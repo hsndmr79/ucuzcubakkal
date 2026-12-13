@@ -55,7 +55,7 @@ const getSteps = (currentStep: number) => [
 
 const ORDER_ITEMS = [
   { id: "1", name: "El Dokuma Kilim Yastık", artisan: "Ayşe Hanım", price: 125, qty: 2, image: "https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=800&q=80" },
-  { id: "2", name: "Seramik Vazo - Turkuaz", artisan: "Mehmet Usta", price: 89, qty: 1, image: "https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=800&q=80" },
+  { id: "2", name: "Seramik Vazo - Turkuaz", artisan: "Mehmet Usta", price: 89, qty: 1, image: "https://images.unsplash.com/photo-1526198049595-f32cde2a219d?auto=format&fit=crop&w=800&q=80" },
 ];
 
 function getDeliveryDate(daysFromNow: number) {
