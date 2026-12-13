@@ -69,6 +69,16 @@ export const SCHEMA_SQL: string[] = [
     product_id INTEGER NOT NULL REFERENCES products(id),
     PRIMARY KEY (user_id, product_id)
   )`,
+  `CREATE TABLE IF NOT EXISTS returns (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id INTEGER,
+    product_name TEXT NOT NULL,
+    customer_name TEXT NOT NULL DEFAULT '',
+    amount REAL NOT NULL DEFAULT 0,
+    reason TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'bekliyor',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
 ];
 
 type DbLike = {

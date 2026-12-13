@@ -17,6 +17,7 @@ import {
   AlertCircle, Clock, Truck,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/lib/auth-context";
 
 const RETURNABLE_ORDERS = [
   {
@@ -57,6 +58,7 @@ type Step = "select" | "form" | "success";
 
 export default function IadePage() {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [step, setStep] = useState<Step>("select");
   const [selectedOrder, setSelectedOrder] = useState<string>("");
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
@@ -81,6 +83,27 @@ export default function IadePage() {
     }
     setIsSubmitting(true);
     await new Promise((r) => setTimeout(r, 1500));
+    // Talebi admin iade kuyruğuna yaz (seçili her ürün için kayıt)
+    try {
+      const ogeler = order
+        ? order.items.filter((i) => selectedItems.length === 0 || selectedItems.includes(i.id))
+        : [];
+      await Promise.all(
+        ogeler.map((i) =>
+          fetch("/api/db/iadeler", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              orderId: null,
+              productName: i.name,
+              customerName: user?.name || user?.piUsername || "Üye",
+              amount: i.price * (i.qty || 1),
+              reason: `${returnType === "iade" ? "İade" : "Değişim"}: ${reason}${description ? " — " + description : ""}`,
+            }),
+          }).catch(() => null)
+        )
+      );
+    } catch {}
     const ref = `RET-${Date.now().toString().slice(-6)}`;
     setReferenceNo(ref);
     setIsSubmitting(false);

@@ -1417,9 +1417,9 @@ function ApplicationsSection({ applications, setApplications, adminKimlik }: { a
 }
 
 // ─── Returns ──────────────────────────────────────────────────────────────────
-function ReturnsSection({ refunds, setRefunds }: { refunds:Refund[]; setRefunds:React.Dispatch<React.SetStateAction<Refund[]>> }) {
+function ReturnsSection({ refunds, setRefunds, onDbStatus }: { refunds:Refund[]; setRefunds:React.Dispatch<React.SetStateAction<Refund[]>>; onDbStatus?: (id:string, onay:boolean)=>void }) {
   const { toast } = useToast();
-  const update = (id:string, s:"onaylandi"|"reddedildi") => { setRefunds(prev=>prev.map(r=>r.id===id?{...r,status:s}:r)); toast({title:s==="onaylandi"?"İade onaylandı":"İade reddedildi"}); };
+  const update = (id:string, s:"onaylandi"|"reddedildi") => { setRefunds(prev=>prev.map(r=>r.id===id?{...r,status:s}:r)); onDbStatus?.(id, s==="onaylandi"); toast({title:s==="onaylandi"?"İade onaylandı":"İade reddedildi"}); };
   const sStyle: Record<string,string> = { bekliyor:"bg-amber-100 text-amber-700", onaylandi:"bg-green-100 text-green-700", reddedildi:"bg-red-100 text-red-700" };
   const sLabel: Record<string,string> = { bekliyor:"Bekliyor", onaylandi:"Onaylandı", reddedildi:"Reddedildi" };
   return (
@@ -2132,6 +2132,28 @@ export default function AdminPage() {
         }
       })
       .catch(() => {});
+    // İade kuyruğu (gerçek DB kayıtları)
+    fetch("/api/db/iadeler", {
+      headers: { "x-admin-email": ADMIN_EMAIL.email, "x-admin-password": ADMIN_EMAIL.password },
+    })
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.ok && Array.isArray(j.iadeler) && j.iadeler.length) {
+          setRefunds(
+            j.iadeler.map((i: any) => ({
+              id: String(i.id),
+              orderId: i.order_id ? `#${i.order_id}` : "—",
+              user: i.customer_name || "Üye",
+              product: i.product_name,
+              amount: Number(i.amount) || 0,
+              reason: i.reason || "",
+              status: i.status === "onaylandi" || i.status === "reddedildi" ? i.status : "bekliyor",
+              date: (i.created_at || "").slice(0, 10),
+            }))
+          );
+        }
+      })
+      .catch(() => {});
     try {
       const raw = localStorage.getItem("seller_applications");
       if (raw) {
@@ -2185,6 +2207,16 @@ export default function AdminPage() {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: Number(id), status: aktif ? "active" : "draft", email: user, password: pass }),
+    }).catch(() => {});
+  };
+
+  // DB iade durumu kalıcılaştırma (admin yetkisiyle PATCH)
+  const dbIadeGuncelle = (id: string, onay: boolean) => {
+    if (!/^\d+$/.test(id)) return;
+    fetch("/api/db/iadeler", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: Number(id), status: onay ? "onaylandi" : "reddedildi", email: user, password: pass }),
     }).catch(() => {});
   };
 
@@ -2449,7 +2481,7 @@ export default function AdminPage() {
           {section==="sellers"       && <div className="space-y-4"><SellersSection sellers={sellers} setSellers={setSellers}/><AdminSellerComparison /><AdminPaymentCalendar /><AdminCommissionSim /></div>}
           {section==="members"       && <div className="space-y-4"><MembersSection members={members} setMembers={setMembers} onOpenDetail={(m)=>{ setSelectedMember(m); setMemberDetailOpen(true); }}/><AdminCustomerLifecycle /><AdminHelpdesk /></div>}
           {section==="applications"  && <ApplicationsSection applications={applications} setApplications={setApplications} adminKimlik={{ email: ADMIN_EMAIL.email, password: ADMIN_EMAIL.password }}/>}
-          {section==="returns"       && <ReturnsSection      refunds={refunds}     setRefunds={setRefunds}/>}
+          {section==="returns"       && <ReturnsSection      refunds={refunds}     setRefunds={setRefunds} onDbStatus={dbIadeGuncelle}/>}
           {section==="finance"       && <div className="space-y-4"><FinanceSection payments={payments} setPayments={setPayments}/><AdminFinanceAdvanced /><AdminPricingRules /></div>}
           {section==="coupons"       && <CouponsSection      coupons={coupons}     setCoupons={setCoupons}/>}
           {section==="reports"       && <div className="space-y-4"><ReportsSection/><AdminPredictiveSales /><AdminServiceHealth /><AdminReportExport /></div>}

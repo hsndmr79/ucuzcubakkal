@@ -302,7 +302,20 @@ export function UyeFloating() {
                       {iadeOnayi && (
                         <button
                           type="button"
-                          onClick={() => handleSend("Evet, ORD-002 için iade başlatıyorum, onaylıyorum")}
+                          onClick={() => {
+                            fetch("/api/db/iadeler", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                orderId: null,
+                                productName: "Seramik Vazo - Turkuaz",
+                                customerName: user?.name || user?.piUsername || "Üye",
+                                amount: 104,
+                                reason: "Umay tek dokunuş iade",
+                              }),
+                            }).catch(() => {});
+                            handleSend("Evet, ORD-002 için iade başlatıyorum, onaylıyorum");
+                          }}
                           className="text-[10px] font-black bg-red-500 text-white px-2 py-1 rounded-full active:scale-95 transition"
                         >
                           İadeyi Başlat (ORD-002)
