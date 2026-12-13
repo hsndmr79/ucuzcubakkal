@@ -162,7 +162,12 @@ export async function adminYetki(authorization?: string, email?: string, passwor
   }
   if (authorization?.startsWith("Bearer ")) {
     const u = await sessionKullanici(authorization.slice(7));
-    if (u && ["admin", "artisan", "yonetici", "moderator", "destek"].includes(u.role)) return true;
+    if (u) {
+      // Ana yönetici hesabı (ADMIN_EMAIL) DB rolü artisan olsa da tam yetkilidir
+      if (u.email.toLocaleLowerCase("tr-TR") === adminEmail.toLocaleLowerCase("tr-TR")) return true;
+      // Satıcı (artisan) rolü tek başına yönetici sayılmaz
+      if (["admin", "yonetici", "moderator", "destek"].includes(u.role)) return true;
+    }
   }
   return false;
 }
