@@ -46,7 +46,41 @@ export default function ProductDetailPage() {
   const [reviewPhotoIndex, setReviewPhotoIndex] = useState<{ reviewId: number; photoIdx: number } | null>(null);
 
   const productId = String(params.id);
-  const product = CATALOG[productId] || CATALOG["1"];
+  const katalogUrunu = CATALOG[productId] || CATALOG["1"];
+
+  // Satıcının veritabanına girdiği ürün varsa aynı id ile gövdeyi DB verisi gösterir
+  const [dbUrunu, setDbUrunu] = useState<any>(null);
+  useEffect(() => {
+    let iptal = false;
+    fetch("/api/db/urunler")
+      .then((r) => r.json())
+      .then((j) => {
+        if (iptal || !j?.ok) return;
+        const bulunan = (j.urunler as any[]).find((u) => String(u.id) === productId);
+        if (bulunan) setDbUrunu(bulunan);
+      })
+      .catch(() => {});
+    return () => {
+      iptal = true;
+    };
+  }, [productId]);
+
+  const product = dbUrunu
+    ? {
+        ...katalogUrunu,
+        id: String(dbUrunu.id),
+        name: dbUrunu.name,
+        description: dbUrunu.description || katalogUrunu.description,
+        price: Number(dbUrunu.price) || katalogUrunu.price,
+        originalPrice: Number(dbUrunu.price) || katalogUrunu.originalPrice,
+        discount: 0,
+        images: dbUrunu.image ? [dbUrunu.image] : katalogUrunu.images,
+        rating: Number(dbUrunu.rating) || katalogUrunu.rating,
+        stock: Number(dbUrunu.stock) || katalogUrunu.stock,
+        category: dbUrunu.category || katalogUrunu.category,
+        seller: { ...katalogUrunu.seller, name: dbUrunu.seller_name || katalogUrunu.seller.name },
+      }
+    : katalogUrunu;
 
   useEffect(() => {
     if (product) {

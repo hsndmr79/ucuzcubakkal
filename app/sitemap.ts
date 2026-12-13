@@ -56,19 +56,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
-  // Ürünler: katalog (demo) + veritabanı ürünleri (varsa)
-  const urunIdleri = new Set<string>(Object.keys(CATALOG));
+  // Ürünler: katalog (demo) + satıcıların girdiği veritabanı ürünleri.
+  // Satıcı ürünlerinde created_at varsa gerçek eklenme tarihi lastModified olur.
+  const urunIdleri = new Map<string, Date>(Object.keys(CATALOG).map((id) => [id, suAn]));
   try {
     const db = getDb();
-    const satirlar = db.prepare("SELECT id FROM products").all() as Array<{ id: number | string }>;
-    for (const s of satirlar) urunIdleri.add(String(s.id));
+    let satirlar: Array<{ id: number | string; created_at?: string | null }> = [];
+    try {
+      satirlar = db.prepare("SELECT id, created_at FROM products").all() as Array<{ id: number | string; created_at?: string | null }>;
+    } catch {
+      satirlar = db.prepare("SELECT id FROM products").all() as Array<{ id: number | string }>;
+    }
+    for (const s of satirlar) {
+      const d = s.created_at ? new Date(s.created_at) : suAn;
+      urunIdleri.set(String(s.id), isNaN(d.getTime()) ? suAn : d);
+    }
   } catch {
     /* DB yoksa katalog yeterli */
   }
-  for (const urunId of urunIdleri) {
+  for (const [urunId, tarih] of urunIdleri) {
     yollar.push({
       url: `${SITE_URL}/urun/${urunId}`,
-      lastModified: suAn,
+      lastModified: tarih,
       changeFrequency: "weekly",
       priority: 0.8,
     });
