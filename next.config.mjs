@@ -9,7 +9,8 @@ const nextConfig = {
     ignoreBuildErrors: false,
   },
   images: {
-    unoptimized: true,
+    remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }],
+    formats: ["image/webp"],
   },
   async headers() {
     return [

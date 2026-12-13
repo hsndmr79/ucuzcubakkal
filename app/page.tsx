@@ -43,6 +43,7 @@ import {
   X,
 } from "lucide-react";
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import { useCart } from "@/lib/cart-context";
 import { useAuth } from "@/lib/auth-context";
 import { Header } from "@/components/header";
@@ -195,11 +196,14 @@ function HeroCarousel() {
           style={{ background: `linear-gradient(135deg, ${b.from}, ${b.to})` }}
         >
           {/* Background image */}
-          <img
+          <Image
             src={b.img}
             alt=""
             aria-hidden
-            className="absolute inset-0 w-full h-full object-cover mix-blend-overlay opacity-20"
+            fill
+            priority={i === 0}
+            sizes="100vw"
+            className="object-cover mix-blend-overlay opacity-20"
           />
 
           {/* Subtle bottom fade */}
@@ -311,11 +315,13 @@ function ProductCard({ product }: { product: Product }) {
       <Card className="overflow-hidden group cursor-pointer border-border hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 bg-card h-full flex flex-col">
         {/* Image */}
         <div className="relative aspect-[4/5] overflow-hidden bg-muted flex-shrink-0">
-          <img
+          <Image
             src={product.image}
             alt={product.name}
+            fill
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
             onError={(e) => { const t = e.currentTarget; if (!t.src.endsWith(".svg")) t.src = `/urunler/${product.id}.svg`; }}
-            className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
+            className="object-cover group-hover:scale-105 transition-transform duration-300"
           />
           {badge && (
             <Badge className={`absolute top-2 left-2 text-[10px] px-1.5 py-0.5 font-bold rounded-md ${badge.cls}`}>
@@ -436,7 +442,7 @@ export default function HomePage() {
 
   const urunSatiri = (p: (typeof ALL_PRODUCTS)[number]) => (
     <Link key={p.id} href={`/urun/${p.id}`} onClick={() => setAcikHikaye(null)} className="flex items-center gap-3 rounded-2xl border border-border p-2.5 hover:bg-muted/50 transition">
-      <img src={p.image} alt={p.name} className="h-12 w-12 rounded-xl object-cover flex-shrink-0" />
+      <Image src={p.image} alt={p.name} width={48} height={48} className="h-12 w-12 rounded-xl object-cover flex-shrink-0" />
       <span className="flex-1 min-w-0">
         <span className="block text-sm font-bold leading-tight line-clamp-2">{p.name}</span>
         <span className="block text-[11px] text-muted-foreground">{p.seller}</span>
@@ -452,7 +458,9 @@ export default function HomePage() {
     if (id === "gunun") {
       return (
         <div>
-          <img src={gununFirsati.image} alt={gununFirsati.name} className="h-52 w-full object-cover" />
+          <div className="relative h-52 w-full">
+            <Image src={gununFirsati.image} alt={gununFirsati.name} fill sizes="(max-width: 640px) 100vw, 384px" className="object-cover" />
+          </div>
           <div className="p-4">
             <p className="font-black text-base leading-snug">{gununFirsati.name}</p>
             <p className="text-xs text-muted-foreground mt-1">
@@ -582,7 +590,7 @@ export default function HomePage() {
         {/* ── Kişisel karşılama şeridi ── */}
         <section className="px-4 pt-3">
           <div className="bg-card border border-border rounded-2xl px-4 py-3 flex items-center gap-3">
-            <img src="/asistan-profil.jpg" alt="Umay" className="h-11 w-11 rounded-full object-cover ring-2 ring-primary/30 flex-shrink-0" />
+            <Image src="/asistan-profil.jpg" alt="Umay" width={44} height={44} priority className="h-11 w-11 rounded-full object-cover ring-2 ring-primary/30 flex-shrink-0" />
             <div className="flex-1 min-w-0">
               <p className="font-black text-sm leading-tight truncate">
                 {selamlama}
@@ -702,7 +710,7 @@ export default function HomePage() {
                       className={`${cat.color} ${cat.ring} ring-1 h-16 w-16 sm:h-20 sm:w-20 rounded-full flex items-center justify-center overflow-hidden relative flex-shrink-0 shadow-md transition-transform group-hover:scale-105`}
                     >
                       <Icon className={`h-7 w-7 ${cat.iconColor}`} />
-                      <img src={cat.img} alt={cat.name} loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 h-full w-full object-cover" />
+                      <Image src={cat.img} alt={cat.name} fill sizes="(max-width: 640px) 33vw, (max-width: 1024px) 25vw, 16vw" onError={(e) => { e.currentTarget.style.display = "none"; }} className="object-cover" />
                     </div>
                     <span className="text-[11px] sm:text-xs font-bold leading-tight text-foreground group-hover:text-primary transition-colors">
                       {cat.name}
@@ -790,11 +798,13 @@ export default function HomePage() {
                 <Link key={product.id} href={`/urun/${product.id}`} className="flex-shrink-0 w-[130px] sm:w-[160px]">
                   <div className="p-3 hover:bg-muted/40 transition-colors group h-full">
                     <div className="relative aspect-square overflow-hidden rounded-xl bg-muted mb-2">
-                      <img
+                      <Image
                         src={product.image}
                         alt={product.name}
+                        fill
+                        sizes="(max-width: 640px) 130px, 160px"
                         onError={(e) => { const t = e.currentTarget; if (!t.src.endsWith(".svg")) t.src = `/urunler/${product.id}.svg`; }}
-                        className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
+                        className="object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                       <div className="absolute top-1.5 left-1.5 bg-destructive text-destructive-foreground text-[10px] font-black px-1.5 py-0.5 rounded-md">
                         %{product.discount}
@@ -820,7 +830,7 @@ export default function HomePage() {
               <p className="text-xs font-black tabular-nums bg-white/15 rounded-full px-2.5 py-1">Bitiş: {gunSayim}</p>
             </div>
             <Link href={`/urun/${gununFirsati.id}`} className="flex items-center gap-4 p-4">
-              <img src={gununFirsati.image} alt={gununFirsati.name} className="h-20 w-20 rounded-2xl object-cover flex-shrink-0" />
+              <Image src={gununFirsati.image} alt={gununFirsati.name} width={80} height={80} className="h-20 w-20 rounded-2xl object-cover flex-shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="font-bold text-sm leading-snug line-clamp-2">{gununFirsati.name}</p>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
