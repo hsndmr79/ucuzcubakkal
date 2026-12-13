@@ -735,7 +735,7 @@ export default function HomePage() {
                   </div>
                   <div className="text-center">
                     <p className="text-[10px] sm:text-[11px] font-black leading-tight text-foreground group-hover:text-primary transition-colors line-clamp-2">{label}</p>
-                    {sub && <p className="text-[9px] sm:text-[10px] leading-tight font-semibold text-muted-foreground line-clamp-1">{sub}</p>}
+                    {sub && <p className="text-[9px] sm:text-[10px] leading-tight font-semibold text-muted-foreground line-clamp-2">{sub}</p>}
                   </div>
                 </div>
               </Link>
