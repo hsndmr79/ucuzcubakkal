@@ -9,6 +9,7 @@ import { AdminAIAssistant } from "@/components/admin-ai-assistant";
 import { AdminCampaign } from "@/components/admin-campaign";
 import { AdminPerformance } from "@/components/admin-performance";
 import { AdminCommandPalette } from "@/components/admin-command-palette";
+import { UcbLogo } from "@/components/ucb-logo";
 import { AdminUserDetail } from "@/components/admin-user-detail";
 import { AdminFinanceAdvanced } from "@/components/admin-finance-advanced";
 import { AdminContentManager } from "@/components/admin-content-manager";
@@ -2048,10 +2049,8 @@ export default function AdminPage() {
   const SidebarContent = ({ collapsed = false }: { collapsed?: boolean }) => (
     <div className="flex flex-col h-full">
       <div className={`border-b border-border flex items-center ${collapsed ? "p-3 justify-center" : "p-4 gap-3"}`}>
-        <div className="w-8 h-8 rounded-xl bg-primary flex items-center justify-center flex-shrink-0">
-          <span className="text-white font-bold text-sm">U</span>
-        </div>
-        {!collapsed && <div><p className="font-bold text-sm leading-tight">Ucuzcubakkal</p><p className="text-xs text-muted-foreground">Admin Paneli</p></div>}
+        <UcbLogo size="sm" iconOnly={collapsed} asLink={false} className="flex-shrink-0" />
+        {!collapsed && <p className="text-xs text-muted-foreground">Admin Paneli</p>}
       </div>
       <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-4">
         {navGroups.map(group=>(
@@ -2095,7 +2094,7 @@ export default function AdminPage() {
       <Card className="w-full max-w-sm shadow-lg border-0">
         <CardContent className="p-8">
           <div className="text-center mb-8">
-            <img src="/logo-simge.png" alt="Ucuzcubakkal" className="h-16 w-auto mx-auto mb-4 object-contain" />
+            <div className="flex justify-center mb-5"><UcbLogo size="lg" asLink={false} /></div>
             <h1 className="text-xl font-bold">Admin Girişi</h1>
             <p className="text-sm text-muted-foreground mt-1">Yönetim paneline erişmek için giriş yapın</p>
           </div>

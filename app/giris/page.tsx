@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, AlertCircle, CheckCircle2, Sparkles, Shield, Zap, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
+import { UcbLogo } from "@/components/ucb-logo";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -27,10 +28,10 @@ export default function LoginPage() {
       <div className="flex-1 flex flex-col items-center justify-center px-4 py-12">
         {/* Logo ve başlık */}
         <div className="text-center mb-10">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 mb-4">
-            <span className="text-3xl font-serif font-bold text-primary">U</span>
+          <div className="mb-4">
+            <UcbLogo size="lg" asLink={false} />
           </div>
-          <h1 className="font-serif text-3xl font-bold text-foreground mb-2">Ucuzcubakkal</h1>
+          <h1 className="sr-only">Ucuzcubakkal</h1>
           <p className="text-muted-foreground text-sm max-w-xs mx-auto leading-relaxed">
             Pi topluluğu için global alışveriş platformu. Pi hesabınızla saniyeler içinde giriş yapın.
           </p>
