@@ -181,10 +181,10 @@
 /* Umay alt menü düğmesi: gif gibi nazik zıplama */
 @keyframes umayZipla {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
+  50% { transform: translateY(-5px); }
 }
 .umay-zipla {
-  animation: umayZipla 1.6s ease-in-out infinite;
+  animation: umayZipla 1.4s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
   .umay-zipla { animation: none; }
