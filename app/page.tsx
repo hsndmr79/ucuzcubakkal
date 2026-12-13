@@ -664,6 +664,17 @@ export default function HomePage() {
           <RecentlyViewed />
         </div>
 
+        {/* Fiyatını Sen Söyle bannerı */}
+        <section className="px-4 pt-6">
+          <Link href="/fiyatini-soyle" className="pi-gradient text-white rounded-2xl px-5 py-5 flex items-center gap-4">
+            <div className="flex-1 min-w-0">
+              <p className="font-black text-lg leading-tight">Fiyatını Sen Söyle</p>
+              <p className="text-sm text-white/85 leading-snug mt-1">Bütçeni belirle, satıcılar senin için yarışsın. En ucuz teklifi kabul et!</p>
+            </div>
+            <span className="bg-white text-primary text-sm font-black px-4 py-2.5 rounded-full flex-shrink-0">Teklif Ver</span>
+          </Link>
+        </section>
+
         {/* ── Keşif / SEO Metni (Trendyol düzeni) ── */}
         <section className="px-4 py-6">
           <div className="max-w-3xl">
@@ -671,7 +682,8 @@ export default function HomePage() {
             <p className="text-sm text-muted-foreground leading-relaxed mb-3">
               Ucuzcubakkal; elektronikten modaya, ev yaşamından süpermarkete binlerce ürünü tek platformda sunar.
               Kadın, erkek, anne ve çocuk, ev ve mobilya, kozmetik, ayakkabı ve çanta, elektronik, spor ve outdoor
-              kategorilerinde güvenilir satıcılardan alışveriş yapabilirsiniz.
+              kategorilerinde güvenilir satıcılardan alışveriş yapabilirsiniz. Ödemelerin tamamı Pi (π) ile yapılır;
+              paran, teslim onayına kadar Güvenli Emanet'te güvende bekler.
             </p>
             <p className="text-sm text-muted-foreground leading-relaxed">
               Popüler kategoriler:{" "}

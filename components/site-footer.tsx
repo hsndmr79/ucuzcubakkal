@@ -68,7 +68,7 @@ export function SiteFooter() {
               <UcbLogo size="sm" />
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed mb-3">
-              Türkiye'nin online alışveriş platformu. Dünyanın dört bir yanındaki alıcılar ve satıcıları güvenli, hızlı ve şeffaf bir alışveriş deneyiminde buluşturuyoruz.
+              Türkiye'nin online alışveriş platformu. Dünyanın dört bir yanındaki alıcılar ve satıcıları güvenli, hızlı ve şeffaf bir alışveriş deneyiminde buluşturuyoruz. Ödemeler yalnızca Pi (π) ile yapılır.
             </p>
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <span className="inline-block h-2 w-2 rounded-full bg-green-500 animate-pulse" />

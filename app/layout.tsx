@@ -43,22 +43,22 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: "Ucuzcubakkal — Global E-Ticaret Platformu",
+    default: "Ucuzcubakkal — Pi (π) ile Alışverişin Pazaryeri",
     template: "%s | Ucuzcubakkal",
   },
-  description: "Milyonlarca ürün, yüz binlerce satıcı. Elektronikten modaya, ev dekorasyonundan gıdaya — her şey Ucuzcubakkal'da.",
+  description: "Elektronikten modaya, evden gıdaya milyonlarca ürün ve yüz binlerce satıcı. Tümü Pi (π) ile, Güvenli Emanet güvencesiyle Ucuzcubakkal'da.",
   manifest: "/manifest.json",
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     siteName: "Ucuzcubakkal",
-    title: "Ucuzcubakkal — Global E-Ticaret Platformu",
-    description: "Milyonlarca ürün, yüz binlerce satıcı.",
+    title: "Ucuzcubakkal — Pi (π) ile Alışverişin Pazaryeri",
+    description: "Milyonlarca ürün, yüz binlerce satıcı. Ödemeler yalnızca Pi (π) ile.",
   },
   twitter: {
     card: "summary_large_image",
     title: "Ucuzcubakkal",
-    description: "Global e-ticaret platformu — güvenle alışveriş yapın.",
+    description: "Pi (π) ile alışverişin pazaryeri — Güvenli Emanet ile güvenle alışveriş yapın.",
   },
   appleWebApp: {
     capable: true,

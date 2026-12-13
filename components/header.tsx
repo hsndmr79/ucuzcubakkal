@@ -363,6 +363,7 @@ export function Header({ showBack = false, title }: HeaderProps) {
       <div className="bg-primary text-primary-foreground text-xs font-medium hidden md:block">
         <div className="container mx-auto px-4 h-10 flex items-center justify-end gap-4">
           <nav className="flex items-center gap-3 flex-shrink-0 [&_button]:min-h-0 [&_button]:text-white" aria-label="Hızlı işlemler">
+            <Link href="/fiyatini-soyle" className="hover:underline hidden lg:inline">Fiyatını Söyle</Link>
             <Link href="/basvuru" className="hover:underline hidden lg:inline">Satıcı Ol</Link>
             <Link href="/yardim" className="hover:underline hidden lg:inline">Yardım</Link>
             <Link href="/bildirimler" aria-label="Bildirimler" className="hover:opacity-80 inline-flex">
@@ -439,6 +440,7 @@ export function Header({ showBack = false, title }: HeaderProps) {
                       <ThemeToggle variant="full" />
                       <div className="border-t border-border my-3" />
                       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Kurumsal</p>
+                      <Link href="/fiyatini-soyle" className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-accent transition-colors text-sm font-medium">Fiyatını Söyle</Link>
                       <Link href="/hakkimizda" className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-accent transition-colors text-sm font-medium">Hakkımızda</Link>
                       <Link href="/iletisim" className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-accent transition-colors text-sm font-medium">İletişim</Link>
                       <Link href="/yardim" className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-accent transition-colors text-sm font-medium">Yardım Merkezi</Link>
