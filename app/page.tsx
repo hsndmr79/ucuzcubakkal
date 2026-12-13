@@ -660,12 +660,12 @@ export default function HomePage() {
             ].map(({ icon: Icon, label, sub, href, cls, img }) => (
               <Link key={label} href={href} className="flex-shrink-0 snap-start group">
                 <div className="flex flex-col items-center gap-1.5 w-[80px]">
-                  <div className={`mt-1 bg-gradient-to-br ${cls} h-12 w-12 sm:h-14 sm:w-14 rounded-full text-white flex items-center justify-center active:scale-90 transition-all shadow-md ring-2 ring-white group-hover:scale-105`}>
+                  <div className={`mt-1 ${img === "/asistan-profil.jpg" ? "bg-gradient-to-tr from-amber-400 via-fuchsia-500 to-violet-600 p-[3px] h-14 w-14 sm:h-16 sm:w-16" : `bg-gradient-to-br ${cls} h-12 w-12 sm:h-14 sm:w-14`} rounded-full text-white flex items-center justify-center active:scale-90 transition-all shadow-md ring-2 ring-white group-hover:scale-105`}>
                     {img ? (
                       <img
                         src={img}
                         alt={img === "/asistan-profil.jpg" ? "Umay" : "Pi resmi amblemi"}
-                        className={img === "/asistan-profil.jpg" ? "h-full w-full object-cover" : "h-7 w-7 sm:h-8 sm:w-8 object-contain drop-shadow"}
+                        className={img === "/asistan-profil.jpg" ? "h-full w-full rounded-full object-cover border-2 border-background" : "h-7 w-7 sm:h-8 sm:w-8 object-contain drop-shadow"}
                       />
                     ) : (
                       <Icon className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.2} fill={label === "Sana Özel" ? "currentColor" : "none"} />
