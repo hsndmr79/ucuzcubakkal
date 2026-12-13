@@ -1906,7 +1906,7 @@ function SettingsSection({ token }: { token?: string }) {
     siteName:"Ucuzcubakkal", siteDesc:"Elektronikten modaya tüm kategorilerde milyonlarca ürün; ödemeler yalnızca Pi (π) ile, Güvenli Emanet güvencesiyle.", contactEmail:"destek@ucuzcubakkal.com", supportPhone:"0850 123 4567",
     maxProductImages:8, minOrderAmount:10, autoApproveProducts:false, maintenanceMode:false,
     emailNotifs:true, orderNotifs:true, sellerNotifs:true, refundNotifs:true, smsNotifs:false,
-    piWallet:"GBST...UCB7", piAutoSettle:true, smtpHost:"", smtpUser:"", apiKey:"ucb_live_sk_2026_xK9mP3nR7qW2", webhookUrl:"https://ucuzcubakkal.com/api/webhook",
+    piWallet:"GBST...UCB7", piAutoSettle:true, smtpHost:"", smtpUser:"", apiKey:"", webhookUrl:"https://ucuzcubakkal.com/api/webhook",
   });
   const ss = (k:string, v:unknown) => setS(prev=>({...prev,[k]:v}));
   const { toast } = useToast();
