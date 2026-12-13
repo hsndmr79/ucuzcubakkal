@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { getDb, adminYetki } from "@/lib/db";
 
 // Admin paneli için kullanıcı listesi (üyeler + satıcılar tek kaynaktan).
 // Yetki: x-admin-email / x-admin-password başlıkları (demo: ana hesap; üretimde ortam değişkenleri).
 export async function GET(request: NextRequest) {
-  const adminEmail = process.env.ADMIN_EMAIL || "seyirevihasan@gmail.com";
-  const adminPassword = process.env.ADMIN_PASSWORD || "12345678";
-  const e = request.headers.get("x-admin-email") || "";
-  const p = request.headers.get("x-admin-password") || "";
-  if (e !== adminEmail || p !== adminPassword) {
+  const yetkili = adminYetki(
+    request.headers.get("authorization") || undefined,
+    request.headers.get("x-admin-email") || undefined,
+    request.headers.get("x-admin-password") || undefined
+  );
+  if (!yetkili) {
     return NextResponse.json({ ok: false, error: "Admin yetkisi gerekli" }, { status: 401 });
   }
 

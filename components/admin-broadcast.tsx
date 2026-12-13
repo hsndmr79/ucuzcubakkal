@@ -41,7 +41,7 @@ const statusColor: Record<string, string> = {
 };
 const statusLabel: Record<string, string> = { gonderildi: "Gönderildi", taslak: "Taslak", planli: "Planlı" };
 
-export function AdminBroadcast({ memberCount, sellerCount, adminKimlik }: { memberCount: number; sellerCount: number; adminKimlik?: { email: string; password: string } }) {
+export function AdminBroadcast({ memberCount, sellerCount, token }: { memberCount: number; sellerCount: number; token?: string }) {
   const [campaigns, setCampaigns] = useState<Campaign[]>(INIT_CAMPAIGNS);
   const [form, setForm] = useState({ title: "", message: "", channel: "push", target: "all", scheduleDate: "", scheduleTime: "" });
   const [preview, setPreview] = useState(false);
@@ -52,9 +52,9 @@ export function AdminBroadcast({ memberCount, sellerCount, adminKimlik }: { memb
 
   // Geçmiş duyuruları DB'den yükle (varsa örnek kayıtların yerine geçer)
   useEffect(() => {
-    if (!adminKimlik) return;
+    if (!token) return;
     fetch("/api/db/bildirimler", {
-      headers: { "x-admin-email": adminKimlik.email, "x-admin-password": adminKimlik.password },
+      headers: { Authorization: `Bearer ${token}` },
     })
       .then((r) => r.json())
       .then((j) => {
@@ -90,13 +90,11 @@ export function AdminBroadcast({ memberCount, sellerCount, adminKimlik }: { memb
     setCampaigns(p => [newC, ...p]);
     setForm({ title: "", message: "", channel: "push", target: "all", scheduleDate: "", scheduleTime: "" });
     // Gerçek gönderim: bildirim kaydını DB'ye yaz (uygulama içi kanalda üyeler görür)
-    if (adminKimlik) {
+    if (token) {
       fetch("/api/db/bildirimler", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({
-          adminEmail: adminKimlik.email,
-          adminPassword: adminKimlik.password,
           title: newC.title,
           body: newC.message,
           channel: form.channel,

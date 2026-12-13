@@ -1,17 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { getDb, adminYetki } from "@/lib/db";
 
 // Bildirimler: admin duyurusu gönderir, üyeler kendine uygunları görür.
 // GET: admin başlıklarıyla (tümü) veya ?userId=&role= ile üye görünümü.
 // POST: admin yetkisiyle yeni duyuru/bildirim oluşturur.
 
-const adminEmail = () => process.env.ADMIN_EMAIL || "seyirevihasan@gmail.com";
-const adminPassword = () => process.env.ADMIN_PASSWORD || "12345678";
-
 function isAdminHeader(request: NextRequest): boolean {
-  return (
-    request.headers.get("x-admin-email") === adminEmail() &&
-    request.headers.get("x-admin-password") === adminPassword()
+  return adminYetki(
+    request.headers.get("authorization") || undefined,
+    request.headers.get("x-admin-email") || undefined,
+    request.headers.get("x-admin-password") || undefined
   );
 }
 
@@ -38,9 +36,11 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
-  const isAdmin =
-    (body.adminEmail || "").toString() === adminEmail() &&
-    (body.adminPassword || "").toString() === adminPassword();
+  const isAdmin = adminYetki(
+    request.headers.get("authorization") || undefined,
+    (body.adminEmail || "").toString() || undefined,
+    (body.adminPassword || "").toString() || undefined
+  );
   if (!isAdmin) {
     return NextResponse.json({ ok: false, error: "Admin yetkisi gerekli" }, { status: 401 });
   }

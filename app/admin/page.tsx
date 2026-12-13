@@ -101,9 +101,6 @@ interface Application {
 interface LogEntry { id:string; admin:string; action:string; target:string; ip:string; time:string; level:"info"|"warning"|"error"; module:string; }
 interface Payment  { id:string; seller:string; amount:number; period:string; status:"bekliyor"|"odendi"|"beklemede"; date:string; bank?:string; }
 
-const CREDS = { username: "hanedan", password: "753159" };
-// Ana hesap (e-posta ile giriş) — demo satıcı hesabı aynı zamanda admin olarak tanımlı
-const ADMIN_EMAIL = { email: "seyirevihasan@gmail.com", password: "12345678" };
 
 // ─── Mock Data ────────────────────────────────────────────────────────────────
 const MONTHLY = [
@@ -1124,7 +1121,7 @@ function MembersSection({ members, setMembers, onOpenDetail }: { members:Member[
 }
 
 // ─── Applications ─────────────────────────────────────────────────────────────
-function ApplicationsSection({ applications, setApplications, adminKimlik }: { applications:Application[]; setApplications:React.Dispatch<React.SetStateAction<Application[]>>; adminKimlik?: { email:string; password:string } }) {
+function ApplicationsSection({ applications, setApplications, token }: { applications:Application[]; setApplications:React.Dispatch<React.SetStateAction<Application[]>>; token?: string }) {
   const [detail, setDetail]     = useState<Application|null>(null);
   const [note,   setNote]       = useState("");
   const [filter, setFilter]     = useState<"tumu"|Application["status"]>("tumu");
@@ -1135,15 +1132,13 @@ function ApplicationsSection({ applications, setApplications, adminKimlik }: { a
     setApplications(prev => prev.map(a => a.id===id ? { ...a, status, adminNote: adminNote ?? a.adminNote } : a));
     if (detail?.id === id) setDetail(prev => prev ? { ...prev, status, adminNote: adminNote ?? prev.adminNote } : prev);
     // Onayda satıcı hesabını gerçekten oluştur (mevcutsa dokunma)
-    if (status === "onaylandi" && adminKimlik) {
+    if (status === "onaylandi" && token) {
       const basvuru = applications.find(a => a.id === id);
       if (basvuru?.email) {
         fetch("/api/admin/satici-olustur", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
           body: JSON.stringify({
-            adminEmail: adminKimlik.email,
-            adminPassword: adminKimlik.password,
             email: basvuru.email,
             name: basvuru.storeName || basvuru.name,
             piUsername: basvuru.piUsername || "",
@@ -1875,7 +1870,7 @@ function LogsSection({ logs }: { logs:LogEntry[] }) {
 }
 
 // ─── Settings ─────────────────────────────────────────────────────────────────
-function SettingsSection({ adminKimlik }: { adminKimlik?: { email: string; password: string } }) {
+function SettingsSection({ token }: { token?: string }) {
   const [s, setS] = useState({
     siteName:"Ucuzcubakkal", siteDesc:"Elektronikten modaya tüm kategorilerde milyonlarca ürün; ödemeler yalnızca Pi (π) ile, Güvenli Emanet güvencesiyle.", contactEmail:"destek@ucuzcubakkal.com", supportPhone:"0850 123 4567",
     maxProductImages:8, minOrderAmount:10, autoApproveProducts:false, maintenanceMode:false,
@@ -1887,9 +1882,9 @@ function SettingsSection({ adminKimlik }: { adminKimlik?: { email: string; passw
 
   // Kayıtlı ayarları yükle (varsa varsayılanların üzerine yazar; apiKey hariç)
   useEffect(() => {
-    if (!adminKimlik) return;
+    if (!token) return;
     fetch("/api/db/ayarlar", {
-      headers: { "x-admin-email": adminKimlik.email, "x-admin-password": adminKimlik.password },
+      headers: { Authorization: `Bearer ${token}` },
     })
       .then((r) => r.json())
       .then((j) => {
@@ -1903,16 +1898,12 @@ function SettingsSection({ adminKimlik }: { adminKimlik?: { email: string; passw
   }, []);
 
   const save = () => {
-    if (adminKimlik) {
+    if (token) {
       const { apiKey: _apiKey, ...kaydedilecek } = s;
       fetch("/api/db/ayarlar", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          adminEmail: adminKimlik.email,
-          adminPassword: adminKimlik.password,
-          ayarlar: kaydedilecek,
-        }),
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ ayarlar: kaydedilecek }),
       }).catch(() => {});
     }
     toast({title:"Ayarlar kaydedildi"});
@@ -2119,6 +2110,7 @@ function AdminGoruslerSection() {
 // ─── Main Admin Page ──────────────────────────────────────────────────────────
 export default function AdminPage() {
   const [authed,  setAuthed]  = useState(false);
+  const [adminToken, setAdminToken] = useState("");
   const [user,    setUser]    = useState("");
   const [pass,    setPass]    = useState("");
   const [showPw,  setShowPw]  = useState(false);
@@ -2160,6 +2152,7 @@ export default function AdminPage() {
 
   // Gerçek veriler: DB ürünleri + DB siparişleri + kaydedilmiş başvurular (varsa mock yerine geçer)
   useEffect(() => {
+    if (!authed) return;
     fetch("/api/db/urunler")
       .then((r) => r.json())
       .then((j) => {
@@ -2207,7 +2200,7 @@ export default function AdminPage() {
       .catch(() => {});
     // Kullanıcılar (üyeler + satıcılar tek uçtan; yetki başlıklarıyla)
     fetch("/api/db/kullanicilar", {
-      headers: { "x-admin-email": ADMIN_EMAIL.email, "x-admin-password": ADMIN_EMAIL.password },
+      headers: { Authorization: `Bearer ${adminToken}` },
     })
       .then((r) => r.json())
       .then((j) => {
@@ -2251,7 +2244,7 @@ export default function AdminPage() {
       .catch(() => {});
     // Bildirimler (admin duyuruları bildirim zilini besler)
     fetch("/api/db/bildirimler", {
-      headers: { "x-admin-email": ADMIN_EMAIL.email, "x-admin-password": ADMIN_EMAIL.password },
+      headers: { Authorization: `Bearer ${adminToken}` },
     })
       .then((r) => r.json())
       .then((j) => {
@@ -2270,7 +2263,7 @@ export default function AdminPage() {
       .catch(() => {});
     // İade kuyruğu (gerçek DB kayıtları)
     fetch("/api/db/iadeler", {
-      headers: { "x-admin-email": ADMIN_EMAIL.email, "x-admin-password": ADMIN_EMAIL.password },
+      headers: { Authorization: `Bearer ${adminToken}` },
     })
       .then((r) => r.json())
       .then((j) => {
@@ -2299,7 +2292,7 @@ export default function AdminPage() {
         }
       }
     } catch {}
-  }, []);
+  }, [authed]);
 
   // Başvuru durum değişikliklerini kalıcılaştır (BASV- kayıtları)
   useEffect(() => {
@@ -2314,13 +2307,22 @@ export default function AdminPage() {
   const { toast } = useToast();
   const unread = notifs.filter(n=>!n.read).length;
 
-  const login = () => {
-    const kullaniciTamam = user.trim()===CREDS.username && pass.trim()===CREDS.password;
-    const epostaTamam = user.trim().toLocaleLowerCase("tr-TR")===ADMIN_EMAIL.email && pass.trim()===ADMIN_EMAIL.password;
-    if(kullaniciTamam || epostaTamam) {
-      setAuthed(true);
-      toast({ title: "Giriş başarılı", description: "Admin paneline hoş geldiniz." });
-    } else {
+  const login = async () => {
+    try {
+      const res = await fetch("/api/admin/giris", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kullanici: user.trim(), sifre: pass }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (res.ok && j?.ok && j.token) {
+        setAdminToken(j.token);
+        setAuthed(true);
+        toast({ title: "Giriş başarılı", description: "Admin paneline hoş geldiniz." });
+      } else {
+        toast({ title: "Hatalı kullanıcı adı veya şifre", description: "Bilgilerinizi kontrol edin.", variant: "destructive" });
+      }
+    } catch {
       toast({ title: "Hatalı kullanıcı adı veya şifre", description: "Bilgilerinizi kontrol edin.", variant: "destructive" });
     }
   };
@@ -2331,8 +2333,8 @@ export default function AdminPage() {
     const map: Record<string, string> = { hazirlaniyor: "pending", kargoda: "shipped", teslim_edildi: "delivered", iptal: "cancelled" };
     fetch("/api/db/siparisler", {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: Number(id), status: map[status], email: user, password: pass }),
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ id: Number(id), status: map[status] }),
     }).catch(() => {});
   };
 
@@ -2341,8 +2343,8 @@ export default function AdminPage() {
     if (!/^\d+$/.test(id)) return;
     fetch("/api/db/urunler", {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: Number(id), status: aktif ? "active" : "draft", email: user, password: pass }),
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ id: Number(id), status: aktif ? "active" : "draft" }),
     }).catch(() => {});
   };
 
@@ -2351,8 +2353,8 @@ export default function AdminPage() {
     if (!/^\d+$/.test(id)) return;
     fetch("/api/db/iadeler", {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: Number(id), status: onay ? "onaylandi" : "reddedildi", email: user, password: pass }),
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ id: Number(id), status: onay ? "onaylandi" : "reddedildi" }),
     }).catch(() => {});
   };
 
@@ -2442,7 +2444,7 @@ export default function AdminPage() {
             <div className="flex-1 min-w-0"><p className="text-xs font-semibold truncate">{user.includes("@") ? "Hasan" : user}</p><p className="text-xs text-muted-foreground">Süper Admin</p></div>
           </div>
         )}
-        <button onClick={()=>{setAuthed(false);setUser("");setPass("");}}
+        <button onClick={()=>{setAuthed(false);setUser("");setPass("");setAdminToken("");}}
           title={collapsed ? "Cikis Yap" : undefined}
           className={`w-full flex items-center ${collapsed ? "justify-center px-2" : "gap-2 px-3"} py-2 rounded-xl text-xs font-medium text-red-600 hover:bg-red-50 transition-colors`}>
           <LogOut className="h-4 w-4"/>
@@ -2630,14 +2632,14 @@ export default function AdminPage() {
           {section==="products"      && <div className="space-y-4"><ProductsSection products={products} setProducts={setProducts} onDbStatus={dbUrunDurumGuncelle}/><AdminProductModeration /></div>}
           {section==="sellers"       && <div className="space-y-4"><SellersSection sellers={sellers} setSellers={setSellers}/><AdminSellerComparison /><AdminPaymentCalendar /></div>}
           {section==="members"       && <div className="space-y-4"><MembersSection members={members} setMembers={setMembers} onOpenDetail={(m)=>{ setSelectedMember(m); setMemberDetailOpen(true); }}/><AdminCustomerLifecycle /><AdminHelpdesk /></div>}
-          {section==="applications"  && <ApplicationsSection applications={applications} setApplications={setApplications} adminKimlik={{ email: ADMIN_EMAIL.email, password: ADMIN_EMAIL.password }}/>}
+          {section==="applications"  && <ApplicationsSection applications={applications} setApplications={setApplications} token={adminToken}/>}
           {section==="returns"       && <ReturnsSection      refunds={refunds}     setRefunds={setRefunds} onDbStatus={dbIadeGuncelle}/>}
           {section==="finance"       && <div className="space-y-4"><FinanceSection payments={payments} setPayments={setPayments}/><AdminFinanceAdvanced /></div>}
           {section==="coupons"       && <CouponsSection      coupons={coupons}     setCoupons={setCoupons}/>}
           {section==="reports"       && <div className="space-y-4"><ReportsSection orders={orders} members={members} products={products}/><AdminPredictiveSales /><AdminServiceHealth /><AdminReportExport /></div>}
           {section==="marketing"     && <div className="space-y-4"><MarketingSection/><AdminContentManager /><AdminABTest /><AdminEmailTemplates /><AdminWeeklyEmail /><AdminWaitlist /></div>}
           {section==="logs"          && <div className="space-y-4"><LogsSection logs={logs}/><AdminSecurityPanel /><AdminSentimentAnalysis /></div>}
-          {section==="settings"      && <div className="space-y-4"><SettingsSection adminKimlik={{ email: ADMIN_EMAIL.email, password: ADMIN_EMAIL.password }}/><AdminTaskManager /><AdminRoleManagement /><AdminBulkArchive /></div>}
+          {section==="settings"      && <div className="space-y-4"><SettingsSection token={adminToken}/><AdminTaskManager /><AdminRoleManagement /><AdminBulkArchive /></div>}
           {section==="kanban"        && (
             <div className="space-y-4">
               <div><h2 className="text-lg font-bold tracking-tight">Kanban Sipariş Tahtası</h2><p className="text-sm text-muted-foreground mt-0.5">Siparişleri sürükleyerek durum güncelleyin</p></div>
@@ -2653,7 +2655,7 @@ export default function AdminPage() {
           {section==="broadcast"     && (
             <div className="space-y-4">
               <div><h2 className="text-lg font-bold tracking-tight">Duyuru & Bildirim Sistemi</h2><p className="text-sm text-muted-foreground mt-0.5">Üyelere ve satıcılara toplu bildirim, e-posta veya SMS gönderin</p></div>
-              <AdminBroadcast memberCount={members.length} sellerCount={sellers.length} adminKimlik={{ email: ADMIN_EMAIL.email, password: ADMIN_EMAIL.password }}/>
+              <AdminBroadcast memberCount={members.length} sellerCount={sellers.length} token={adminToken}/>
             </div>
           )}
           {section==="ai-assistant"  && (

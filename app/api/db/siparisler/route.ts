@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb, saticiYetki } from "@/lib/db";
+import { getDb, saticiYetki, adminYetki } from "@/lib/db";
 
 export async function GET() {
   const db = getDb();
@@ -26,12 +26,12 @@ const GECISLER: Record<string, string[]> = {
 
 export async function PATCH(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
-  // Admin modu: ortam değişkenlerindeki (demo: ana hesap) bilgilerle tüm siparişler yönetilebilir
-  const adminEmail = process.env.ADMIN_EMAIL || "seyirevihasan@gmail.com";
-  const adminPassword = process.env.ADMIN_PASSWORD || "12345678";
-  const isAdmin =
-    (body.email || "").toString() === adminEmail &&
-    (body.password || "").toString() === adminPassword;
+  // Admin modu: sunucu tarafı admin doğrulaması (Bearer token veya admin bilgileri)
+  const isAdmin = adminYetki(
+    request.headers.get("authorization") || undefined,
+    (body.email || "").toString() || undefined,
+    (body.password || "").toString() || undefined
+  );
   const seller = isAdmin
     ? null
     : saticiYetki(request.headers.get("authorization") || undefined, (body.email || "").toString(), (body.password || "").toString());

@@ -1,17 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "crypto";
-import { getDb } from "@/lib/db";
+import { getDb, adminYetki } from "@/lib/db";
 import { hashPassword } from "@/lib/db-sql";
 
 // Admin yetkili satıcı hesabı oluşturma (başvuru onayı akışı).
 // Kimlik doğrulama: ortam değişkenlerindeki admin bilgileri (demo varsayılanı ana hesap).
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
-  const adminEmail = process.env.ADMIN_EMAIL || "seyirevihasan@gmail.com";
-  const adminPassword = process.env.ADMIN_PASSWORD || "12345678";
-  const isAdmin =
-    (body.adminEmail || "").toString() === adminEmail &&
-    (body.adminPassword || "").toString() === adminPassword;
+  const isAdmin = adminYetki(
+    request.headers.get("authorization") || undefined,
+    (body.adminEmail || "").toString() || undefined,
+    (body.adminPassword || "").toString() || undefined
+  );
   if (!isAdmin) {
     return NextResponse.json({ ok: false, error: "Admin yetkisi gerekli" }, { status: 401 });
   }
