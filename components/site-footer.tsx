@@ -115,7 +115,7 @@ export function SiteFooter() {
         {/* Alt çizgi */}
         <div className="border-t border-border pt-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">
-            © 2026 Ucuzcubakkal. Tüm hakları saklıdır.
+            © Copyright 2026 H&amp;A Sanal Ofis Tüm Hakları Saklıdır.
           </p>
           <div className="flex items-center gap-4">
             <Link href="/gizlilik" className="text-xs text-muted-foreground hover:text-primary transition-colors">
