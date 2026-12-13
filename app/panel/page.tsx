@@ -348,6 +348,8 @@ function ArtisanPanel() {
   const [dialogOpen, setDialogOpen] = useState(false);
   // Inline fiyat düzenleme: { id, value }
   const [inlinePrice, setInlinePrice] = useState<{ id: number; value: string } | null>(null);
+  // Inline stok düzenleme: { id, value }
+  const [inlineStock, setInlineStock] = useState<{ id: number; value: string } | null>(null);
 
   const handleInlinePriceSave = (productId: number) => {
     const val = parseFloat(inlinePrice?.value ?? "");
@@ -356,6 +358,15 @@ function ArtisanPanel() {
     void dbYaz("/api/db/urunler", "PATCH", { id: productId, price: val });
     setInlinePrice(null);
     toast({ title: "Fiyat güncellendi", description: `Yeni fiyat: ${val}π`, duration: 2000 });
+  };
+
+  const handleInlineStockSave = (productId: number) => {
+    const val = parseInt(inlineStock?.value ?? "", 10);
+    if (!inlineStock || isNaN(val) || val < 0) { setInlineStock(null); return; }
+    setProducts(prev => prev.map(p => p.id === productId ? { ...p, stock: val } : p));
+    void dbYaz("/api/db/urunler", "PATCH", { id: productId, stock: val });
+    setInlineStock(null);
+    toast({ title: "Stok güncellendi", description: `Yeni stok: ${val} adet`, duration: 2000 });
   };
   const [editProduct, setEditProduct] = useState<Product | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -1798,6 +1809,30 @@ function ArtisanPanel() {
                           )}
                         </pre>
                       </details>
+
+                      {/* Önizlemeler: Google sonucu + mağaza kartı */}
+                      <div className="space-y-3 pt-1">
+                        <p className="text-xs font-black uppercase tracking-wide text-muted-foreground">Önizleme</p>
+                        <div className="rounded-xl border border-border bg-background p-3">
+                          <p className="text-[11px] text-muted-foreground">ucuzcubakkal.com › ürün</p>
+                          <p className="text-[15px] leading-snug text-blue-700 dark:text-blue-400 line-clamp-1">
+                            {newProduct.seoTitle || `${newProduct.name || "Ürün adı"} satın al | ${newProduct.category || "Genel"} — Ucuzcubakkal`}
+                          </p>
+                          <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
+                            {newProduct.seoDesc || newProduct.description || "Meta açıklama yazılmadı — Google, ürün açıklamasından otomatik özet çıkarabilir."}
+                          </p>
+                        </div>
+                        <div className="rounded-xl border border-border bg-background p-3 flex items-center gap-3 max-w-sm">
+                          <div className="h-14 w-14 rounded-xl bg-gradient-to-br from-purple-500 to-primary flex items-center justify-center text-white flex-shrink-0">
+                            <Package className="h-6 w-6" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold truncate">{newProduct.name || "Ürün adı"}</p>
+                            <p className="text-[11px] text-muted-foreground">{newProduct.category || "Kategori seçilmedi"} · Mağazanız</p>
+                            <p className="text-sm font-black text-primary">{newProduct.price || "0"}π</p>
+                          </div>
+                        </div>
+                      </div>
                     </div>
 
                     {productMedia.images.length === 0 && (
@@ -1910,7 +1945,30 @@ function ArtisanPanel() {
                           )}
                         </TableCell>
                         <TableCell>
-                          <span className={product.stock < 5 ? "text-destructive font-semibold" : ""}>{product.stock}</span>
+                          {inlineStock?.id === product.id ? (
+                            <input
+                              type="number"
+                              min="0"
+                              step="1"
+                              value={inlineStock.value}
+                              onChange={(e) => setInlineStock({ id: product.id, value: e.target.value })}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") handleInlineStockSave(product.id);
+                                if (e.key === "Escape") setInlineStock(null);
+                              }}
+                              onBlur={() => handleInlineStockSave(product.id)}
+                              autoFocus
+                              className="w-16 h-7 text-xs border border-primary rounded px-2 bg-background font-semibold focus:outline-none focus:ring-1 focus:ring-primary"
+                            />
+                          ) : (
+                            <button
+                              onClick={() => setInlineStock({ id: product.id, value: String(product.stock) })}
+                              className={`text-sm hover:underline hover:decoration-dotted cursor-pointer ${product.stock < 5 ? "text-destructive font-semibold" : ""}`}
+                              title="Stoğu düzenlemek için tıkla"
+                            >
+                              {product.stock}
+                            </button>
+                          )}
                         </TableCell>
                         <TableCell>{product.sold}</TableCell>
                         <TableCell>

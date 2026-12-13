@@ -1906,10 +1906,44 @@ function SettingsSection({ token }: { token?: string }) {
     siteName:"Ucuzcubakkal", siteDesc:"Elektronikten modaya tüm kategorilerde milyonlarca ürün; ödemeler yalnızca Pi (π) ile, Güvenli Emanet güvencesiyle.", contactEmail:"destek@ucuzcubakkal.com", supportPhone:"0850 123 4567",
     maxProductImages:8, minOrderAmount:10, autoApproveProducts:false, maintenanceMode:false,
     emailNotifs:true, orderNotifs:true, sellerNotifs:true, refundNotifs:true, smsNotifs:false,
-    piWallet:"GBST...UCB7", piAutoSettle:true, apiKey:"ucb_live_sk_2026_xK9mP3nR7qW2", webhookUrl:"https://ucuzcubakkal.com/api/webhook",
+    piWallet:"GBST...UCB7", piAutoSettle:true, smtpHost:"", smtpUser:"", apiKey:"ucb_live_sk_2026_xK9mP3nR7qW2", webhookUrl:"https://ucuzcubakkal.com/api/webhook",
   });
   const ss = (k:string, v:unknown) => setS(prev=>({...prev,[k]:v}));
   const { toast } = useToast();
+  const [yedekler, setYedekler] = useState<Array<{ dosya: string; boyut: number; tarih: string }>>([]);
+
+  const yedekleriYukle = () => {
+    if (!token) return;
+    fetch("/api/db/yedek", { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => r.json())
+      .then((j) => { if (j?.ok) setYedekler(j.yedekler || []); })
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    yedekleriYukle();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  const yedekAlTikla = async () => {
+    if (!token) return;
+    try {
+      const r = await fetch("/api/db/yedek", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({}),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j?.ok) {
+        toast({ title: "Yedek alındı", description: j.dosya });
+        yedekleriYukle();
+      } else {
+        toast({ title: "Yedek alınamadı", variant: "destructive" });
+      }
+    } catch {
+      toast({ title: "Yedek alınamadı", variant: "destructive" });
+    }
+  };
 
   // Kayıtlı ayarları yükle (varsa varsayılanların üzerine yazar; apiKey hariç)
   useEffect(() => {
@@ -2014,12 +2048,26 @@ function SettingsSection({ token }: { token?: string }) {
                 </div>
               </div>
               <div className="space-y-1.5"><Label className="text-xs">Webhook URL</Label><Input className="h-9 text-sm" value={s.webhookUrl} onChange={e=>ss("webhookUrl",e.target.value)}/></div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5"><Label className="text-xs">SMTP Sunucusu</Label><Input className="h-9 text-sm font-mono" placeholder="mail.alanadi.com" value={s.smtpHost} onChange={e=>ss("smtpHost",e.target.value)}/></div>
+                <div className="space-y-1.5"><Label className="text-xs">SMTP Kullanıcısı</Label><Input className="h-9 text-sm font-mono" placeholder="destek@alanadi.com" value={s.smtpUser} onChange={e=>ss("smtpUser",e.target.value)}/></div>
+              </div>
+              <p className="text-[11px] text-muted-foreground">SMTP şifresi veritabanında saklanmaz; SMTP_PASSWORD ortam değişkeninden okunur. Bilgiler yoksa e-postalar kuyruğa alınıp simüle edilir.</p>
               <Separator/>
               <div className="space-y-1.5"><Label className="text-xs">Pi Cüzdan Adresi</Label><Input className="h-9 text-sm font-mono" value={s.piWallet} onChange={e=>ss("piWallet",e.target.value)}/></div>
               <p className="text-xs text-muted-foreground">Platform komisyonu alınmaz; satış tutarının tamamı satıcıya aktarılır.</p>
               <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
                 <div><Label className="text-sm font-medium">Otomatik Ödeme Tasfiyesi</Label><p className="text-xs text-muted-foreground mt-0.5">Ödemeler otomatik olarak satıcılara aktarılır</p></div>
                 <Switch checked={s.piAutoSettle} onCheckedChange={v=>ss("piAutoSettle",v)}/>
+              </div>
+              <Separator/>
+              <div className="space-y-2">
+                <p className="text-xs font-bold">Veritabanı Yedeği</p>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5" onClick={yedekAlTikla} disabled={!token}><Download className="h-3.5 w-3.5"/>Şimdi Yedek Al</Button>
+                  <span className="text-[11px] text-muted-foreground">{yedekler[0] ? `Son yedek: ${yedekler[0].dosya} (${Math.round(yedekler[0].boyut / 1024)} KB)` : "Henüz yedek yok"}</span>
+                </div>
+                {yedekler.length > 1 && <p className="text-[11px] text-muted-foreground">{yedekler.length} yedek dosyası data/yedekleri klasöründe saklanıyor.</p>}
               </div>
             </CardContent>
           </Card>
@@ -2711,7 +2759,7 @@ export default function AdminPage() {
           {section==="returns"       && <ReturnsSection      refunds={refunds}     setRefunds={setRefunds} onDbStatus={dbIadeGuncelle}/>}
           {section==="finance"       && <div className="space-y-4"><FinanceSection payments={payments} setPayments={setPayments} token={adminToken} emanet={emanetOzet}/><AdminFinanceAdvanced /></div>}
           {section==="coupons"       && <CouponsSection      coupons={coupons}     setCoupons={setCoupons}/>}
-          {section==="reports"       && <div className="space-y-4"><ReportsSection orders={orders} members={members} products={products} aramaAnalizi={aramaAnalizi}/><AdminPredictiveSales /><AdminServiceHealth /><AdminReportExport /></div>}
+          {section==="reports"       && <div className="space-y-4"><ReportsSection orders={orders} members={members} products={products} aramaAnalizi={aramaAnalizi}/><AdminPredictiveSales orders={orders} /><AdminServiceHealth /><AdminReportExport /></div>}
           {section==="marketing"     && <div className="space-y-4"><MarketingSection/><AdminContentManager /><AdminABTest /><AdminEmailTemplates /><AdminWeeklyEmail /><AdminWaitlist /></div>}
           {section==="logs"          && <div className="space-y-4"><LogsSection logs={logs}/><AdminSecurityPanel /><AdminSentimentAnalysis /></div>}
           {section==="settings"      && <div className="space-y-4"><SettingsSection token={adminToken}/><AdminTaskManager /><AdminRoleManagement /><AdminBulkArchive /></div>}

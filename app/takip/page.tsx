@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import {
   Search, Package, Truck, CheckCircle2, Clock,
-  MapPin, Phone, MessageCircle, ChevronRight, Copy, CheckCheck,
+  MapPin, Phone, MessageCircle, ChevronRight, Copy, CheckCheck, Store, Home,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -71,10 +71,54 @@ export default function TakipPage() {
   const [notFound, setNotFound] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const search = () => {
-    const found = MOCK_ORDERS[query.trim().toUpperCase()];
-    if (found) { setOrder(found); setNotFound(false); }
-    else { setOrder(null); setNotFound(true); }
+  const search = async () => {
+    const q = query.trim().toUpperCase();
+    const found = MOCK_ORDERS[q];
+    if (found) { setOrder(found); setNotFound(false); return; }
+    // Veritabanı siparişlerinde ara (numara veya takip no ile)
+    try {
+      const j = await (await fetch("/api/db/siparisler")).json();
+      const liste = j?.siparisler || [];
+      const sayi = q.replace(/\D/g, "");
+      const dbSiparis = liste.find(
+        (o: any) => String(o.id) === sayi || (o.tracking_no && String(o.tracking_no).toUpperCase() === q)
+      );
+      if (dbSiparis) {
+        const durumMap: Record<string, "hazirlaniyor" | "kargoda" | "teslim"> = {
+          pending: "hazirlaniyor",
+          shipped: "kargoda",
+          delivered: "teslim",
+        };
+        const st = durumMap[dbSiparis.status] || "hazirlaniyor";
+        const aktifIdx = st === "teslim" ? 4 : st === "kargoda" ? 2 : 1;
+        const etiketler = ["Sipariş Alındı", "Hazırlanıyor", "Kargoya Verildi", "Dağıtımda", "Teslim Edildi"];
+        const tarih = (dbSiparis.created_at || "").slice(0, 10);
+        setOrder({
+          id: String(dbSiparis.id),
+          seller: "Satıcı",
+          date: tarih,
+          total: dbSiparis.total ?? 0,
+          estimatedDelivery: st === "teslim" ? "Teslim edildi" : "1-3 iş günü",
+          status: st,
+          tracking: dbSiparis.tracking_no || "—",
+          items: (dbSiparis.items || []).map((i: any) => ({
+            name: i.name || i.product_name || "Ürün",
+            qty: i.qty || i.quantity || 1,
+            price: i.price || 0,
+          })),
+          timeline: etiketler.map((label, i) => ({
+            label,
+            date: i < aktifIdx ? tarih : i === aktifIdx ? "Şu an" : "Bekleniyor",
+            done: i <= aktifIdx,
+            active: i === aktifIdx && st !== "teslim",
+          })),
+        });
+        setNotFound(false);
+        return;
+      }
+    } catch {}
+    setOrder(null);
+    setNotFound(true);
   };
 
   const copyTracking = () => {
@@ -176,6 +220,60 @@ export default function TakipPage() {
                     </button>
                   </div>
                 </div>
+              </CardContent>
+            </Card>
+
+            {/* Teslimat rotası */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm">Teslimat Rotası</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {(() => {
+                  const duraklar = [
+                    { label: "Satıcı", icon: Store },
+                    { label: "Aktarım Merkezi", icon: Truck },
+                    { label: "Dağıtım", icon: MapPin },
+                    { label: "Teslim Adresi", icon: Home },
+                  ];
+                  const aktifIdx = order.status === "teslim" ? 3 : order.status === "dagitimda" ? 2 : order.status === "kargoda" ? 1 : 0;
+                  return (
+                    <div className="relative flex justify-between">
+                      <div className="absolute left-0 right-0 top-5 h-1 bg-border rounded-full" />
+                      <div
+                        className="absolute left-0 top-5 h-1 bg-primary rounded-full transition-all duration-700"
+                        style={{ width: `${(aktifIdx / 3) * 100}%` }}
+                      />
+                      {duraklar.map((d, i) => {
+                        const Icon = d.icon;
+                        const yapildi = i < aktifIdx || order.status === "teslim";
+                        const aktif = i === aktifIdx && order.status !== "teslim";
+                        return (
+                          <div key={d.label} className="relative z-10 flex flex-col items-center gap-1.5 w-16">
+                            <span
+                              className={cn(
+                                "h-10 w-10 rounded-full flex items-center justify-center border-2 transition-all",
+                                yapildi
+                                  ? "bg-primary border-primary text-primary-foreground"
+                                  : aktif
+                                    ? "bg-primary/15 border-primary text-primary animate-pulse"
+                                    : "bg-background border-border text-muted-foreground"
+                              )}
+                            >
+                              {yapildi ? <CheckCircle2 className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
+                            </span>
+                            <span className={cn("text-[10px] font-bold text-center leading-tight", aktif || yapildi ? "text-foreground" : "text-muted-foreground")}>
+                              {d.label}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+                <p className="text-[11px] text-muted-foreground mt-3">
+                  Paketiniz {order.seller} konumundan teslim adresinize ilerliyor. Konum bilgileri kargo takip numarasıyla ulusal kargo sisteminde doğrulanır.
+                </p>
               </CardContent>
             </Card>
 

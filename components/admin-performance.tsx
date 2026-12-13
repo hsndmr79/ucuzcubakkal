@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,20 +13,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
-const METRICS = [
-  { label: "Anasayfa Yükleme",   value: 1.2,  unit: "sn",  status: "good",  benchmark: 3 },
-  { label: "API Yanıt Süresi",   value: 187,  unit: "ms",  status: "good",  benchmark: 500 },
-  { label: "Veritabanı Sorgu",   value: 94,   unit: "ms",  status: "good",  benchmark: 200 },
-  { label: "Görsel Yükleme",     value: 2.4,  unit: "sn",  status: "warn",  benchmark: 2 },
-  { label: "Checkout Akışı",     value: 1.8,  unit: "sn",  status: "good",  benchmark: 3 },
-  { label: "Arama Sonuçları",    value: 320,  unit: "ms",  status: "good",  benchmark: 500 },
-];
-
-const ERROR_LOG = [
-  { time: "14:32", type: "404", path: "/urun/99999",    count: 3,   severity: "low" },
-  { time: "13:15", type: "500", path: "/api/odeme",     count: 1,   severity: "high" },
-  { time: "11:44", type: "429", path: "/api/ara",       count: 12,  severity: "medium" },
-];
+type Olcum = { label: string; value: number; unit: string; status: "good" | "warn" | "error"; benchmark: number };
 
 const STATUS_COLOR = {
   good:   "text-green-600",
@@ -34,30 +21,69 @@ const STATUS_COLOR = {
   error:  "text-destructive",
 };
 
-const SEVERITY_CONFIG = {
-  low:    { color: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",     label: "Düşük" },
-  medium: { color: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400", label: "Orta" },
-  high:   { color: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",         label: "Yüksek" },
-};
-
 export function AdminPerformance() {
   const { toast } = useToast();
   const [refreshing, setRefreshing] = useState(false);
-  const [uptime] = useState(99.97);
-  const [activeUsers] = useState(1284);
-  const [reqPerMin] = useState(342);
+  const [metrikler, setMetrikler] = useState<Olcum[]>([]);
+  const [saglik, setSaglik] = useState<any>(null);
+
+  // Gerçek ölçümler: sayfa yükleme süresi (navigation timing), API yanıt süreleri, en yavaş görsel
+  const olc = async () => {
+    const list: Olcum[] = [];
+    try {
+      const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+      const yuklemeMs = nav ? Math.round(nav.loadEventEnd - nav.startTime) : 0;
+      if (yuklemeMs > 0) {
+        list.push({ label: "Sayfa Yükleme", value: +(yuklemeMs / 1000).toFixed(2), unit: "sn", benchmark: 3, status: yuklemeMs > 3000 ? "warn" : "good" });
+      }
+    } catch {}
+    try {
+      const t0 = performance.now();
+      const r = await fetch("/api/db/health");
+      const ms = Math.round(performance.now() - t0);
+      const j = await r.json().catch(() => null);
+      setSaglik(j);
+      list.push({ label: "API Yanıt Süresi (health)", value: ms, unit: "ms", benchmark: 500, status: ms > 500 ? "warn" : "good" });
+    } catch {}
+    try {
+      const t0 = performance.now();
+      await fetch("/api/db/urunler");
+      const ms = Math.round(performance.now() - t0);
+      list.push({ label: "Ürün Listesi Yanıtı", value: ms, unit: "ms", benchmark: 500, status: ms > 500 ? "warn" : "good" });
+    } catch {}
+    try {
+      const res = (performance.getEntriesByType("resource") as PerformanceResourceTiming[]).filter((e) => e.initiatorType === "img");
+      if (res.length) {
+        const enYavas = Math.max(...res.map((e) => e.duration));
+        list.push({ label: "En Yavaş Görsel", value: +(enYavas / 1000).toFixed(2), unit: "sn", benchmark: 2, status: enYavas > 2000 ? "warn" : "good" });
+      }
+    } catch {}
+    setMetrikler(list);
+  };
+
+  useEffect(() => {
+    olc();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const refresh = () => {
     setRefreshing(true);
-    setTimeout(() => {
-      setRefreshing(false);
-      toast({ title: "Metrikler güncellendi" });
-    }, 1200);
+    olc()
+      .finally(() => setRefreshing(false));
+    toast({ title: "Metrikler yeniden ölçüldü" });
   };
 
-  const overallScore = Math.round(
-    METRICS.filter((m) => m.status === "good").length / METRICS.length * 100
-  );
+  const overallScore = metrikler.length
+    ? Math.round(metrikler.filter((m) => m.status === "good").length / metrikler.length * 100)
+    : 0;
+
+  const sureMetni = (() => {
+    const sn = Number(saglik?.sureSn) || 0;
+    if (!sn) return "—";
+    const sa = Math.floor(sn / 3600);
+    const dk = Math.floor((sn % 3600) / 60);
+    return sa > 0 ? `${sa}sa ${dk}dk` : `${dk}dk`;
+  })();
 
   return (
     <div className="space-y-4">
@@ -78,9 +104,9 @@ export function AdminPerformance() {
       {/* Özet istatistikler */}
       <div className="grid grid-cols-3 gap-3">
         {[
-          { icon: Globe,   label: "Uptime",          value: `%${uptime}`,  color: "text-green-600" },
-          { icon: Zap,     label: "Aktif Kullanıcı", value: activeUsers.toLocaleString("tr-TR"), color: "text-primary" },
-          { icon: Server,  label: "İstek/dk",        value: reqPerMin,     color: "text-blue-600" },
+          { icon: Server,  label: "Çalışma Süresi",   value: sureMetni,                 color: "text-green-600" },
+          { icon: Zap,     label: "Kayıtlı Kullanıcı", value: saglik ? saglik.kullanicilar.toLocaleString("tr-TR") : "—", color: "text-primary" },
+          { icon: Globe,   label: "Toplam Ürün",      value: saglik ? saglik.urunler.toLocaleString("tr-TR") : "—",     color: "text-blue-600" },
         ].map(({ icon: Icon, label, value, color }) => (
           <Card key={label}>
             <CardContent className="pt-3 pb-3 text-center">
@@ -111,7 +137,8 @@ export function AdminPerformance() {
           <CardTitle className="text-xs text-muted-foreground uppercase tracking-wider">SAYFA / API METRİKLERİ</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          {METRICS.map((m) => (
+          {metrikler.length === 0 && <p className="text-xs text-muted-foreground">Metrikler ölçülüyor…</p>}
+          {metrikler.map((m) => (
             <div key={m.label} className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">
                 {m.status === "good"
@@ -136,29 +163,29 @@ export function AdminPerformance() {
         </CardContent>
       </Card>
 
-      {/* Hata günlüğü */}
+      {/* Sistem durumu */}
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-xs text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-            <WifiOff className="h-3.5 w-3.5" /> HATA GÜNLÜĞÜ (Son 24 Saat)
+            <WifiOff className="h-3.5 w-3.5" /> SİSTEM DURUMU
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2">
-          {ERROR_LOG.map((err, i) => (
-            <div key={i} className="flex items-center justify-between text-xs">
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-muted-foreground">{err.time}</span>
-                <Badge variant="outline" className="font-mono text-[10px]">{err.type}</Badge>
-                <span className="truncate max-w-[120px] font-mono text-muted-foreground">{err.path}</span>
+        <CardContent className="space-y-2 text-xs">
+          {saglik ? (
+            <>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-green-500" /> Veritabanı bağlantısı</span>
+                <Badge className="text-[10px] border-0 bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">Bağlı</Badge>
               </div>
-              <div className="flex items-center gap-2 flex-shrink-0">
-                <span className="text-muted-foreground">×{err.count}</span>
-                <Badge className={cn("text-[10px] border-0", SEVERITY_CONFIG[err.severity as keyof typeof SEVERITY_CONFIG].color)}>
-                  {SEVERITY_CONFIG[err.severity as keyof typeof SEVERITY_CONFIG].label}
-                </Badge>
+              <div className="flex items-center justify-between text-muted-foreground">
+                <span>Kayıtlı kullanıcı / ürün / sipariş</span>
+                <span className="font-mono">{saglik.kullanicilar} / {saglik.urunler} / {saglik.siparisler}</span>
               </div>
-            </div>
-          ))}
+              <p className="text-[11px] text-muted-foreground">Hata günlüğü sunucu tarafında tutulur; sağlık ucu her yenilemede durumu doğrular.</p>
+            </>
+          ) : (
+            <p className="text-muted-foreground">Sağlık bilgisi alınamadı — sunucu yanıtı bekleniyor.</p>
+          )}
         </CardContent>
       </Card>
     </div>

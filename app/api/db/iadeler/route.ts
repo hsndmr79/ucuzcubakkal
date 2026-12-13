@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, adminYetki } from "@/lib/db";
+import { sinirAsildi, istemciIp } from "@/lib/hiz-siniri";
 
 // İade talepleri kuyruğu.
 // POST: üye iade talebi oluşturur (durum 'bekliyor').
@@ -24,6 +25,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  if (sinirAsildi(`iade:${istemciIp(request)}`, 10, 60000)) {
+    return NextResponse.json({ ok: false, error: "Çok fazla istek; biraz bekleyin" }, { status: 429 });
+  }
   const body = await request.json().catch(() => ({}));
   const productName = (body.productName || "").toString().trim();
   const amount = Number(body.amount) || 0;

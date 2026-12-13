@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, adminYetki } from "@/lib/db";
+import { sinirAsildi, istemciIp } from "@/lib/hiz-siniri";
 
 // Arama analizi: üyelerin aramaları kaydedilir (sonuç sayısıyla).
 // POST: arama kaydı. GET: admin özeti (en çok arananlar + sonuçsuzlar).
 
 export async function POST(request: NextRequest) {
+  if (sinirAsildi(`arama:${istemciIp(request)}`, 30, 60000)) {
+    return NextResponse.json({ ok: false, error: "Çok fazla istek; biraz bekleyin" }, { status: 429 });
+  }
   const body = await request.json().catch(() => ({}));
   const q = (body.q || "").toString().trim();
   if (q.length < 2) {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, adminYetki } from "@/lib/db";
+import { epostaKuyrugaEkle } from "@/lib/eposta";
 
 // Bildirimler: admin duyurusu gönderir, üyeler kendine uygunları görür.
 // GET: admin başlıklarıyla (tümü) veya ?userId=&role= ile üye görünümü.
@@ -80,5 +81,18 @@ export async function POST(request: NextRequest) {
       "INSERT INTO notifications (user_id, title, body, type, target, channel, status, scheduled_at) VALUES (?, ?, ?, 'broadcast', ?, ?, ?, ?)"
     )
     .run(userId, title, text, target, channel, status, gecerliPlan);
+  // E-posta kanalı: hedef kitlenin kullanıcılarına kuyruğa al
+  if (channel === "email") {
+    try {
+      const hedefler = (
+        target === "sellers"
+          ? db
+              .prepare("SELECT email FROM users WHERE role IN ('artisan','admin','yonetici','moderator','destek')")
+              .all()
+          : db.prepare("SELECT email FROM users").all()
+      ) as Array<{ email: string }>;
+      for (const u of hedefler) epostaKuyrugaEkle(u.email, title, text);
+    } catch {}
+  }
   return NextResponse.json({ ok: true, id: Number(res.lastInsertRowid) }, { status: 201 });
 }

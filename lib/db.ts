@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { randomBytes, timingSafeEqual } from "crypto";
-import { existsSync, mkdirSync } from "fs";
+import { existsSync, mkdirSync, readdirSync, statSync } from "fs";
 import { join } from "path";
 import { SCHEMA_SQL, seedDb, hashPassword } from "./db-sql";
 
@@ -108,4 +108,28 @@ export function adminYetki(authorization?: string, email?: string, password?: st
     if (u && ["admin", "artisan", "yonetici", "moderator", "destek"].includes(u.role)) return true;
   }
   return false;
+}
+
+// Veritabanı yedeği (data/yedekleri altına zaman damgalı kopya)
+export function yedekAl(): { dosya: string; boyut: number } {
+  const db = getDb();
+  const dir = join(process.cwd(), "data", "yedekleri");
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  const damga = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+  const dosya = `yedek-${damga}.db`;
+  db.prepare("VACUUM INTO ?").run(join(dir, dosya));
+  const boyut = statSync(join(dir, dosya)).size;
+  return { dosya, boyut };
+}
+
+export function yedekListesi(): Array<{ dosya: string; boyut: number; tarih: string }> {
+  const dir = join(process.cwd(), "data", "yedekleri");
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((f) => f.endsWith(".db"))
+    .map((f) => {
+      const st = statSync(join(dir, f));
+      return { dosya: f, boyut: st.size, tarih: st.mtime.toISOString() };
+    })
+    .sort((a, b) => b.tarih.localeCompare(a.tarih));
 }

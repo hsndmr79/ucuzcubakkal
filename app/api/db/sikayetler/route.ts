@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, adminYetki } from "@/lib/db";
+import { sinirAsildi, istemciIp } from "@/lib/hiz-siniri";
 
 // Ürün şikayetleri: üyeler ürün sayfasından şikayet eder, admin denetim kuyruğunda görür.
 // POST: yeni şikayet (herkese açık demo akışı). GET: admin yetkisiyle liste.
@@ -19,6 +20,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  if (sinirAsildi(`sikayet:${istemciIp(request)}`, 10, 60000)) {
+    return NextResponse.json({ ok: false, error: "Çok fazla istek; biraz bekleyin" }, { status: 429 });
+  }
   const body = await request.json().catch(() => ({}));
   const productName = (body.productName || "").toString().trim();
   if (!productName) {

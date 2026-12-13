@@ -1,33 +1,71 @@
 "use client";
 
+import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ResponsiveContainer, ComposedChart, Line, Bar, XAxis, YAxis, Tooltip, Legend, ReferenceLine } from "recharts";
 import { Sparkles, TrendingUp, TrendingDown, Minus } from "lucide-react";
 
-const DATA = [
-  { gun: "Mar 10", gercek: 1240, tahmin: null,  alt: null,  ust: null  },
-  { gun: "Mar 12", gercek: 1380, tahmin: null,  alt: null,  ust: null  },
-  { gun: "Mar 14", gercek: 1190, tahmin: null,  alt: null,  ust: null  },
-  { gun: "Mar 16", gercek: 1520, tahmin: null,  alt: null,  ust: null  },
-  { gun: "Mar 18", gercek: 1460, tahmin: null,  alt: null,  ust: null  },
-  { gun: "Mar 20", gercek: null, tahmin: 1510,  alt: 1380,  ust: 1640  },
-  { gun: "Mar 22", gercek: null, tahmin: 1590,  alt: 1420,  ust: 1760  },
-  { gun: "Mar 24", gercek: null, tahmin: 1720,  alt: 1540,  ust: 1900  },
-  { gun: "Mar 26", gercek: null, tahmin: 1650,  alt: 1470,  ust: 1830  },
-  { gun: "Mar 28", gercek: null, tahmin: 1800,  alt: 1600,  ust: 2000  },
-  { gun: "Mar 30", gercek: null, tahmin: 1950,  alt: 1740,  ust: 2160  },
-  { gun: "Nis 01", gercek: null, tahmin: 2100,  alt: 1870,  ust: 2330  },
-];
+const AY_ADLARI = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
 
-const INSIGHTS = [
-  { label: "Tahmin Edilen 30 Gun Geliri", value: "12.3k π", trend: "up"   },
-  { label: "Ortalama Gunluk Siparis",     value: "47",       trend: "up"   },
-  { label: "Beklenen Buyume Orani",       value: "+14.2%",   trend: "up"   },
-  { label: "Risk Seviyesi",              value: "Dusuk",     trend: "flat" },
-];
+function gunKey(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 
-export function AdminPredictiveSales() {
+function gunEtiketi(d: Date): string {
+  return `${d.getDate()} ${AY_ADLARI[d.getMonth()]}`;
+}
+
+export function AdminPredictiveSales({ orders = [] }: { orders?: Array<{ date: string; amount: number; status?: string }> }) {
+  // Gerçek tahmin: son 14 günün günlük toplamlarından doğrusal trend + sonraki 7 gün projeksiyonu
+  const { DATA, INSIGHTS, bugunEtiketi } = useMemo(() => {
+    const gunluk: Array<{ etiket: string; toplam: number; adet: number }> = [];
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const k = gunKey(d);
+      const filt = orders.filter((o) => (o.date || "").startsWith(k) && o.status !== "iptal");
+      gunluk.push({ etiket: gunEtiketi(d), toplam: filt.reduce((s, o) => s + (o.amount || 0), 0), adet: filt.length });
+    }
+    const n = gunluk.length;
+    const mx = (n - 1) / 2;
+    const my = gunluk.reduce((s, g) => s + g.toplam, 0) / n;
+    let pay = 0;
+    let payda = 0;
+    gunluk.forEach((g, i) => {
+      pay += (i - mx) * (g.toplam - my);
+      payda += (i - mx) ** 2;
+    });
+    const egim = payda ? pay / payda : 0;
+    const seri = gunluk.map((g) => ({
+      gun: g.etiket,
+      gercek: g.toplam as number | null,
+      tahmin: null as number | null,
+      alt: null as number | null,
+      ust: null as number | null,
+    }));
+    for (let i = 1; i <= 7; i++) {
+      const d = new Date();
+      d.setDate(d.getDate() + i);
+      const t = Math.max(0, Math.round(my + egim * (n - 1 + i)));
+      seri.push({ gun: gunEtiketi(d), gercek: null, tahmin: t, alt: Math.round(t * 0.85), ust: Math.round(t * 1.15) });
+    }
+    const ilk7 = gunluk.slice(0, 7).reduce((s, g) => s + g.toplam, 0);
+    const son7 = gunluk.slice(7).reduce((s, g) => s + g.toplam, 0);
+    const buyume = ilk7 > 0 ? Math.round(((son7 - ilk7) / ilk7) * 100) : 0;
+    const tahminToplam = seri.slice(-7).reduce((s, p) => s + (p.tahmin || 0), 0);
+    const ortAdet = Math.round(gunluk.reduce((s, g) => s + g.adet, 0) / n);
+    return {
+      DATA: seri,
+      bugunEtiketi: gunluk[gunluk.length - 1]?.etiket ?? "",
+      INSIGHTS: [
+        { label: "Tahmin Edilen 7 Gün Geliri", value: `${tahminToplam.toLocaleString("tr-TR")} π`, trend: buyume >= 0 ? "up" : "down" },
+        { label: "Ortalama Günlük Sipariş", value: `${ortAdet}`, trend: buyume >= 0 ? "up" : "down" },
+        { label: "Büyüme Oranı (son 7g / önceki 7g)", value: `%${buyume}`, trend: buyume >= 0 ? "up" : "down" },
+        { label: "Risk Seviyesi", value: ortAdet > 0 ? "Veri var" : "Veri yok", trend: "flat" },
+      ],
+    };
+  }, [orders]);
   return (
     <Card className="border shadow-none">
       <CardHeader className="pb-3">
@@ -68,7 +106,7 @@ export function AdminPredictiveSales() {
                 formatter={(v: any, name: string) => [v ? `${v} π` : "—", name === "gercek" ? "Gercek" : name === "tahmin" ? "Tahmin" : name === "alt" ? "Alt Sinir" : "Ust Sinir"]}
               />
               <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />
-              <ReferenceLine x="Mar 18" stroke="#94a3b8" strokeDasharray="4 2" label={{ value: "Bugun", fontSize: 10, fill: "#94a3b8" }} />
+              <ReferenceLine x={bugunEtiketi} stroke="#94a3b8" strokeDasharray="4 2" label={{ value: "Bugun", fontSize: 10, fill: "#94a3b8" }} />
               <Bar  dataKey="gercek" name="Gercek Satis" fill="#3b82f6" opacity={0.8} radius={[3,3,0,0]} />
               <Line dataKey="tahmin" name="AI Tahmini"   stroke="#f97316" strokeWidth={2} strokeDasharray="5 3" dot={{ r: 3 }} connectNulls />
               <Line dataKey="ust"    name="Ust Sinir"    stroke="#cbd5e1" strokeWidth={1} dot={false} connectNulls />
@@ -77,7 +115,7 @@ export function AdminPredictiveSales() {
           </ResponsiveContainer>
         </div>
 
-        <p className="text-xs text-muted-foreground">* Tahmin modeli son 6 aylik satis verisi, mevsimsel trenler ve platform buyume katsayisi kullanilarak hesaplanmistir.</p>
+        <p className="text-xs text-muted-foreground">* Tahmin modeli son 14 günün sipariş verisinden doğrusal trend ile hesaplanmıştır.</p>
       </CardContent>
     </Card>
   );

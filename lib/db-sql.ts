@@ -119,6 +119,15 @@ export const SCHEMA_SQL: string[] = [
     result_count INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
+  `CREATE TABLE IF NOT EXISTS emails_outbox (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    to_email TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'bekliyor',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    sent_at TEXT
+  )`,
   `CREATE TABLE IF NOT EXISTS admin_permissions (
     user_id INTEGER PRIMARY KEY REFERENCES users(id),
     perms TEXT NOT NULL DEFAULT '{}',

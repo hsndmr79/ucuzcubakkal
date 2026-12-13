@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -40,6 +40,8 @@ import {
   Ticket,
   User,
   Footprints,
+  RotateCcw,
+  Package,
   X,
 } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -399,6 +401,56 @@ export default function HomePage() {
   const kalanSn = Math.max(0, Math.floor((gunBitis - simdiTick) / 1000));
   const gunSayim = `${String(Math.floor(kalanSn / 3600)).padStart(2, "0")}:${String(Math.floor((kalanSn % 3600) / 60)).padStart(2, "0")}:${String(kalanSn % 60).padStart(2, "0")}`;
 
+  // DB ürünleri + hızlı tekrar sipariş (gerçek veri; yoksa demo ürünler)
+  const { addItem } = useCart();
+  const [dbUrunleri, setDbUrunleri] = useState<Array<{ id: string; name: string; seller: string; price: number; originalPrice: number; discount: number; rating: number; reviews: number; image: string; badge: string }>>([]);
+  const [hizliKalemler, setHizliKalemler] = useState<Array<{ name: string; price: number; image?: string }>>([]);
+  useEffect(() => {
+    fetch("/api/db/urunler")
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.ok && Array.isArray(j.urunler)) {
+          setDbUrunleri(
+            j.urunler
+              .filter((p: any) => p.status === "active")
+              .map((p: any) => ({
+                id: String(p.id),
+                name: p.name,
+                seller: p.seller_name || "Satıcı",
+                price: Number(p.price) || 0,
+                originalPrice: Number(p.price) || 0,
+                discount: 0,
+                rating: Number(p.rating) || 0,
+                reviews: Number(p.sold) || 0,
+                image: p.image || "",
+                badge: "yeni",
+              }))
+          );
+        }
+      })
+      .catch(() => {});
+    fetch("/api/db/siparisler")
+      .then((r) => r.json())
+      .then((j) => {
+        const sonTeslim = j?.ok && Array.isArray(j.siparisler) ? [...j.siparisler].reverse().find((o: any) => o.status === "delivered") : null;
+        const kalemler = (sonTeslim?.items || []).map((i: any) => ({
+          name: i.name || i.product_name || "Ürün",
+          price: Number(i.price) || 0,
+          image: i.image || undefined,
+        }));
+        setHizliKalemler(kalemler.length ? kalemler : [{ name: "Seramik Vazo - Turkuaz", price: 104 }]);
+      })
+      .catch(() => setHizliKalemler([{ name: "Seramik Vazo - Turkuaz", price: 104 }]));
+  }, []);
+  const tumUrunler = useMemo(() => {
+    const dbIds = new Set(dbUrunleri.map((p) => p.id));
+    return [...dbUrunleri, ...ALL_PRODUCTS.filter((p) => !dbIds.has(p.id))];
+  }, [dbUrunleri]);
+  const hizliEkle = (i: { name: string; price: number; image?: string }) => {
+    const pid = Math.abs(i.name.split("").reduce((s, c) => s + c.charCodeAt(0), 0)) || 1;
+    addItem({ productId: pid, name: i.name, artisan: "Mağaza", price: i.price, quantity: 1, image: i.image || "" });
+  };
+
   // Hikâyeler çubuğu + kişisel karşılama şeridi (demo)
   const [acikHikaye, setAcikHikaye] = useState<string | null>(null);
   const [gorulenler, setGorulenler] = useState<string[]>([]);
@@ -565,10 +617,10 @@ export default function HomePage() {
     if (!el) return;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting && visibleCount < ALL_PRODUCTS.length) {
+        if (entries[0].isIntersecting && visibleCount < tumUrunler.length) {
           setLoadingMore(true);
           setTimeout(() => {
-            setVisibleCount((prev) => Math.min(prev + PAGE_SIZE, ALL_PRODUCTS.length));
+            setVisibleCount((prev) => Math.min(prev + PAGE_SIZE, tumUrunler.length));
             setLoadingMore(false);
           }, 800);
         }
@@ -577,7 +629,7 @@ export default function HomePage() {
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [visibleCount]);
+  }, [visibleCount, tumUrunler.length]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -752,12 +804,12 @@ export default function HomePage() {
               Popüler Ürünler
             </h2>
             <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded-full font-medium">
-              {ALL_PRODUCTS.length} ürün
+              {tumUrunler.length} ürün
             </span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-            {ALL_PRODUCTS.slice(0, visibleCount).map((product) => (
+            {tumUrunler.slice(0, visibleCount).map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
@@ -770,7 +822,7 @@ export default function HomePage() {
                 Yükleniyor...
               </div>
             )}
-            {!loadingMore && visibleCount >= ALL_PRODUCTS.length && (
+            {!loadingMore && visibleCount >= tumUrunler.length && (
               <p className="text-xs text-muted-foreground bg-muted px-4 py-2 rounded-full">
                 Tüm ürünler gösterildi
               </p>
@@ -849,6 +901,38 @@ export default function HomePage() {
 
           </div>
         </section>
+
+        {/* ── Hızlı Tekrar Sipariş ── */}
+        {hizliKalemler.length > 0 && (
+          <section className="px-4 py-2">
+            <div className="bg-card border border-border rounded-2xl p-4">
+              <p className="font-black text-sm flex items-center gap-2">
+                <RotateCcw className="h-4 w-4 text-primary" /> Hızlı Tekrar Sipariş
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">Son siparişindeki ürünleri tek dokunuşla sepete ekle.</p>
+              <div className="flex gap-2 overflow-x-auto pt-3 pb-1">
+                {hizliKalemler.map((i, idx) => (
+                  <div key={idx} className="flex-shrink-0 w-[150px] border border-border rounded-2xl p-3">
+                    {i.image ? (
+                      <Image src={i.image} alt={i.name} width={150} height={84} className="w-full h-[84px] object-cover rounded-xl mb-2" />
+                    ) : (
+                      <div className="w-full h-[84px] rounded-xl bg-primary/10 flex items-center justify-center mb-2">
+                        <Package className="h-6 w-6 text-primary" />
+                      </div>
+                    )}
+                    <p className="text-xs font-bold line-clamp-2 leading-snug">{i.name}</p>
+                    <div className="flex items-center justify-between mt-2">
+                      <span className="text-sm font-black text-primary">{i.price}π</span>
+                      <Button size="sm" className="h-7 text-[11px] font-bold" onClick={() => hizliEkle(i)}>
+                        + Ekle
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* ── İndirim Kuponları Bandı ── */}
         <section className="px-4 py-2">

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, sessionOlustur, kullaniciyiDogrula } from "@/lib/db";
 import { tumPermler, varsayilanPermler, ADMIN_ROLLERI } from "@/lib/admin-perms";
+import { sinirAsildi, istemciIp } from "@/lib/hiz-siniri";
 
 // Admin girişi: kimlik doğrulaması sunucuda yapılır, oturum tokenı + izinler döner.
 // Kabul edilenler: ortam değişkenlerindeki ana hesap çifti ya da veritabanında
@@ -9,6 +10,9 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
   const kullanici = (body.kullanici || body.email || body.username || "").toString().trim();
   const sifre = (body.sifre || body.password || "").toString();
+  if (sinirAsildi(`giris:${istemciIp(request)}:${kullanici.toLocaleLowerCase("tr-TR")}`, 5, 60000)) {
+    return NextResponse.json({ ok: false, error: "Çok fazla deneme; biraz bekleyin" }, { status: 429 });
+  }
 
   const adminEmail = process.env.ADMIN_EMAIL || "seyirevihasan@gmail.com";
   const adminPassword = process.env.ADMIN_PASSWORD || "12345678";
