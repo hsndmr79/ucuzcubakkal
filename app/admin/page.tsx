@@ -2088,6 +2088,50 @@ export default function AdminPage() {
         }
       })
       .catch(() => {});
+    // Kullanıcılar (üyeler + satıcılar tek uçtan; yetki başlıklarıyla)
+    fetch("/api/db/kullanicilar", {
+      headers: { "x-admin-email": ADMIN_EMAIL.email, "x-admin-password": ADMIN_EMAIL.password },
+    })
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.ok && Array.isArray(j.kullanicilar) && j.kullanicilar.length) {
+          setMembers(
+            j.kullanicilar.map((u: any) => ({
+              id: String(u.id),
+              name: u.name,
+              email: u.email,
+              role: u.role === "artisan" || u.role === "admin" ? "seller" : "buyer",
+              orders: Number(u.orders) || 0,
+              joinDate: (u.created_at || "").slice(0, 10),
+              status: "aktif" as UserStatus,
+              totalSpent: Number(u.totalSpent) || 0,
+              city: "—",
+              segment: u.role === "artisan" || u.role === "admin" ? "Satıcı" : "Alıcı",
+            }))
+          );
+          const saticilar = j.kullanicilar.filter((u: any) => u.role === "artisan" || u.role === "admin");
+          if (saticilar.length) {
+            setSellers(
+              saticilar.map((u: any) => ({
+                id: String(u.id),
+                name: u.name,
+                category: "Genel",
+                city: "—",
+                joinDate: (u.created_at || "").slice(0, 10),
+                status: "aktif" as UserStatus,
+                products: Number(u.products) || 0,
+                sales: Number(u.sales) || 0,
+                rating: 0,
+                verified: false,
+                commission: 0,
+                totalRevenue: Number(u.revenue) || 0,
+                badge: "—",
+              }))
+            );
+          }
+        }
+      })
+      .catch(() => {});
     try {
       const raw = localStorage.getItem("seller_applications");
       if (raw) {
