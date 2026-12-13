@@ -18,7 +18,8 @@ const nextConfig = {
         source: "/(.*)",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          // X-Frame-Options bilerek yok: Pi Browser ve pinet.com uygulamayi iframe icinde acar;
+          // SAMEORIGIN bu cerceveyi engelleyip Pi ekosisteminde bos sayfa gosteriyordu.
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
           { key: "X-DNS-Prefetch-Control", value: "on" },

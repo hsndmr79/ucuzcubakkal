@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { HandMetal } from "lucide-react";
+import { PI_NETWORK_CONFIG } from "@/lib/system-config";
 
 type PiWindow = Window & {
   Pi?: {
@@ -22,7 +23,7 @@ export function PiConnect() {
     const pi = (window as PiWindow).Pi;
     if (pi) {
       try {
-        pi.init({ version: "2.0", sandbox: true });
+        pi.init({ version: "2.0", sandbox: PI_NETWORK_CONFIG.SANDBOX });
       } catch {
         /* Pi Browser disinda init yapilmaz */
       }
