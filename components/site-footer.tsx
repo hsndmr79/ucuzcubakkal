@@ -55,13 +55,21 @@ const FOOTER_COLS = [
   },
 ];
 
-// Sadece bu sayfalarda footer gösterilmez (tam ekran akışlar)
-const HIDDEN_PATHS = ["/giris", "/odeme", "/admin"];
+// Bu sayfalarda tam footer yerine yalnızca telif satırı gösterilir (tam ekran akışlar)
+const SADE_PATHS = ["/giris", "/odeme", "/admin"];
 
 export function SiteFooter() {
   const pathname = usePathname();
-  const hide = HIDDEN_PATHS.some((p) => pathname.startsWith(p));
-  if (hide) return null;
+  const sadeMod = SADE_PATHS.some((p) => pathname.startsWith(p));
+  if (sadeMod) {
+    return (
+      <footer className="border-t border-border py-4 pb-24 md:pb-4">
+        <p className="text-center text-xs text-muted-foreground px-4">
+          © Copyright 2026 H&amp;A Sanal Ofis Tüm Hakları Saklıdır.
+        </p>
+      </footer>
+    );
+  }
 
   return (
     <footer className="bg-card border-t border-border mt-6">
