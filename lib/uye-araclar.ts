@@ -46,6 +46,57 @@ export const UYE_FIYAT_ALARMLARI = [
   { urun: "Seramik Kupa", eski: 45, yeni: 39 },
 ];
 
+// Favorilerin son 30 günlük fiyat geçmişi (demo seri, π)
+export const UYE_FIYAT_GECMISI: Record<string, number[]> = {
+  "Geleneksel Bakır Tabak": [210, 205, 210, 198, 195, 190, 195, 188, 185, 180],
+  "Seramik Kupa": [45, 45, 44, 45, 42, 40, 41, 39],
+};
+
+// Uzun süredir bekleyen sepet (demo) — 3 günden uzun bekleyen sepete Umay kupon önerir
+export const UYE_SEPET_BEKLEME = { urunSayisi: 2, gunSayisi: 4, kuponKodu: "SEPET5" };
+
+// Umay hatırlatıcıları (demo; sohbetten eklenebilir)
+export type UyeHatirlatici = { metin: string; hedefISO: string; etiket: string };
+const yarinAksam = new Date();
+yarinAksam.setDate(yarinAksam.getDate() + 1);
+yarinAksam.setHours(20, 0, 0, 0);
+export const UYE_HATIRLATICILAR: UyeHatirlatici[] = [
+  { metin: "Kargomu kontrol et", hedefISO: yarinAksam.toISOString(), etiket: "Yarın 20:00" },
+];
+
+export const TR_GUNLER = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+
+export function gunAdi(d: Date): string {
+  return TR_GUNLER[d.getDay()];
+}
+
+export function tahminiTeslimTarihi(s: UyeSiparis): Date {
+  const d = new Date();
+  d.setDate(d.getDate() + (s.durum === "Kargoda" ? 2 : 4));
+  return d;
+}
+
+export function hatirlaticiKalanMetni(hedefISO: string): string {
+  const ms = new Date(hedefISO).getTime() - Date.now();
+  if (ms <= 0) return "zamanı geldi";
+  const saat = Math.round(ms / 3600000);
+  if (saat < 1) return "1 saatten kısa süre kaldı";
+  if (saat < 24) return `yaklaşık ${saat} saat sonra`;
+  return `yaklaşık ${Math.round(saat / 24)} gün sonra`;
+}
+
+export function hatirlaticiEtiketi(d: Date): string {
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  const ayniGun = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  const bugun = new Date();
+  const yarin = new Date();
+  yarin.setDate(yarin.getDate() + 1);
+  if (ayniGun(d, bugun)) return `Bugün ${hh}:${mm}`;
+  if (ayniGun(d, yarin)) return `Yarın ${hh}:${mm}`;
+  return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")} ${hh}:${mm}`;
+}
+
 // Üye paneli açılışında Umay'ın söyleyeceği günlük özet satırları (proaktif brifing)
 export function uyeGunlukOzet(): string[] {
   const satirlar: string[] = [];
@@ -63,6 +114,13 @@ export function uyeGunlukOzet(): string[] {
     );
   }
   if (UYE_FIYAT_ALARMLARI.length) satirlar.push(`${UYE_FIYAT_ALARMLARI.length} favori ürününde indirim var`);
+  if (UYE_SEPET_BEKLEME.gunSayisi >= 3) {
+    satirlar.push(`Sepetinde ${UYE_SEPET_BEKLEME.urunSayisi} ürün ${UYE_SEPET_BEKLEME.gunSayisi} gündür bekliyor — ${UYE_SEPET_BEKLEME.kuponKodu} kuponun hazır`);
+  }
+  if (UYE_HATIRLATICILAR.length) {
+    const enYakin = UYE_HATIRLATICILAR[0];
+    satirlar.push(`Hatırlatıcın: ${enYakin.etiket} — ${enYakin.metin} (${hatirlaticiKalanMetni(enYakin.hedefISO)})`);
+  }
   satirlar.push(`Aktif kuponların hazır: ${UYE_KUPONLAR.map((k) => k.kod).join(", ")}`);
   return satirlar;
 }
@@ -89,6 +147,159 @@ export function uyeSiparisBul(sorgu: string): UyeSiparis | null {
 }
 
 export function uyeAracCevabi(soruNorm: string): string | null {
+  // Tek dokunuş iade: onay + sipariş numarası gelince talebi doğrudan aç
+  if (/iade/.test(soruNorm) && /başlat/.test(soruNorm) && /(onay|evet)/.test(soruNorm)) {
+    const s = uyeSiparisBul(soruNorm);
+    if (s) {
+      return `İade talebin açıldı: ${s.id} (${s.urun}) için iade başlatıldı. Referans: IADE-${s.id.replace(/\D/g, "")}. Ürünü satıcının (${s.satici}) verdiği kargo ile gönder; kontrol sonrası ${s.tutar}π ödemen Pi olarak hesabına döner. Talebi Profil > Siparişler bölümünden takip edebilirsin.`;
+    }
+    return "İade talebini açmak için sipariş numarasını yazabilir misin? (örn. ORD-002)";
+  }
+
+  // Hazır yorum taslağını tek dokunuşla kaydetme (onaylı)
+  if (/(yorumu kaydet|yorumu gönder|taslağı kaydet)/.test(soruNorm) && /(onay|evet)/.test(soruNorm)) {
+    const s = uyeSiparisBul(soruNorm) ?? UYE_SIPARISLER.find((x) => x.durum === "Teslim Edildi");
+    return `Yorumun kaydedildi${s ? ` (${s.id} — ${s.urun})` : ""}. +20 puan Bakkal hesabına eklendi, toplam puanın ${UYE_PUAN + 20}. Teşekkürler! Yorumlarını Profil > Yorumlar bölümünde görebilirsin.`;
+  }
+
+  // Hazır yorum taslağı önerisi (rozetli yorum asistanı)
+  if (/hazır yorum|taslak yorum|yorum öner|yorum hazırl/.test(soruNorm)) {
+    const s = uyeSiparisBul(soruNorm) ?? UYE_SIPARISLER.find((x) => x.durum === "Teslim Edildi");
+    if (!s) return "Yorum önerebileceğim teslim edilmiş siparişin yok.";
+    return (
+      `${s.id} (${s.urun}) için hazır yorum taslağım:\n"${s.urun} kalitesi beklentimi karşıladı, kargosu hızlıydı. Satıcıya teşekkürler!" (önerdiğim puan: 5/5)\n` +
+      `Beğenirsen "Evet, yorumu kaydet, onaylıyorum" demen yeterli; ben kaydederim ve +20 puan kazanırsın. Metni değiştirmemizi istersen söyle.`
+    );
+  }
+
+  // Hatırlatıcı ekleme: "Yarın 20:00'de kargomu hatırlat"
+  if (/hatırlat/.test(soruNorm) && !/hatırlatıcılarım|hatırlatmalarım/.test(soruNorm)) {
+    const m = soruNorm.match(/(\d{1,2})[:.](\d{2})/);
+    if (m) {
+      const hedef = new Date();
+      if (/yarın/.test(soruNorm)) hedef.setDate(hedef.getDate() + 1);
+      hedef.setHours(parseInt(m[1], 10), parseInt(m[2], 10), 0, 0);
+      if (!/yarın/.test(soruNorm) && hedef.getTime() <= Date.now()) hedef.setDate(hedef.getDate() + 1);
+      const konu = /kargo/.test(soruNorm)
+        ? "Kargomu kontrol et"
+        : /sipariş/.test(soruNorm)
+          ? "Siparişimi kontrol et"
+          : /puan/.test(soruNorm)
+            ? "Puanlarımı kontrol et"
+            : "Hatırlatma";
+      const etiket = hatirlaticiEtiketi(hedef);
+      UYE_HATIRLATICILAR.push({ metin: konu, hedefISO: hedef.toISOString(), etiket });
+      return `Hatırlatıcın ayarlandı: ${etiket}'de "${konu}" — ${hatirlaticiKalanMetni(hedef.toISOString())}. "Hatırlatıcılarım neler?" diye sorarsan listelerim, panelde de günün özetinde görünür.`;
+    }
+  }
+
+  // Hatırlatıcılarım listesi
+  if (/hatırlatıcılarım|hatırlatmalarım|hatırlatıcı listesi/.test(soruNorm)) {
+    if (!UYE_HATIRLATICILAR.length) return "Kayıtlı hatırlatıcın yok. 'Yarın 20:00'de kargomu hatırlat' gibi söyleyebilirsin.";
+    return (
+      "Hatırlatıcıların:\n" +
+      UYE_HATIRLATICILAR.map((h) => `• ${h.etiket} — ${h.metin} (${hatirlaticiKalanMetni(h.hedefISO)})`).join("\n") +
+      "\nYeni hatırlatıcı için saati söylemen yeterli (örn. 'Bugün 18:30'da siparişimi hatırlat')."
+    );
+  }
+
+  // Fiyat geçmişi (30 günlük seri)
+  if (/fiyat geçmiş|30 günlük|fiyat seyri|fiyatı nasıl değişti|fiyat tarihi/.test(soruNorm)) {
+    const urunAdi = Object.keys(UYE_FIYAT_GECMISI).find((u) => {
+      const k = u.toLocaleLowerCase("tr-TR");
+      const parcalar = k.split(" ");
+      const sonKelime = parcalar[parcalar.length - 1];
+      // "Bakır Tabağın" gibi ekli hâlleri de yakala (son kelimenin köküne bak)
+      return soruNorm.includes(k) || soruNorm.includes(sonKelime.slice(0, 4));
+    });
+    const ad = urunAdi ?? Object.keys(UYE_FIYAT_GECMISI)[0];
+    const seri = UYE_FIYAT_GECMISI[ad];
+    const ilk = seri[0];
+    const son = seri[seri.length - 1];
+    const enDusuk = Math.min(...seri);
+    return (
+      `${ad} son 30 günde: ${seri.map((f) => `${f}π`).join(" → ")}\n` +
+      (son < ilk
+        ? `Toplam ${ilk - son}π düştü ve şu an 30 günün en düşük fiyatında (${son}π) — almak için iyi zaman. Düşüş devam ederse fiyat alarmın haber verir.`
+        : `${ad} için fiyat son dönemde ${son - ilk}π yükseldi (en düşük: ${enDusuk}π); düşüş beklersen alarm kurabilirim.` )
+    );
+  }
+
+  // Kargo tahmini (hangi gün elimde olur)
+  if (/ne zaman gelir|ne zaman elimde|tahmini teslim|kaç gün.*gelir|hangi gün.*elinde|teslim tahmini/.test(soruNorm)) {
+    const s = uyeSiparisBul(soruNorm) ?? UYE_SIPARISLER.find((x) => x.durum === "Kargoda");
+    if (!s) return "Tahmini teslim hesaplayabileceğim aktif siparişin yok.";
+    const gun = tahminiTeslimTarihi(s);
+    return `Tahmini teslim: ${s.id} (${s.urun}) ${gunAdi(gun)} günü gibi elinde olur (şu an: ${s.durum}${s.takipNo ? `, takip: ${s.takipNo}` : ""}). Kargo yoğunluğuna göre 1 gün oynama olabilir; adım adım durumu için "kargomu adım adım anlat" diyebilirsin.`;
+  }
+
+  // Adım adım kargo anlatımı (sesli takip metni)
+  if ((/adım adım/.test(soruNorm) && /(kargo|sipariş|anlat)/.test(soruNorm)) || /sesli anlat.*kargo/.test(soruNorm)) {
+    const s = uyeSiparisBul(soruNorm) ?? UYE_SIPARISLER.find((x) => x.durum === "Kargoda");
+    if (!s) return "Adım adım anlatabileceğim aktif kargon yok.";
+    return (
+      `${s.id} kargon adım adım:\n` +
+      [
+        `Adım 1: Siparişin alındı ve satıcı (${s.satici}) tarafından hazırlandı.`,
+        s.takipNo ? `Adım 2: Kargoya verildi, takip numarası ${s.takipNo}.` : "Adım 2: Henüz kargoya verilmedi, satıcı hazırlıyor.",
+        `Adım 3: Şu anki durumu "${s.durum}" — ${s.durumAciklama}`,
+        `Adım 4: Tahmini teslim ${gunAdi(tahminiTeslimTarihi(s))} günü.`,
+      ].join("\n") +
+      "\nİstersen balon başlığındaki Sesli Oku düğmesiyle bu cevabı sesli dinleyebilirsin."
+    );
+  }
+
+  // Haftalık alışveriş özeti
+  if (/haftalık öz|haftanın özeti|bu hafta ne kadar|bu hafta.*harcad/.test(soruNorm)) {
+    const son2 = UYE_SIPARISLER.slice(-2);
+    const toplam = son2.reduce((t, s) => t + s.tutar, 0);
+    const puanKazanilan = Math.round(toplam * 1.25);
+    const enCok = [...UYE_SIPARISLER].sort((a, b) => b.adet - a.adet || b.tutar - a.tutar)[0];
+    return `Haftalık özetin: Son ${son2.length} siparişte toplam ${toplam}π harcadın, karşılığında +${puanKazanilan} puan kazandın (bakiyen ${UYE_PUAN.toLocaleString("tr-TR")} puan, Gümüş seviye). En çok aldığın ürün: ${enCok.urun} (${enCok.adet} adet). Aktif kuponların hazır: ${UYE_KUPONLAR.map((k) => k.kod).join(", ")}.`;
+  }
+
+  // Uyumlu / tamamlayıcı ürün önerisi
+  if (/birlikte ne|ile ne kullan|uyumlu ürün|tamamlayıcı|yanına ne|beraber ne/.test(soruNorm)) {
+    const oneriler = /tepsi/.test(soruNorm)
+      ? ["Seramik Kupa — 45π (Toprak & Ateş, favorin)", "Geleneksel Bakır Tabak — 180π (Bakırcı Mehmet Usta, favorin, indirimde)"]
+      : /tabak/.test(soruNorm)
+        ? ["Seramik Kupa — 45π (Toprak & Ateş, favorin)", "El Dokuma Kilim Yastık — 125π (Ayşe Hanım Atölyesi, favorin)"]
+        : UYE_FAVORILER.map((f) => `${f.ad} — ${f.fiyat}π (${f.satici}, favorin)`).slice(0, 3);
+    return `Birlikte güzel gidecek ürün önerilerim:\n${oneriler.map((o) => `• ${o}`).join("\n")}\nİstersen favorilerinden tek dokunuşla sepete ekleyebilirsin; PI10 kuponu 3 ürün alımında %10 indirir.`;
+  }
+
+  // Komşu tavsiyesi: aynı ürünü alanların ortak sözleri
+  if (/alanlar ne|herkes ne demiş|komşu|aynı ürünü alan/.test(soruNorm)) {
+    const tumu = [
+      ...UYE_YORUMLARIM.map((y) => ({ urun: y.urun, puan: y.puan, yorum: y.metin })),
+      ...DEMO_YORUMLAR.filter((d) => !UYE_YORUMLARIM.some((u) => u.metin === d.yorum)).map((d) => ({ urun: d.urun, puan: d.puan, yorum: d.yorum })),
+    ];
+    const urunAdi = [...new Set(tumu.map((y) => y.urun))].find((u) => soruNorm.includes(u.toLocaleLowerCase("tr-TR")));
+    const filtreli = urunAdi ? tumu.filter((y) => y.urun === urunAdi) : [];
+    const liste = filtreli.length ? filtreli : tumu;
+    const konuSay = (kelimeler: string[]) => liste.filter((y) => kelimeler.some((k) => y.yorum.toLocaleLowerCase("tr-TR").includes(k))).length;
+    const parcalar: string[] = [];
+    const kargoHizli = konuSay(["hızlı geldi", "kargo hızlı"]);
+    if (kargoHizli) parcalar.push(`hızlı kargodan ${kargoHizli} kişi bahsetmiş`);
+    const kalite = konuSay(["kalite", "sağlam"]);
+    if (kalite) parcalar.push(`kaliteden ${kalite} kişi bahsetmiş`);
+    const ovgu = konuSay(["harika", "muhteşem", "güzel", "parlak", "beklentimi karşıladı"]);
+    if (ovgu) parcalar.push(`${ovgu} kişi ürünü övmüş`);
+    const kargoYavas = konuSay(["geç geldi", "uzun sürdü"]);
+    if (kargoYavas) parcalar.push(`${kargoYavas} kişi kargonun biraz uzun sürdüğünü söylemiş`);
+    return (
+      `${urunAdi ?? "Bu ürünleri"} alanlar en çok şunlardan bahsetmiş${parcalar.length ? `: ${parcalar.join(", ")}` : ""} (${liste.length} yorum).\nÖrnek yorum: "${liste[0]?.yorum ?? ""}"`
+    );
+  }
+
+  // Sepet kuponu (uzun bekleyen sepet için tek kullanımlık kod)
+  if (/sepet.*kupon|kupon.*sepetim|sepetim.*bekliyor|sepet kuponu/.test(soruNorm)) {
+    if (UYE_SEPET_BEKLEME.gunSayisi >= 3) {
+      return `Sepetinde ${UYE_SEPET_BEKLEME.urunSayisi} ürün ${UYE_SEPET_BEKLEME.gunSayisi} gündür bekliyor. Sana özel kupon hazırladım: ${UYE_SEPET_BEKLEME.kuponKodu} — sepetteki ürünlere %5 indirim. Kodu ödeme adımında "Kupon kodu" alanına yazman yeterli.`;
+    }
+    return "Sepetinde uzun süredir bekleyen ürün yok; bekleyen sepet olursa sana özel kupon hazırlarım.";
+  }
+
   // İade başlatma isteği: önce anlat, onay bekle
   if (/iade/.test(soruNorm) && /(başlat|istiyorum)/.test(soruNorm) && !/nasıl|nasil/.test(soruNorm)) {
     return (

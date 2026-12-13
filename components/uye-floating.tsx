@@ -6,7 +6,7 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { useAuth } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-context";
-import { UYE_KARGODA_SAYI, UYE_FAVORILER, uyeGunlukOzet } from "@/lib/uye-araclar";
+import { UYE_KARGODA_SAYI, UYE_FAVORILER, UYE_FIYAT_GECMISI, UYE_HATIRLATICILAR, hatirlaticiKalanMetni, uyeGunlukOzet } from "@/lib/uye-araclar";
 import { Loader2, Send, X, Sparkles, Mic, Volume2, ImagePlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +42,21 @@ function getMessageText(parts: { type: string; text?: string }[]): string {
     .join("");
 }
 
+// Son 30 günlük fiyat seyri için küçük grafik
+function FiyatSparkline({ seri }: { seri: number[] }) {
+  const max = Math.max(...seri);
+  const min = Math.min(...seri);
+  const aralik = max - min || 1;
+  const pts = seri
+    .map((v, i) => `${((i / Math.max(1, seri.length - 1)) * 100).toFixed(1)},${(22 - ((v - min) / aralik) * 18).toFixed(1)}`)
+    .join(" ");
+  return (
+    <svg viewBox="0 0 100 24" className="w-full h-6" aria-hidden="true">
+      <polyline points={pts} fill="none" stroke="#16a34a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function UyeFloating() {
   const pathname = usePathname();
   const { user } = useAuth();
@@ -57,14 +72,13 @@ export function UyeFloating() {
   const { totalItems } = useCart();
 
   const quickQuestions = [
-    "Siparişim nerede?",
-    "Kargodaki siparişim hangisi?",
-    "İade başlatmak istiyorum",
-    "Ne kadar harcadım?",
-    "Puanım kaç, seviyem ne?",
-    "Kupon kodlarım neler?",
-    "Favorilerim nerede?",
-    "İndirim alarmım var mı?",
+    "Kargomu adım adım sesli anlat",
+    "ORD-001 ne zaman elimde olur?",
+    "Sepet kuponum var mı?",
+    "Bakır Tabağın fiyat geçmişi nasıl?",
+    "ORD-002 için hazır yorum öner",
+    "Yarın 20:00'de kargomu hatırlat",
+    "Bu hafta ne kadar harcadım?",
     "Hediye önerir misin 200π bütçeyle",
   ];
 
@@ -223,6 +237,19 @@ export function UyeFloating() {
                   {totalItems > 0 && (
                     <p className="text-[11px] text-foreground/80 leading-snug">• Sepetinde {totalItems} ürün var</p>
                   )}
+                  {UYE_FIYAT_GECMISI["Geleneksel Bakır Tabak"] && (
+                    <div className="pt-1">
+                      <p className="text-[11px] text-foreground/80 leading-snug">
+                        • Geleneksel Bakır Tabak — son 30 gün: 210π → 180π
+                      </p>
+                      <FiyatSparkline seri={UYE_FIYAT_GECMISI["Geleneksel Bakır Tabak"]} />
+                    </div>
+                  )}
+                  {UYE_HATIRLATICILAR[0] && (
+                    <p className="text-[11px] text-foreground/80 leading-snug">
+                      • Hatırlatıcın: {UYE_HATIRLATICILAR[0].etiket} — {UYE_HATIRLATICILAR[0].metin} ({hatirlaticiKalanMetni(UYE_HATIRLATICILAR[0].hedefISO)})
+                    </p>
+                  )}
                 </div>
                 <div className="mt-4 flex flex-wrap gap-1.5 justify-center">
                   {quickQuestions.map((q) => (
@@ -238,23 +265,58 @@ export function UyeFloating() {
                 </div>
               </div>
             )}
-            {messages.map((m) => (
-              <div key={m.id} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
-                <div
-                  className={cn(
-                    "max-w-[85%] rounded-2xl px-3 py-2 text-[13px] leading-relaxed whitespace-pre-wrap",
-                    m.role === "user"
-                      ? "bg-primary text-primary-foreground rounded-br-sm"
-                      : "bg-muted text-foreground rounded-bl-sm"
-                  )}
-                >
+            {messages.map((m) => {
+              const metin = getMessageText(m.parts);
+              const iadeOnayi = m.role === "assistant" && metin.includes("İade başlatmadan önce");
+              const yorumOnayi = m.role === "assistant" && metin.includes("hazır yorum taslağım");
+              return (
+                <div key={m.id} className={cn("flex flex-col", m.role === "user" ? "items-end" : "items-start")}>
+                  <div
+                    className={cn(
+                      "max-w-[85%] rounded-2xl px-3 py-2 text-[13px] leading-relaxed whitespace-pre-wrap",
+                      m.role === "user"
+                        ? "bg-primary text-primary-foreground rounded-br-sm"
+                        : "bg-muted text-foreground rounded-bl-sm"
+                    )}
+                  >
+                    {m.role === "assistant" && (
+                      <Sparkles className="h-3.5 w-3.5 text-primary inline-block mr-1 -mt-0.5" />
+                    )}
+                    {metin}
+                  </div>
                   {m.role === "assistant" && (
-                    <Sparkles className="h-3.5 w-3.5 text-primary inline-block mr-1 -mt-0.5" />
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => konus(metin)}
+                        title="Bu cevabı sesli dinle (sesli kargo takibi)"
+                        className="text-[10px] font-bold bg-primary/10 text-primary px-2 py-1 rounded-full active:scale-95 transition flex items-center gap-1"
+                      >
+                        <Volume2 className="h-3 w-3" /> Dinle
+                      </button>
+                      {iadeOnayi && (
+                        <button
+                          type="button"
+                          onClick={() => handleSend("Evet, ORD-002 için iade başlatıyorum, onaylıyorum")}
+                          className="text-[10px] font-black bg-red-500 text-white px-2 py-1 rounded-full active:scale-95 transition"
+                        >
+                          İadeyi Başlat (ORD-002)
+                        </button>
+                      )}
+                      {yorumOnayi && (
+                        <button
+                          type="button"
+                          onClick={() => handleSend("Evet, yorumu kaydet, onaylıyorum")}
+                          className="text-[10px] font-black bg-green-600 text-white px-2 py-1 rounded-full active:scale-95 transition"
+                        >
+                          Yorumu Kaydet (+20 puan)
+                        </button>
+                      )}
+                    </div>
                   )}
-                  {getMessageText(m.parts)}
                 </div>
-              </div>
-            ))}
+              );
+            })}
             {isLoading && (
               <div className="flex justify-start">
                 <div className="bg-muted rounded-2xl rounded-bl-sm px-3 py-2">
