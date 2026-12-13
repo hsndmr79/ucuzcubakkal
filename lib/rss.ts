@@ -1,6 +1,6 @@
-import { getDb } from "@/lib/db";
+import { sorgu } from "@/lib/db";
 
-const SITE_URL = "https://ucuzcubakkal.com";
+const SITE_URL = (process.env.SITE_URL || "https://ucuzcubakkal.com").replace(/\/$/, "");
 
 function esc(s: string): string {
   return s
@@ -29,7 +29,7 @@ const BLOG_YAZILARI = [
   { id: 6, title: "Satıcılarımızla Tanışın: Ayşe Hanım Atölyesi", excerpt: "35 yıldır kilim dokuyan Ayşe Hanım ile atölyesinde bir gün. Başarılı bir satıcının ilham veren hikayesi...", category: "Satıcılar", date: "2026-01-15" },
 ];
 
-export function rssXml(): string {
+export async function rssXml(): Promise<string> {
   const items: RssItem[] = [];
 
   for (const y of BLOG_YAZILARI) {
@@ -45,10 +45,9 @@ export function rssXml(): string {
 
   // Veritabanındaki satıcı ürünleri (yeni ürünler feed'e anında düşer)
   try {
-    const db = getDb();
-    const satirlar = db
-      .prepare("SELECT id, name, description, price, created_at FROM products ORDER BY id DESC LIMIT 20")
-      .all() as Array<{ id: number; name: string; description?: string | null; price?: number | null; created_at?: string | null }>;
+    const satirlar = (await sorgu(
+      "SELECT id, name, description, price, created_at FROM products ORDER BY id DESC LIMIT 20"
+    )) as Array<{ id: number; name: string; description?: string | null; price?: number | null; created_at?: string | null }>;
     for (const s of satirlar) {
       const d = s.created_at ? new Date(s.created_at) : new Date();
       items.push({

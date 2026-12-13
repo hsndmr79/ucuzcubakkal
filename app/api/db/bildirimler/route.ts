@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb, adminYetki } from "@/lib/db";
+import { tekil, sorgu, calistir, adminYetki } from "@/lib/db";
 import { epostaKuyrugaEkle } from "@/lib/eposta";
 
 // Bildirimler: admin duyurusu gönderir, üyeler kendine uygunları görür.
@@ -7,17 +7,17 @@ import { epostaKuyrugaEkle } from "@/lib/eposta";
 // POST: admin yetkisiyle yeni duyuru/bildirim oluşturur.
 
 // Zamanı gelen planlı duyuruları yayına al (her istekte tembel zamanlayıcı)
-function planlilariYayinla(db: ReturnType<typeof getDb>) {
+async function planlilariYayinla() {
   try {
-    db.prepare(
-      "UPDATE notifications SET status = 'gonderildi' WHERE status = 'planli' AND scheduled_at IS NOT NULL AND scheduled_at <= datetime('now')"
-    ).run();
+    await calistir(
+      "UPDATE notifications SET status = 'gonderildi' WHERE status = 'planli' AND scheduled_at IS NOT NULL AND scheduled_at <= to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')"
+    );
   } catch {
     /* tablo/sütun yoksa yok say */
   }
 }
 
-function isAdminHeader(request: NextRequest): boolean {
+async function isAdminHeader(request: NextRequest): Promise<boolean> {
   return adminYetki(
     request.headers.get("authorization") || undefined,
     request.headers.get("x-admin-email") || undefined,
@@ -26,15 +26,14 @@ function isAdminHeader(request: NextRequest): boolean {
 }
 
 export async function GET(request: NextRequest) {
-  const isAdmin = isAdminHeader(request);
+  const isAdmin = await isAdminHeader(request);
   const userId = request.nextUrl.searchParams.get("userId");
   const role = request.nextUrl.searchParams.get("role") || "";
   if (!isAdmin && !userId) {
     return NextResponse.json({ ok: false, error: "Yetki gerekli" }, { status: 401 });
   }
-  const db = getDb();
-  planlilariYayinla(db);
-  const rows = db.prepare("SELECT * FROM notifications ORDER BY id DESC").all() as any[];
+  await planlilariYayinla();
+  const rows = (await sorgu("SELECT * FROM notifications ORDER BY id DESC")) as any[];
   const filtered = isAdmin
     ? rows
     : rows.filter(
@@ -49,7 +48,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
-  const isAdmin = adminYetki(
+  const isAdmin = await adminYetki(
     request.headers.get("authorization") || undefined,
     (body.adminEmail || "").toString() || undefined,
     (body.adminPassword || "").toString() || undefined
@@ -74,25 +73,19 @@ export async function POST(request: NextRequest) {
   const userId =
     body.userId != null && String(body.userId).trim() !== "" ? parseInt(String(body.userId), 10) || null : null;
 
-  const db = getDb();
-  planlilariYayinla(db);
-  const res: any = db
-    .prepare(
-      "INSERT INTO notifications (user_id, title, body, type, target, channel, status, scheduled_at) VALUES (?, ?, ?, 'broadcast', ?, ?, ?, ?)"
-    )
-    .run(userId, title, text, target, channel, status, gecerliPlan);
+  await planlilariYayinla();
+  const res: any = await tekil(
+    "INSERT INTO notifications (user_id, title, body, type, target, channel, status, scheduled_at) VALUES ($1, $2, $3, 'broadcast', $4, $5, $6, $7) RETURNING id",
+    [userId, title, text, target, channel, status, gecerliPlan]
+  );
   // E-posta kanalı: hedef kitlenin kullanıcılarına kuyruğa al
   if (channel === "email") {
     try {
-      const hedefler = (
-        target === "sellers"
-          ? db
-              .prepare("SELECT email FROM users WHERE role IN ('artisan','admin','yonetici','moderator','destek')")
-              .all()
-          : db.prepare("SELECT email FROM users").all()
-      ) as Array<{ email: string }>;
-      for (const u of hedefler) epostaKuyrugaEkle(u.email, title, text);
+      const hedefler = (await (target === "sellers"
+        ? sorgu("SELECT email FROM users WHERE role IN ('artisan','admin','yonetici','moderator','destek')")
+        : sorgu("SELECT email FROM users"))) as Array<{ email: string }>;
+      for (const u of hedefler) await epostaKuyrugaEkle(u.email, title, text);
     } catch {}
   }
-  return NextResponse.json({ ok: true, id: Number(res.lastInsertRowid) }, { status: 201 });
+  return NextResponse.json({ ok: true, id: Number(res.id) }, { status: 201 });
 }

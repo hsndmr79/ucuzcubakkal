@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb, sessionOlustur, kullaniciyiDogrula } from "@/lib/db";
+import { tekil, sessionOlustur, kullaniciyiDogrula } from "@/lib/db";
 import { tumPermler, varsayilanPermler, ADMIN_ROLLERI } from "@/lib/admin-perms";
 import { sinirAsildi, istemciIp } from "@/lib/hiz-siniri";
 
@@ -23,11 +23,10 @@ export async function POST(request: NextRequest) {
     kullanici.toLocaleLowerCase("tr-TR") === adminEmail.toLocaleLowerCase("tr-TR") && sifre === adminPassword;
   const kullaniciTamam = kullanici === adminUsername && sifre === adminUserPassword;
 
-  const db = getDb();
   if (epostaTamam || kullaniciTamam) {
-    const row: any = db.prepare("SELECT id, name FROM users WHERE email = ?").get(adminEmail);
+    const row: any = await tekil("SELECT id, name FROM users WHERE email = $1", [adminEmail]);
     const userId = row?.id ?? 1;
-    const token = sessionOlustur(userId);
+    const token = await sessionOlustur(userId);
     return NextResponse.json({
       ok: true,
       token,
@@ -36,9 +35,9 @@ export async function POST(request: NextRequest) {
   }
 
   // Veritabanı kullanıcısı (atanmış yöneticiler): e-posta + şifre doğrula, izinleri döndür
-  const u = kullaniciyiDogrula(kullanici, sifre);
+  const u = await kullaniciyiDogrula(kullanici, sifre);
   if (u) {
-    const row: any = db.prepare("SELECT perms FROM admin_permissions WHERE user_id = ?").get(u.id);
+    const row: any = await tekil("SELECT perms FROM admin_permissions WHERE user_id = $1", [u.id]);
     let perms: Record<string, boolean>;
     try {
       perms = row?.perms ? { ...varsayilanPermler(u.role), ...JSON.parse(row.perms) } : varsayilanPermler(u.role);
@@ -47,7 +46,7 @@ export async function POST(request: NextRequest) {
     }
     const herhangiYetki = Object.values(perms).some(Boolean);
     if (ADMIN_ROLLERI.includes(u.role) || herhangiYetki) {
-      const token = sessionOlustur(u.id);
+      const token = await sessionOlustur(u.id);
       return NextResponse.json({
         ok: true,
         token,

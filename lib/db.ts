@@ -1,32 +1,63 @@
-import { DatabaseSync } from "node:sqlite";
+import { neon } from "@neondatabase/serverless";
 import { randomBytes, timingSafeEqual } from "crypto";
-import { existsSync, mkdirSync, readdirSync, statSync } from "fs";
-import { join } from "path";
 import { SCHEMA_SQL, seedDb, hashPassword } from "./db-sql";
 
-// Yerel SQLite veritabanı (data/ucuzcubakkal.db). Sunucu tarafında kullanılır.
-// Alan adı + kalıcı sunucu aşamasında aynı şema Postgres/Supabase'e taşınabilir.
+// Postgres (Neon) veri katmanı — DATABASE_URL ortam değişkeni (.env.local).
+// Sorgu yardımcıları: sorgu() = çok satır, tekil() = tek satır, calistir() = çalıştır.
+// Parametreler $1, $2 ... biçiminde bağlanır. Şema + seed ilk sorguda bir kez kurulur.
 
-const g = globalThis as any;
+let _sql: ReturnType<typeof neon> | null = null;
 
-export function getDb(): DatabaseSync {
-  if (!g.__ucuzcuDb) {
-    const dir = join(process.cwd(), "data");
-    if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
-    const db = new DatabaseSync(join(dir, "ucuzcubakkal.db"));
-    db.exec("PRAGMA journal_mode = WAL");
-    db.exec("PRAGMA foreign_keys = ON");
-    for (const sql of SCHEMA_SQL) db.exec(sql);
-    // notifications tablosuna sonradan eklenen planlama sütunu (mevcut DB'ler için)
-    try {
-      db.exec("ALTER TABLE notifications ADD COLUMN scheduled_at TEXT");
-    } catch {
-      /* sütun zaten varsa yok say */
-    }
-    seedDb(db as any);
-    g.__ucuzcuDb = db;
+function getSql(): ReturnType<typeof neon> {
+  if (!_sql) {
+    const url = process.env.DATABASE_URL;
+    if (!url) throw new Error("DATABASE_URL tanımlı değil (.env.local dosyasına Neon bağlantı adresinizi ekleyin)");
+    _sql = neon(url);
   }
-  return g.__ucuzcuDb;
+  return _sql;
+}
+
+async function ham(text: string, params: unknown[] = []): Promise<any[]> {
+  return (await getSql().query(text, params)) as any[];
+}
+
+async function tekHam(text: string, params: unknown[] = []): Promise<any | null> {
+  const rows = await ham(text, params);
+  return rows[0] ?? null;
+}
+
+let hazirPromise: Promise<void> | null = null;
+
+export async function hazirla(): Promise<void> {
+  if (!hazirPromise) {
+    hazirPromise = (async () => {
+      for (const sqlText of SCHEMA_SQL) await ham(sqlText);
+      await seedDb({
+        tek: (t, p) => tekHam(t, p),
+        calistir: async (t, p) => {
+          await ham(t, p);
+        },
+      });
+    })();
+    hazirPromise.catch(() => {
+      hazirPromise = null;
+    });
+  }
+  return hazirPromise;
+}
+
+export async function sorgu<T = any>(text: string, params: unknown[] = []): Promise<T[]> {
+  await hazirla();
+  return (await ham(text, params)) as T[];
+}
+
+export async function tekil<T = any>(text: string, params: unknown[] = []): Promise<T | null> {
+  const rows = await sorgu<T>(text, params);
+  return rows[0] ?? null;
+}
+
+export async function calistir(text: string, params: unknown[] = []): Promise<void> {
+  await sorgu(text, params);
 }
 
 export type DbUser = {
@@ -37,11 +68,11 @@ export type DbUser = {
   role: string;
 };
 
-export function kullaniciyiDogrula(email: string, password: string): DbUser | null {
-  const db = getDb();
-  const row: any = db
-    .prepare("SELECT id, email, password_hash, password_salt, name, pi_username, role FROM users WHERE email = ?")
-    .get(email.trim().toLowerCase());
+export async function kullaniciyiDogrula(email: string, password: string): Promise<DbUser | null> {
+  const row: any = await tekil(
+    "SELECT id, email, password_hash, password_salt, name, pi_username, role FROM users WHERE email = $1",
+    [email.trim().toLowerCase()]
+  );
   if (!row) return null;
   const hash = hashPassword(password, row.password_salt);
   const a = Buffer.from(hash);
@@ -51,39 +82,38 @@ export function kullaniciyiDogrula(email: string, password: string): DbUser | nu
   return { id: row.id, email: row.email, name: row.name, pi_username: row.pi_username, role: row.role };
 }
 
-export function saticiyiDogrula(email: string, password: string): (DbUser & { sellerId: number }) | null {
-  const u = kullaniciyiDogrula(email, password);
+export async function saticiyiDogrula(email: string, password: string): Promise<(DbUser & { sellerId: number }) | null> {
+  const u = await kullaniciyiDogrula(email, password);
   if (!u || (u.role !== "artisan" && u.role !== "admin")) return null;
   return { ...u, sellerId: u.id };
 }
 
-// Oturum belirteci (demo): girişten sonra panel yazma işlemleri bununla yetkilendirilir.
-export function sessionOlustur(userId: number): string {
-  const g = globalThis as any;
-  if (!g.__ucuzcuSessions) g.__ucuzcuSessions = new Map<string, { userId: number; exp: number }>();
+// Oturum belirteci: sessions tablosunda saklanır (sunucusuz ortamda kalıcı).
+export async function sessionOlustur(userId: number): Promise<string> {
   const token = randomBytes(24).toString("hex");
-  g.__ucuzcuSessions.set(token, { userId, exp: Date.now() + 8 * 60 * 60 * 1000 });
+  const exp = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString();
+  await calistir("INSERT INTO sessions (token, user_id, expires_at) VALUES ($1, $2, $3)", [token, userId, exp]);
   return token;
 }
 
-export function sessionKullanici(token: string): DbUser | null {
-  const g = globalThis as any;
-  const s = g.__ucuzcuSessions?.get(token);
-  if (!s || s.exp < Date.now()) return null;
-  const row: any = getDb()
-    .prepare("SELECT id, email, name, pi_username, role FROM users WHERE id = ?")
-    .get(s.userId);
+export async function sessionKullanici(token: string): Promise<DbUser | null> {
+  const row: any = await tekil(
+    `SELECT u.id, u.email, u.name, u.pi_username, u.role, s.expires_at AS expires_at
+     FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = $1`,
+    [token]
+  );
   if (!row) return null;
+  if (Date.parse(row.expires_at) < Date.now()) return null;
   return { id: row.id, email: row.email, name: row.name, pi_username: row.pi_username, role: row.role };
 }
 
-export function saticiYetki(
+export async function saticiYetki(
   authorization: string | undefined,
   email?: string,
   password?: string
-): (DbUser & { sellerId: number }) | null {
+): Promise<(DbUser & { sellerId: number }) | null> {
   if (authorization?.startsWith("Bearer ")) {
-    const u = sessionKullanici(authorization.slice(7));
+    const u = await sessionKullanici(authorization.slice(7));
     if (u && (u.role === "artisan" || u.role === "admin")) return { ...u, sellerId: u.id };
   }
   if (email && password) return saticiyiDogrula(email, password);
@@ -91,8 +121,7 @@ export function saticiYetki(
 }
 
 // Admin yetkisi (demo): ortam değişkenlerindeki admin bilgileri VEYA geçerli oturum (Bearer) tokenı.
-// Üretimde ADMIN_EMAIL/ADMIN_PASSWORD ortamdan okunur; rol alanı "admin" olan kullanıcı tokenı da geçerli.
-export function adminYetki(authorization?: string, email?: string, password?: string): boolean {
+export async function adminYetki(authorization?: string, email?: string, password?: string): Promise<boolean> {
   const adminEmail = process.env.ADMIN_EMAIL || "seyirevihasan@gmail.com";
   const adminPassword = process.env.ADMIN_PASSWORD || "12345678";
   const adminUsername = process.env.ADMIN_USERNAME || "hanedan";
@@ -104,32 +133,48 @@ export function adminYetki(authorization?: string, email?: string, password?: st
     }
   }
   if (authorization?.startsWith("Bearer ")) {
-    const u = sessionKullanici(authorization.slice(7));
+    const u = await sessionKullanici(authorization.slice(7));
     if (u && ["admin", "artisan", "yonetici", "moderator", "destek"].includes(u.role)) return true;
   }
   return false;
 }
 
-// Veritabanı yedeği (data/yedekleri altına zaman damgalı kopya)
-export function yedekAl(): { dosya: string; boyut: number } {
-  const db = getDb();
-  const dir = join(process.cwd(), "data", "yedekleri");
-  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+// Veritabanı yedeği: tabloların JSON dışa aktarımı db_backups tablosuna saklanır.
+// (Gerçek felaket kurtarma için Neon'un otomatik yedekleri / PITR kullanılır.)
+const YEDEK_TABLOLARI = [
+  "products",
+  "orders",
+  "order_items",
+  "reviews",
+  "favorites",
+  "returns",
+  "notifications",
+  "settings",
+  "product_reports",
+  "seller_payments",
+  "search_logs",
+  "emails_outbox",
+  "admin_permissions",
+];
+
+export async function yedekAl(): Promise<{ dosya: string; boyut: number }> {
+  const tablolar: Record<string, unknown> = {};
+  // Şifre özetleri yedeğe konmaz
+  tablolar.users = await sorgu("SELECT id, email, name, pi_username, role, created_at FROM users ORDER BY id ASC");
+  for (const t of YEDEK_TABLOLARI) {
+    tablolar[t] = await sorgu(`SELECT * FROM ${t}`);
+  }
+  const icerik = JSON.stringify({ tarih: new Date().toISOString(), tablolar });
   const damga = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
-  const dosya = `yedek-${damga}.db`;
-  db.prepare("VACUUM INTO ?").run(join(dir, dosya));
-  const boyut = statSync(join(dir, dosya)).size;
+  const dosya = `yedek-${damga}.json`;
+  const boyut = Buffer.byteLength(icerik, "utf8");
+  await calistir("INSERT INTO db_backups (dosya, boyut, icerik) VALUES ($1, $2, $3)", [dosya, boyut, icerik]);
   return { dosya, boyut };
 }
 
-export function yedekListesi(): Array<{ dosya: string; boyut: number; tarih: string }> {
-  const dir = join(process.cwd(), "data", "yedekleri");
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir)
-    .filter((f) => f.endsWith(".db"))
-    .map((f) => {
-      const st = statSync(join(dir, f));
-      return { dosya: f, boyut: st.size, tarih: st.mtime.toISOString() };
-    })
-    .sort((a, b) => b.tarih.localeCompare(a.tarih));
+export async function yedekListesi(): Promise<Array<{ dosya: string; boyut: number; tarih: string }>> {
+  const rows = await sorgu<{ dosya: string; boyut: number; created_at: string }>(
+    "SELECT dosya, boyut, created_at FROM db_backups ORDER BY id DESC"
+  );
+  return rows.map((r) => ({ dosya: r.dosya, boyut: Number(r.boyut), tarih: r.created_at }));
 }

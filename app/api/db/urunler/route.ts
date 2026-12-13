@@ -1,18 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb, saticiYetki, adminYetki } from "@/lib/db";
+import { tekil, sorgu, calistir, saticiYetki, adminYetki } from "@/lib/db";
 import { yasakliIcerikKontrolu } from "@/lib/icerik-filtre";
 
 export async function GET() {
-  const db = getDb();
-  const rows = db
-    .prepare(
-      `SELECT p.id, p.name, p.description, p.price, p.cost, p.stock, p.category, p.subcategory,
-              p.status, p.image, p.seo_title, p.seo_desc, p.slug, p.tags, p.sold, p.rating, p.views,
-              u.name AS seller_name, u.pi_username
-       FROM products p JOIN users u ON u.id = p.seller_id
-       ORDER BY p.id ASC`
-    )
-    .all() as any[];
+  const rows = (await sorgu(
+    `SELECT p.id, p.name, p.description, p.price, p.cost, p.stock, p.category, p.subcategory,
+            p.status, p.image, p.seo_title, p.seo_desc, p.slug, p.tags, p.sold, p.rating, p.views,
+            u.name AS seller_name, u.pi_username
+     FROM products p JOIN users u ON u.id = p.seller_id
+     ORDER BY p.id ASC`
+  )) as any[];
   return NextResponse.json({
     ok: true,
     urunler: rows.map((r) => ({
@@ -26,7 +23,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
-  const seller = saticiYetki(request.headers.get("authorization") || undefined, (body.email || "").toString(), (body.password || "").toString());
+  const seller = await saticiYetki(request.headers.get("authorization") || undefined, (body.email || "").toString(), (body.password || "").toString());
   if (!seller) {
     return NextResponse.json({ ok: false, error: "Satıcı girişi doğrulanamadı" }, { status: 401 });
   }
@@ -37,15 +34,12 @@ export async function POST(request: NextRequest) {
   }
   // Yasaklı içerik filtresi: işaretli ilan moderasyon beklemesine alınır
   const denetimSebepleri = yasakliIcerikKontrolu(`${name} ${(body.description || "").toString()}`);
-  const db = getDb();
   const tags = Array.isArray(body.tags) ? body.tags : [];
-  const res: any = db
-    .prepare(
-      `INSERT INTO products
-       (seller_id, name, description, price, cost, stock, category, subcategory, status, image, seo_title, seo_desc, slug, tags)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-    .run(
+  const res: any = await tekil(
+    `INSERT INTO products
+     (seller_id, name, description, price, cost, stock, category, subcategory, status, image, seo_title, seo_desc, slug, tags)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id`,
+    [
       seller.sellerId,
       name,
       (body.description || "").toString(),
@@ -59,10 +53,11 @@ export async function POST(request: NextRequest) {
       (body.seoTitle || body.seo_title || "").toString(),
       (body.seoDesc || body.seo_desc || "").toString(),
       (body.slug || "").toString(),
-      JSON.stringify(tags)
-    );
+      JSON.stringify(tags),
+    ]
+  );
   return NextResponse.json(
-    { ok: true, id: Number(res.lastInsertRowid), ...(denetimSebepleri.length ? { denetim: denetimSebepleri } : {}) },
+    { ok: true, id: Number(res.id), ...(denetimSebepleri.length ? { denetim: denetimSebepleri } : {}) },
     { status: 201 }
   );
 }
@@ -71,21 +66,20 @@ export async function POST(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
   // Admin modu: denetim amacıyla ürün durumunu (yayına al / yayından kaldır) yönetebilir
-  const isAdmin = adminYetki(
+  const isAdmin = await adminYetki(
     request.headers.get("authorization") || undefined,
     (body.email || "").toString() || undefined,
     (body.password || "").toString() || undefined
   );
   const seller = isAdmin
     ? null
-    : saticiYetki(request.headers.get("authorization") || undefined, (body.email || "").toString(), (body.password || "").toString());
+    : await saticiYetki(request.headers.get("authorization") || undefined, (body.email || "").toString(), (body.password || "").toString());
   if (!isAdmin && !seller) return NextResponse.json({ ok: false, error: "Satıcı girişi doğrulanamadı" }, { status: 401 });
   const id = parseInt(body.id, 10);
   if (!id) return NextResponse.json({ ok: false, error: "Ürün id gerekli" }, { status: 400 });
-  const db = getDb();
   const mevcut: any = isAdmin
-    ? db.prepare("SELECT * FROM products WHERE id = ?").get(id)
-    : db.prepare("SELECT * FROM products WHERE id = ? AND seller_id = ?").get(id, seller!.sellerId);
+    ? await tekil("SELECT * FROM products WHERE id = $1", [id])
+    : await tekil("SELECT * FROM products WHERE id = $1 AND seller_id = $2", [id, seller!.sellerId]);
   if (!mevcut) return NextResponse.json({ ok: false, error: "Ürün bulunamadı" }, { status: 404 });
   const alanlar: Record<string, any> = {
     name: body.name !== undefined ? (body.name || "").toString() : mevcut.name,
@@ -101,20 +95,20 @@ export async function PATCH(request: NextRequest) {
     slug: body.slug !== undefined ? (body.slug || "").toString() : mevcut.slug,
     tags: Array.isArray(body.tags) ? JSON.stringify(body.tags) : mevcut.tags,
   };
-  db.prepare(
-    `UPDATE products SET name=?, description=?, price=?, stock=?, category=?, subcategory=?, status=?, image=?, seo_title=?, seo_desc=?, slug=?, tags=? WHERE id=?`
-  ).run(alanlar.name, alanlar.description, alanlar.price, alanlar.stock, alanlar.category, alanlar.subcategory, alanlar.status, alanlar.image, alanlar.seo_title, alanlar.seo_desc, alanlar.slug, alanlar.tags, id);
+  await calistir(
+    `UPDATE products SET name=$1, description=$2, price=$3, stock=$4, category=$5, subcategory=$6, status=$7, image=$8, seo_title=$9, seo_desc=$10, slug=$11, tags=$12 WHERE id=$13`,
+    [alanlar.name, alanlar.description, alanlar.price, alanlar.stock, alanlar.category, alanlar.subcategory, alanlar.status, alanlar.image, alanlar.seo_title, alanlar.seo_desc, alanlar.slug, alanlar.tags, id]
+  );
   return NextResponse.json({ ok: true, id });
 }
 
 export async function DELETE(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
-  const seller = saticiYetki(request.headers.get("authorization") || undefined, (body.email || "").toString(), (body.password || "").toString());
+  const seller = await saticiYetki(request.headers.get("authorization") || undefined, (body.email || "").toString(), (body.password || "").toString());
   if (!seller) return NextResponse.json({ ok: false, error: "Satıcı girişi doğrulanamadı" }, { status: 401 });
   const id = parseInt(body.id, 10);
   if (!id) return NextResponse.json({ ok: false, error: "Ürün id gerekli" }, { status: 400 });
-  const db = getDb();
-  const res: any = db.prepare("DELETE FROM products WHERE id = ? AND seller_id = ?").run(id, seller.sellerId);
-  if (!res.changes) return NextResponse.json({ ok: false, error: "Ürün bulunamadı" }, { status: 404 });
+  const silinen: any = await tekil("DELETE FROM products WHERE id = $1 AND seller_id = $2 RETURNING id", [id, seller.sellerId]);
+  if (!silinen) return NextResponse.json({ ok: false, error: "Ürün bulunamadı" }, { status: 404 });
   return NextResponse.json({ ok: true, id });
 }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb, adminYetki } from "@/lib/db";
+import { tekil, sorgu, adminYetki } from "@/lib/db";
 import { sinirAsildi, istemciIp } from "@/lib/hiz-siniri";
 
 // İade talepleri kuyruğu.
@@ -7,7 +7,7 @@ import { sinirAsildi, istemciIp } from "@/lib/hiz-siniri";
 // GET: admin listesi (x-admin-email / x-admin-password başlıkları gerekli).
 // PATCH: admin durumu günceller (onaylandi/reddedildi) — gövdede admin bilgileri.
 
-function headerAdmini(request: NextRequest): boolean {
+async function headerAdmini(request: NextRequest): Promise<boolean> {
   return adminYetki(
     request.headers.get("authorization") || undefined,
     request.headers.get("x-admin-email") || undefined,
@@ -16,11 +16,10 @@ function headerAdmini(request: NextRequest): boolean {
 }
 
 export async function GET(request: NextRequest) {
-  if (!headerAdmini(request)) {
+  if (!(await headerAdmini(request))) {
     return NextResponse.json({ ok: false, error: "Admin yetkisi gerekli" }, { status: 401 });
   }
-  const db = getDb();
-  const iadeler = db.prepare("SELECT * FROM returns ORDER BY id DESC").all();
+  const iadeler = await sorgu("SELECT * FROM returns ORDER BY id DESC");
   return NextResponse.json({ ok: true, iadeler });
 }
 
@@ -35,24 +34,22 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Ürün adı ve tutar gerekli" }, { status: 400 });
   }
   const orderId = body.orderId != null && String(body.orderId).trim() !== "" ? parseInt(String(body.orderId), 10) || null : null;
-  const db = getDb();
-  const res: any = db
-    .prepare(
-      "INSERT INTO returns (order_id, product_name, customer_name, amount, reason) VALUES (?, ?, ?, ?, ?)"
-    )
-    .run(
+  const res: any = await tekil(
+    "INSERT INTO returns (order_id, product_name, customer_name, amount, reason) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+    [
       orderId,
       productName,
       (body.customerName || "Üye").toString(),
       amount,
-      (body.reason || "İade talebi").toString()
-    );
-  return NextResponse.json({ ok: true, id: Number(res.lastInsertRowid) }, { status: 201 });
+      (body.reason || "İade talebi").toString(),
+    ]
+  );
+  return NextResponse.json({ ok: true, id: Number(res.id) }, { status: 201 });
 }
 
 export async function PATCH(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
-  const isAdmin = adminYetki(
+  const isAdmin = await adminYetki(
     request.headers.get("authorization") || undefined,
     (body.email || "").toString() || undefined,
     (body.password || "").toString() || undefined
@@ -65,9 +62,8 @@ export async function PATCH(request: NextRequest) {
   if (!id || !["onaylandi", "reddedildi", "bekliyor"].includes(status)) {
     return NextResponse.json({ ok: false, error: "İade id ve geçerli durum gerekli" }, { status: 400 });
   }
-  const db = getDb();
-  const res: any = db.prepare("UPDATE returns SET status = ? WHERE id = ?").run(status, id);
-  if (!res.changes) {
+  const guncel: any = await tekil("UPDATE returns SET status = $1 WHERE id = $2 RETURNING id", [status, id]);
+  if (!guncel) {
     return NextResponse.json({ ok: false, error: "İade talebi bulunamadı" }, { status: 404 });
   }
   return NextResponse.json({ ok: true, id, status });

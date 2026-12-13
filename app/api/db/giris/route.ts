@@ -8,13 +8,13 @@ export async function POST(request: NextRequest) {
   if (!email || !password) {
     return NextResponse.json({ ok: false, error: "E-posta ve şifre gerekli" }, { status: 400 });
   }
-  const u = kullaniciyiDogrula(email, password);
+  const u = await kullaniciyiDogrula(email, password);
   if (!u) {
     return NextResponse.json({ ok: false, error: "E-posta veya şifre hatalı" }, { status: 401 });
   }
   return NextResponse.json({
     ok: true,
-    token: sessionOlustur(u.id),
+    token: await sessionOlustur(u.id),
     user: {
       id: String(u.id),
       name: u.name,

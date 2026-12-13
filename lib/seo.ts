@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-const SITE_URL = "https://ucuzcubakkal.com";
+const SITE_URL = (process.env.SITE_URL || "https://ucuzcubakkal.com").replace(/\/$/, "");
 const SITE_NAME = "Ucuzcubakkal";
 
 // ─── Slug üretici ───────────────────────────────────────────────────────────

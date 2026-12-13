@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb, adminYetki } from "@/lib/db";
+import { sorgu, calistir, adminYetki } from "@/lib/db";
 
 // Platform ayarları (key-value). GET: admin başlıkları gerekli.
 // PATCH: admin bilgileriyle toplu upsert (gövde: { adminEmail, adminPassword, ayarlar: {...} }).
 
-function headerAdmini(request: NextRequest): boolean {
+async function headerAdmini(request: NextRequest): Promise<boolean> {
   return adminYetki(
     request.headers.get("authorization") || undefined,
     request.headers.get("x-admin-email") || undefined,
@@ -13,11 +13,10 @@ function headerAdmini(request: NextRequest): boolean {
 }
 
 export async function GET(request: NextRequest) {
-  if (!headerAdmini(request)) {
+  if (!(await headerAdmini(request))) {
     return NextResponse.json({ ok: false, error: "Admin yetkisi gerekli" }, { status: 401 });
   }
-  const db = getDb();
-  const satirlar = db.prepare("SELECT key, value FROM settings").all() as Array<{ key: string; value: string }>;
+  const satirlar = (await sorgu("SELECT key, value FROM settings")) as Array<{ key: string; value: string }>;
   const ayarlar: Record<string, unknown> = {};
   for (const s of satirlar) {
     try {
@@ -31,7 +30,7 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
-  const isAdmin = adminYetki(
+  const isAdmin = await adminYetki(
     request.headers.get("authorization") || undefined,
     (body.adminEmail || "").toString() || undefined,
     (body.adminPassword || "").toString() || undefined
@@ -40,14 +39,13 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Admin yetkisi gerekli" }, { status: 401 });
   }
   const ayarlar = (body.ayarlar || {}) as Record<string, unknown>;
-  const db = getDb();
-  const upsert = db.prepare(
-    "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
-  );
   let sayi = 0;
   for (const [key, value] of Object.entries(ayarlar)) {
     if (!key || key === "apiKey") continue; // API anahtarı DB'ye yazılmaz
-    upsert.run(key, JSON.stringify(value));
+    await calistir(
+      "INSERT INTO settings (key, value) VALUES ($1, $2) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+      [key, JSON.stringify(value)]
+    );
     sayi++;
   }
   return NextResponse.json({ ok: true, kaydedilen: sayi });

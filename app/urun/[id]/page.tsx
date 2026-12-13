@@ -23,10 +23,11 @@ export async function generateMetadata({
   let gorsel: string | undefined = product.images[0];
   if (/^\d+$/.test(id)) {
     try {
-      const { getDb } = await import("@/lib/db");
-      const row = getDb()
-        .prepare("SELECT name, description, image, seo_title, seo_desc FROM products WHERE id = ?")
-        .get(Number(id)) as any;
+      const { tekil } = await import("@/lib/db");
+      const row = (await tekil(
+        "SELECT name, description, image, seo_title, seo_desc FROM products WHERE id = $1",
+        [Number(id)]
+      )) as any;
       if (row) {
         baslik =
           (row.seo_title ? String(row.seo_title).replace(/\s*[|—-]\s*Ucuzcubakkal\s*$/i, "").trim() : "") ||

@@ -1,9 +1,9 @@
 import type { MetadataRoute } from "next";
 import { CATEGORIES } from "@/lib/categories";
 import { CATALOG } from "@/app/urun/[id]/data";
-import { getDb } from "@/lib/db";
+import { sorgu } from "@/lib/db";
 
-const SITE_URL = "https://ucuzcubakkal.com";
+const SITE_URL = (process.env.SITE_URL || "https://ucuzcubakkal.com").replace(/\/$/, "");
 
 // Her istekte güncel DB'den üret: satıcı ürün eklediği an sitemap'te görünür (build cache'i yok)
 export const dynamic = "force-dynamic";
@@ -63,12 +63,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Satıcı ürünlerinde created_at varsa gerçek eklenme tarihi lastModified olur.
   const urunIdleri = new Map<string, Date>(Object.keys(CATALOG).map((id) => [id, suAn]));
   try {
-    const db = getDb();
     let satirlar: Array<{ id: number | string; created_at?: string | null }> = [];
     try {
-      satirlar = db.prepare("SELECT id, created_at FROM products").all() as Array<{ id: number | string; created_at?: string | null }>;
+      satirlar = await sorgu("SELECT id, created_at FROM products");
     } catch {
-      satirlar = db.prepare("SELECT id FROM products").all() as Array<{ id: number | string }>;
+      satirlar = await sorgu("SELECT id FROM products");
     }
     for (const s of satirlar) {
       const d = s.created_at ? new Date(s.created_at) : suAn;
