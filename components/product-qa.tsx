@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { MessageCircle, ChevronDown, ChevronUp, Send, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/lib/auth-context";
+import { mesajGonder } from "@/lib/mesaj-gonder";
 
 interface QAItem {
   id: string;
@@ -25,36 +27,9 @@ interface ProductQAProps {
   initialQA?: QAItem[];
 }
 
-const DEFAULT_QA: QAItem[] = [
-  {
-    id: "1",
-    question: "Bu ürünün yıkama talimatları nelerdir?",
-    askedBy: "Mehmet K.",
-    askedAt: "2 Mart 2026",
-    answer: "30 derece yıkama programında yıkayabilirsiniz. Makine kurutma önerilmez, serin bir ortamda doğal kurutun.",
-    answeredAt: "2 Mart 2026",
-    isOfficial: true,
-  },
-  {
-    id: "2",
-    question: "Farklı renk seçenekleri var mı?",
-    askedBy: "Ayşe Y.",
-    askedAt: "28 Şubat 2026",
-    answer: "Evet! Mavi, kırmızı ve doğal krem tonlarında üretebilirim. Sipariş notuna istediğiniz rengi yazmanız yeterli.",
-    answeredAt: "28 Şubat 2026",
-    isOfficial: true,
-  },
-  {
-    id: "3",
-    question: "Hediye paketi yapılıyor mu?",
-    askedBy: "Zeynep A.",
-    askedAt: "25 Şubat 2026",
-    answer: undefined,
-  },
-];
-
-export function ProductQA({ sellerName, initialQA = DEFAULT_QA }: ProductQAProps) {
+export function ProductQA({ sellerName, initialQA = [] }: ProductQAProps) {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [qas, setQas] = useState<QAItem[]>(initialQA);
   const [expanded, setExpanded] = useState(false);
   const [newQuestion, setNewQuestion] = useState("");
@@ -64,7 +39,17 @@ export function ProductQA({ sellerName, initialQA = DEFAULT_QA }: ProductQAProps
   const handleSubmit = async () => {
     if (!newQuestion.trim()) return;
     setSubmitting(true);
-    await new Promise(r => setTimeout(r, 600));
+    const no = await mesajGonder({
+      from: "musteri",
+      userName: user?.piUsername || user?.name || "Ziyaretçi",
+      subject: `Satıcıya soru: ${sellerName}`,
+      message: newQuestion.trim(),
+    });
+    if (!no) {
+      setSubmitting(false);
+      toast({ title: "Soru gönderilemedi", description: "Lütfen biraz sonra tekrar deneyin.", variant: "destructive" });
+      return;
+    }
     const newItem: QAItem = {
       id: Date.now().toString(),
       question: newQuestion.trim(),

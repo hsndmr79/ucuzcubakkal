@@ -158,7 +158,6 @@ export default function BlogDetailPage() {
   const { id } = useParams();
   const post = BLOG_POSTS[String(id)];
   const [liked, setLiked] = useState(false);
-  const [likeCount, setLikeCount] = useState(Math.floor(Math.random() * 80) + 20);
 
   if (!post) {
     return (
@@ -177,10 +176,7 @@ export default function BlogDetailPage() {
   const relatedPosts = ALL_POSTS_BRIEF.filter((p) => post.related.includes(p.id));
 
   const handleLike = () => {
-    setLiked((prev) => {
-      setLikeCount((c) => prev ? c - 1 : c + 1);
-      return !prev;
-    });
+    setLiked((prev) => !prev);
   };
 
   const handleShare = () => {
@@ -220,14 +216,14 @@ export default function BlogDetailPage() {
       <div className="container mx-auto px-4 py-8 max-w-3xl">
 
         {/* Yazar ve Meta Bilgileri */}
-        <div className="flex items-center justify-between gap-4 mb-8 pb-6 border-b border-border">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-8 pb-6 border-b border-border">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary">
               {post.author[0]}
             </div>
             <div>
               <p className="font-semibold text-sm">{post.author}</p>
-              <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1">
                   <Calendar className="h-3 w-3" />
                   {new Date(post.date).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" })}
@@ -249,9 +245,9 @@ export default function BlogDetailPage() {
               size="sm"
               className={`gap-1.5 ${liked ? "text-rose-500" : ""}`}
               onClick={handleLike}
+              aria-label="Beğen"
             >
               <Heart className={`h-4 w-4 ${liked ? "fill-rose-500 text-rose-500" : ""}`} />
-              <span className="text-xs">{likeCount}</span>
             </Button>
             <Button variant="ghost" size="sm" className="gap-1.5" onClick={handleShare}>
               <Share2 className="h-4 w-4" />

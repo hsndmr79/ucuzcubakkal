@@ -1377,7 +1377,7 @@ function ApplicationsSection({ applications, setApplications, token }: { applica
                     </div>
                   ) : (
                     <div className="flex items-center gap-2 p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 text-xs">
-                      <AlertTriangle className="h-4 w-4 flex-shrink-0"/>{detail.id.startsWith("DB-") ? "Selfie, vergi/TC no ve ürün fotoğrafı sunucuya alınmaz. Onaydan önce satıcıyla görüşüp kendiniz doğrulayın." : "Canlılık selfie yüklenmemiş — onay verilemez."}
+                      <AlertTriangle className="h-4 w-4 flex-shrink-0"/>{detail.id.startsWith("DB-") ? "Başvuruda selfie, vergi/TC no ve ürün fotoğrafı istenmez. Onaydan önce satıcıyla görüşüp kendiniz doğrulayın." : "Canlılık selfie yüklenmemiş — onay verilemez."}
                     </div>
                   )}
                 </section>

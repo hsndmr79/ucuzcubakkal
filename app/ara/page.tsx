@@ -30,6 +30,7 @@ import {
 import { Header } from "@/components/header";
 import { SmartSearch } from "@/components/smart-search";
 import { useCart } from "@/lib/cart-context";
+import { useFavoriler } from "@/lib/favoriler";
 import { useSearchHistory } from "@/hooks/use-search-history";
 
 const SEED_PRODUCTS = [
@@ -85,7 +86,7 @@ export default function AramaPage() {
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
   const [minRating, setMinRating] = useState(0);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [favorites, setFavorites] = useState<string[]>([]);
+  const { favoriMi, degistir } = useFavoriler();
 
   const filtered = useMemo(() => {
     let result = SEED_PRODUCTS.filter((p) => {
@@ -137,8 +138,10 @@ export default function AramaPage() {
   const toggleBrand = (brand: string) =>
     setSelectedBrands((prev) => prev.includes(brand) ? prev.filter((b) => b !== brand) : [...prev, brand]);
 
-  const toggleFav = (id: string) =>
-    setFavorites((prev) => prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id]);
+  const toggleFav = (id: string) => {
+    const urun = SEED_PRODUCTS.find((p) => p.id === id);
+    if (urun) degistir({ id: urun.id, name: urun.name, artisan: urun.seller, price: urun.price, image: urun.image, rating: urun.rating, reviews: urun.reviews });
+  };
 
   const activeFilterCount = (category !== "tumu" ? 1 : 0) + (priceRange[0] > 0 || priceRange[1] < 1200 ? 1 : 0) + (onlyFreeShip ? 1 : 0) + (onlyDiscount ? 1 : 0) + selectedBrands.length + (minRating > 0 ? 1 : 0);
 
@@ -319,7 +322,7 @@ export default function AramaPage() {
                         {badgeInfo && <Badge className={`absolute top-2 left-2 text-[10px] px-1.5 py-0.5 font-bold ${badgeInfo.cls}`}>{badgeInfo.label}</Badge>}
                         {product.freeShip && <div className="absolute bottom-2 left-2 bg-card/90 text-[10px] font-semibold text-foreground px-1.5 py-0.5 rounded flex items-center gap-1"><Truck className="h-3 w-3 text-primary" />Ücretsiz</div>}
                         <button className="absolute top-2 right-2 bg-card/80 rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-opacity" onClick={(e) => { e.stopPropagation(); toggleFav(product.id); }} aria-label="Favorilere ekle">
-                          <Heart className={`h-3.5 w-3.5 ${favorites.includes(product.id) ? "fill-destructive text-destructive" : ""}`} />
+                          <Heart className={`h-3.5 w-3.5 ${favoriMi(product.id) ? "fill-destructive text-destructive" : ""}`} />
                         </button>
                       </div>
                       <CardContent className="p-2.5">
@@ -363,7 +366,7 @@ export default function AramaPage() {
                                 <h4 className="font-semibold text-sm mt-0.5 line-clamp-2 text-balance">{product.name}</h4>
                               </div>
                               <button onClick={(e) => { e.stopPropagation(); toggleFav(product.id); }} aria-label="Favorilere ekle" className="flex-shrink-0">
-                                <Heart className={`h-4 w-4 ${favorites.includes(product.id) ? "fill-destructive text-destructive" : "text-muted-foreground"}`} />
+                                <Heart className={`h-4 w-4 ${favoriMi(product.id) ? "fill-destructive text-destructive" : "text-muted-foreground"}`} />
                               </button>
                             </div>
                             <div className="flex items-center gap-1 mt-1">

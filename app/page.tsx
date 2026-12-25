@@ -387,19 +387,18 @@ export default function HomePage() {
   const { isLoggedIn, user } = useAuth();
 
   // Günün Fırsatı: günün ürününe gece yarısına kadar canlı geri sayım
-  const [gunBitis] = useState(() => {
-    const d = new Date();
-    d.setHours(23, 59, 59, 999);
-    return d.getTime();
-  });
-  const [simdiTick, setSimdiTick] = useState(() => Date.now());
+  // Sayfa önceden üretildiği için saat ancak tarayıcıda okunur; 0 iken yer tutucu gösterilir.
+  const [simdi, setSimdi] = useState(0);
   useEffect(() => {
-    const iv = setInterval(() => setSimdiTick(Date.now()), 1000);
+    setSimdi(Date.now());
+    const iv = setInterval(() => setSimdi(Date.now()), 1000);
     return () => clearInterval(iv);
   }, []);
-  const gununFirsati = FLASH_SALE_PRODUCTS[Math.floor(Date.now() / 86400000) % FLASH_SALE_PRODUCTS.length];
-  const kalanSn = Math.max(0, Math.floor((gunBitis - simdiTick) / 1000));
-  const gunSayim = `${String(Math.floor(kalanSn / 3600)).padStart(2, "0")}:${String(Math.floor((kalanSn % 3600) / 60)).padStart(2, "0")}:${String(kalanSn % 60).padStart(2, "0")}`;
+  const gununFirsati = FLASH_SALE_PRODUCTS[Math.floor(simdi / 86400000) % FLASH_SALE_PRODUCTS.length];
+  const kalanSn = Math.max(0, Math.floor((new Date(simdi).setHours(23, 59, 59, 999) - simdi) / 1000));
+  const gunSayim = simdi
+    ? `${String(Math.floor(kalanSn / 3600)).padStart(2, "0")}:${String(Math.floor((kalanSn % 3600) / 60)).padStart(2, "0")}:${String(kalanSn % 60).padStart(2, "0")}`
+    : "--:--:--";
 
   // DB ürünleri + hızlı tekrar sipariş (gerçek veri; yoksa demo ürünler)
   const { addItem } = useCart();
@@ -488,7 +487,8 @@ export default function HomePage() {
     }
   };
   const selamlama = (() => {
-    const s = new Date().getHours();
+    if (!simdi) return "Merhaba";
+    const s = new Date(simdi).getHours();
     return s < 12 ? "Günaydın" : s < 18 ? "İyi günler" : "İyi akşamlar";
   })();
   const kisiAdi = user?.name?.split(" ")[0] ?? user?.piUsername ?? "";

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { tekil, sorgu, adminYetki } from "@/lib/db";
+import { tekil, sorgu, adminYetki, sessionKullanici } from "@/lib/db";
 import { sinirAsildi, istemciIp } from "@/lib/hiz-siniri";
 
 // İade talepleri kuyruğu.
@@ -34,6 +34,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Ürün adı ve tutar gerekli" }, { status: 400 });
   }
   const orderId = body.orderId != null && String(body.orderId).trim() !== "" ? parseInt(String(body.orderId), 10) || null : null;
+  // Sipariş numarası verildiyse sipariş, isteği yapan üyenin olmalı
+  if (orderId) {
+    const yetki = request.headers.get("authorization") || "";
+    const u = yetki.startsWith("Bearer ") ? await sessionKullanici(yetki.slice(7)) : null;
+    const siparis = u && (await tekil(
+      "SELECT id FROM orders WHERE id = $1 AND (buyer_id = $2 OR (buyer_id IS NULL AND customer_name = $3))",
+      [orderId, u.id, u.pi_username || ""]
+    ));
+    if (!siparis) return NextResponse.json({ ok: false, error: "Sipariş bulunamadı" }, { status: 404 });
+  }
   const res: any = await tekil(
     "INSERT INTO returns (order_id, product_name, customer_name, amount, reason) VALUES ($1, $2, $3, $4, $5) RETURNING id",
     [

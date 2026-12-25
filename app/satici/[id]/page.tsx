@@ -548,7 +548,7 @@ export default function SaticiProfilPage() {
 
         {/* ── TABS ────────────────────────────────────────────────── */}
         <Tabs defaultValue="urunler" className="w-full">
-          <TabsList className="mb-4">
+          <TabsList className="mb-4 w-full justify-start overflow-x-auto sm:w-auto">
             <TabsTrigger value="urunler">
               Ürünler
               <span className="ml-1.5 text-xs bg-muted px-1.5 py-0.5 rounded-full">{artisan.products.length}</span>

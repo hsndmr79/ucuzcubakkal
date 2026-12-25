@@ -10,6 +10,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Header } from "@/components/header";
+import { KvkkNotu } from "@/components/kvkk-notu";
+import { mesajGonder } from "@/lib/mesaj-gonder";
 import { useToast } from "@/hooks/use-toast";
 import {
   Building2,
@@ -58,6 +60,7 @@ export default function TopluSiparisPage() {
   const { toast } = useToast();
   const [step, setStep] = useState<"form" | "success">("form");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [refNo, setRefNo] = useState("");
   const [items, setItems] = useState<OrderItem[]>([
     { id: "1", productName: "", category: "", quantity: 10, customization: "", unitPrice: 0 },
   ]);
@@ -119,13 +122,30 @@ export default function TopluSiparisPage() {
       return;
     }
     setIsSubmitting(true);
-    await new Promise((r) => setTimeout(r, 2000));
+    const no = await mesajGonder({
+      from: "iletisim",
+      userName: `${companyInfo.contact} (${companyInfo.company})`,
+      email: companyInfo.email,
+      subject: "Toplu sipariş teklifi",
+      message: [
+        ...items.filter((i) => i.productName).map((i) => `${i.quantity} x ${i.productName}${i.customization ? ` (${i.customization})` : ""}`),
+        `Tahmini tutar: ${total}π`,
+        companyInfo.phone && `Telefon: ${companyInfo.phone}`,
+        companyInfo.deadline && `Teslim tarihi: ${companyInfo.deadline}`,
+        companyInfo.budget && `Bütçe: ${companyInfo.budget}`,
+        companyInfo.notes && `Not: ${companyInfo.notes}`,
+      ].filter(Boolean).join("\n"),
+    });
     setIsSubmitting(false);
+    if (!no) {
+      toast({ title: "Teklif isteği gönderilemedi", description: "Lütfen biraz sonra tekrar deneyin.", variant: "destructive" });
+      return;
+    }
+    setRefNo(no);
     setStep("success");
   };
 
   if (step === "success") {
-    const refNo = `UB-CORP-${Date.now().toString().slice(-6)}`;
     return (
       <div className="min-h-screen bg-background">
         <Header showBack title="Toplu Sipariş" />
@@ -469,6 +489,7 @@ export default function TopluSiparisPage() {
                     </div>
                   )}
 
+                  <KvkkNotu />
                   <Button
                     type="submit"
                     className="w-full h-11 gap-2 mt-2"

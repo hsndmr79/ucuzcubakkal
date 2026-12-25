@@ -24,6 +24,7 @@ import {
 import { useCart } from "@/lib/cart-context";
 import { useAuth } from "@/lib/auth-context";
 import { Header } from "@/components/header";
+import { KARGO_UCRETI, kargoUcreti } from "@/lib/kargo";
 
 const VALID_COUPONS: Record<string, { discount: number; label: string }> = {
   PI10: { discount: 10, label: "%10 Pi indirim" },
@@ -41,9 +42,9 @@ export default function CartPage() {
   const [couponError, setCouponError] = useState("");
 
   const discountAmount = appliedCoupon ? Math.round(totalPrice * (appliedCoupon.discount / 100)) : 0;
-  const shipping = totalPrice >= 150 ? 0 : 12;
+  const shipping = kargoUcreti(totalPrice);
   const total = totalPrice - discountAmount + shipping;
-  const savedTotal = discountAmount + (totalPrice >= 150 ? 12 : 0);
+  const savedTotal = discountAmount + (shipping === 0 ? KARGO_UCRETI : 0);
 
   const handleCoupon = () => {
     const code = couponCode.trim().toUpperCase();

@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -8,56 +7,13 @@ import { Heart, Star, Trash2, ShoppingBag } from "lucide-react";
 import { Header } from "@/components/header";
 import { EmptyState } from "@/components/empty-state";
 import { useCart } from "@/lib/cart-context";
-
-type FavoriteProduct = {
-  id: string;
-  name: string;
-  artisan: string;
-  price: number;
-  image: string;
-  rating: number;
-  reviews: number;
-};
-
-const MOCK_FAVORITES: FavoriteProduct[] = [
-  {
-    id: "1",
-    name: "El Dokuma Kilim Yastık",
-    artisan: "Ayşe Hanım Atölyesi",
-    price: 125,
-    image: "https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=800&q=80",
-    rating: 4.9,
-    reviews: 128,
-  },
-  {
-    id: "3",
-    name: "Seramik Kupa",
-    artisan: "Toprak & Ateş",
-    price: 45,
-    image: "https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=800&q=80",
-    rating: 4.8,
-    reviews: 95,
-  },
-  {
-    id: "5",
-    name: "Geleneksel Bakır Çarşı Tabağı",
-    artisan: "Bakırcı Mehmet Usta",
-    price: 210,
-    image: "https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=800&q=80",
-    rating: 4.7,
-    reviews: 62,
-  },
-];
+import { useFavoriler, type Favori } from "@/lib/favoriler";
 
 export default function FavoriPage() {
-  const [favorites, setFavorites] = useState<FavoriteProduct[]>(MOCK_FAVORITES);
+  const { favoriler: favorites, degistir } = useFavoriler();
   const { addItem } = useCart();
 
-  const handleRemoveFavorite = (productId: string) => {
-    setFavorites((prev) => prev.filter((fav) => fav.id !== productId));
-  };
-
-  const handleAddToCart = (product: FavoriteProduct) => {
+  const handleAddToCart = (product: Favori) => {
     addItem({
       productId: Number(product.id),
       name: product.name,
@@ -127,7 +83,7 @@ export default function FavoriPage() {
                         variant="destructive"
                         size="icon"
                         className="h-9 w-9"
-                        onClick={() => handleRemoveFavorite(product.id)}
+                        onClick={() => degistir(product)}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
