@@ -6,13 +6,12 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { useAuth } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-context";
-import { UYE_KARGODA_SAYI, UYE_FAVORILER, UYE_FIYAT_GECMISI, UYE_HATIRLATICILAR, hatirlaticiKalanMetni, uyeGunlukOzet, uyeUyariSayisi } from "@/lib/uye-araclar";
 import { Loader2, Send, X, Sparkles, Mic, Volume2, ImagePlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Üye Umay'ı: giriş yapmış üyeye tüm sayfalarda sağ altta sabit görünür (satıcı paneli/yönetim hariç).
 // Logo tüm asistanlarda aynıdır (profil fotoğrafı). Görevi üyeye özeldir:
-// sipariş, kargo, iade/iptal, favori, adres, puan ve kupon konuları.
+// sipariş, kargo, iade/iptal, favori ve adres konuları.
 // Satıcı Umay'ı (components/ai-floating.tsx) yalnızca /panel'de görünür ve ayrı görev yapar.
 
 function UmayLogo({ konusuyor = false }: { konusuyor?: boolean }) {
@@ -42,21 +41,6 @@ function getMessageText(parts: { type: string; text?: string }[]): string {
     .join("");
 }
 
-// Son 30 günlük fiyat seyri için küçük grafik
-function FiyatSparkline({ seri }: { seri: number[] }) {
-  const max = Math.max(...seri);
-  const min = Math.min(...seri);
-  const aralik = max - min || 1;
-  const pts = seri
-    .map((v, i) => `${((i / Math.max(1, seri.length - 1)) * 100).toFixed(1)},${(22 - ((v - min) / aralik) * 18).toFixed(1)}`)
-    .join(" ");
-  return (
-    <svg viewBox="0 0 100 24" className="w-full h-6" aria-hidden="true">
-      <polyline points={pts} fill="none" stroke="#16a34a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 export function UyeFloating() {
   const pathname = usePathname();
   const { user } = useAuth();
@@ -70,19 +54,13 @@ export function UyeFloating() {
   const fileRef = useRef<HTMLInputElement>(null);
   const oncekiLoadingRef = useRef(false);
   const { totalItems } = useCart();
-  const uyariToplam = UYE_KARGODA_SAYI + uyeUyariSayisi();
 
   const quickQuestions = [
-    "Kargomu adım adım sesli anlat",
-    "ORD-001 ne zaman elimde olur?",
-    "Sepet kuponum var mı?",
-    "Bakır Tabağın fiyat geçmişi nasıl?",
-    "ORD-002 için hazır yorum öner",
-    "Yarın 20:00'de kargomu hatırlat",
-    "Bu hafta ne kadar harcadım?",
-    "Hediye önerir misin 200π bütçeyle",
-    "Bakır Tabak fiyatı genelde hangi tarihte düşüyor?",
-    "Ekmek süt yumurta için liste yap",
+    "Siparişimi nasıl takip ederim?",
+    "Nasıl iade yaparım?",
+    "Siparişimi iptal edebilir miyim?",
+    "Pi ile nasıl ödeme yaparım?",
+    "Adresimi nereden eklerim?",
   ];
 
   const { messages, sendMessage, status } = useChat({
@@ -212,7 +190,7 @@ export function UyeFloating() {
             <div className="flex-1 min-w-0">
               <p className="font-black text-sm leading-tight">Umay</p>
               <p className="text-[11px] text-white/80 leading-tight">
-                Sipariş · Kargo · İade · Puanlar
+                Sipariş · Kargo · İade
               </p>
             </div>
             <button
@@ -238,30 +216,11 @@ export function UyeFloating() {
               <div className="text-center pt-6 px-2">
                 <p className="text-sm font-bold">Merhaba{user ? ` ${user.name || user.piUsername}` : ""}! Ben Umay.</p>
                 <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-                  Sipariş takibi, kargo, iade ve iptal, favoriler, adresler, puanlar ve kuponlar hakkında sorabilirsin.
+                  Sipariş takibi, kargo, iade ve iptal, favoriler ve adresler hakkında sorabilirsin.
                 </p>
-                <div className="mt-3 text-left rounded-xl bg-primary/5 border border-primary/10 p-3 space-y-1">
-                  <p className="text-[11px] font-black text-primary">BUGÜN SENİN İÇİN:</p>
-                  {uyeGunlukOzet().map((satir) => (
-                    <p key={satir} className="text-[11px] text-foreground/80 leading-snug">• {satir}</p>
-                  ))}
-                  {totalItems > 0 && (
-                    <p className="text-[11px] text-foreground/80 leading-snug">• Sepetinde {totalItems} ürün var</p>
-                  )}
-                  {UYE_FIYAT_GECMISI["Geleneksel Bakır Tabak"] && (
-                    <div className="pt-1">
-                      <p className="text-[11px] text-foreground/80 leading-snug">
-                        • Geleneksel Bakır Tabak — son 30 gün: 210π → 180π
-                      </p>
-                      <FiyatSparkline seri={UYE_FIYAT_GECMISI["Geleneksel Bakır Tabak"]} />
-                    </div>
-                  )}
-                  {UYE_HATIRLATICILAR[0] && (
-                    <p className="text-[11px] text-foreground/80 leading-snug">
-                      • Hatırlatıcın: {UYE_HATIRLATICILAR[0].etiket} — {UYE_HATIRLATICILAR[0].metin} ({hatirlaticiKalanMetni(UYE_HATIRLATICILAR[0].hedefISO)})
-                    </p>
-                  )}
-                </div>
+                {totalItems > 0 && (
+                  <p className="mt-2 text-[11px] font-bold text-primary">Sepetinde {totalItems} ürün var</p>
+                )}
                 <div className="mt-4 flex flex-wrap gap-1.5 justify-center">
                   {quickQuestions.map((q) => (
                     <button
@@ -278,9 +237,6 @@ export function UyeFloating() {
             )}
             {messages.map((m) => {
               const metin = getMessageText(m.parts);
-              const iadeOnayi = m.role === "assistant" && metin.includes("İade başlatmadan önce");
-              const iadeTakip = m.role === "assistant" && metin.includes("İade takibi —");
-              const yorumOnayi = m.role === "assistant" && metin.includes("hazır yorum taslağım");
               return (
                 <div key={m.id} className={cn("flex flex-col", m.role === "user" ? "items-end" : "items-start")}>
                   <div
@@ -306,46 +262,6 @@ export function UyeFloating() {
                       >
                         <Volume2 className="h-3 w-3" /> Dinle
                       </button>
-                      {iadeOnayi && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            fetch("/api/db/iadeler", {
-                              method: "POST",
-                              headers: { "Content-Type": "application/json" },
-                              body: JSON.stringify({
-                                orderId: null,
-                                productName: "Seramik Vazo - Turkuaz",
-                                customerName: user?.name || user?.piUsername || "Üye",
-                                amount: 104,
-                                reason: "Umay tek dokunuş iade",
-                              }),
-                            }).catch(() => {});
-                            handleSend("Evet, ORD-002 için iade başlatıyorum, onaylıyorum");
-                          }}
-                          className="text-[10px] font-black bg-red-500 text-white px-2 py-1 rounded-full active:scale-95 transition"
-                        >
-                          İadeyi Başlat (ORD-002)
-                        </button>
-                      )}
-                      {yorumOnayi && (
-                        <button
-                          type="button"
-                          onClick={() => handleSend("Evet, yorumu kaydet, onaylıyorum")}
-                          className="text-[10px] font-black bg-green-600 text-white px-2 py-1 rounded-full active:scale-95 transition"
-                        >
-                          Yorumu Kaydet (+20 puan)
-                        </button>
-                      )}
-                      {iadeTakip && (
-                        <button
-                          type="button"
-                          onClick={() => handleSend("Ürünü gönderdim")}
-                          className="text-[10px] font-black bg-orange-500 text-white px-2 py-1 rounded-full active:scale-95 transition"
-                        >
-                          Ürünü Gönderdim
-                        </button>
-                      )}
                     </div>
                   )}
                 </div>
@@ -371,8 +287,6 @@ export function UyeFloating() {
               <p className="text-[11px] font-black text-muted-foreground mb-1.5">FOTOĞRAFINA BENZEYEN ÜRÜNLER:</p>
               <div className="space-y-1.5">
                 {adaylar.map((a: any) => {
-                  const fav = UYE_FAVORILER.find((f) => f.id === a.id);
-                  const ucuzMu = fav && a.enUcuz.fiyat < fav.fiyat;
                   return (
                     <div key={a.id} className="flex items-center gap-2.5 rounded-xl border border-border bg-background p-2">
                       <img src={a.img} alt={a.urun} className="h-10 w-10 rounded-lg object-cover flex-shrink-0" />
@@ -382,11 +296,6 @@ export function UyeFloating() {
                           {a.satıcılar.length} satıcı · en ucuz {a.enUcuz.fiyat}π ({a.enUcuz.magaza})
                         </span>
                       </span>
-                      {ucuzMu && (
-                        <span className="rounded-full bg-green-500 text-white px-1.5 py-0.5 text-[9px] font-black flex-shrink-0">
-                          Favorinden {fav.fiyat - a.enUcuz.fiyat}π ucuz
-                        </span>
-                      )}
                     </div>
                   );
                 })}
@@ -470,13 +379,7 @@ export function UyeFloating() {
           style={{ filter: "drop-shadow(0 14px 24px rgba(59,7,100,.35))" }}
         >
           <UmayLogo konusuyor={isLoading} />
-          {uyariToplam > 0 ? (
-            <span className="absolute -top-0.5 right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-black text-white ring-2 ring-white">
-              {uyariToplam}
-            </span>
-          ) : (
-            <span className="absolute top-1 right-2 h-3.5 w-3.5 bg-green-500 ring-2 ring-white rounded-full" />
-          )}
+          <span className="absolute top-1 right-2 h-3.5 w-3.5 bg-green-500 ring-2 ring-white rounded-full" />
         </button>
         <span className="bg-primary text-primary-foreground text-[11px] font-black px-2.5 py-0.5 rounded-full shadow-md leading-tight">
           Umay

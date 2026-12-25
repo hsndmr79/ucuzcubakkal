@@ -170,14 +170,8 @@ export default function TopluSiparisPage() {
             )}
           </div>
           <div className="flex flex-col gap-3">
-            <Link href="/mesajlar">
-              <Button className="w-full gap-2" size="lg">
-                <Building2 className="h-4 w-4" />
-                Mesajlarıma Git
-              </Button>
-            </Link>
             <Link href="/">
-              <Button variant="outline" className="w-full" size="lg">Ana Sayfaya Dön</Button>
+              <Button className="w-full" size="lg">Ana Sayfaya Dön</Button>
             </Link>
           </div>
         </div>

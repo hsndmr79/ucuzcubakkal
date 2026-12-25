@@ -63,15 +63,6 @@ export async function rssXml(): Promise<string> {
     /* DB yoksa blog + duyurular yeterli */
   }
 
-  items.push({
-    title: "Fiyatını Söyle: bütçeni yaz, satıcılar yarışsın",
-    link: `${SITE_URL}/fiyatini-soyle`,
-    description: "Ters açık artırma ile en ucuz teklifi Pi (π) ile al; tutar Güvenli Emanet'te güvende bekler.",
-    pubDate: new Date("2026-12-10T09:00:00.000Z"),
-    category: "Duyuru",
-    guid: `${SITE_URL}/fiyatini-soyle-duyuru`,
-  });
-
   items.sort((a, b) => b.pubDate.getTime() - a.pubDate.getTime());
 
   const body = items

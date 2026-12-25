@@ -18,7 +18,7 @@ import { useFavoriler } from "@/lib/favoriler";
 import { useAuth } from "@/lib/auth-context";
 import { useRecentlyViewed } from "@/hooks/use-recently-viewed";
 import {
-  Heart, ShoppingBag, Star, MessageCircle, Truck, Shield, CheckCircle2,
+  Heart, ShoppingBag, Star, Truck, Shield, CheckCircle2,
   Minus, Plus, Share2, Store, ChevronRight, Package, Flag,
   MapPin, Zap, ThumbsUp, BadgeCheck, RotateCcw,
   Headphones, Camera,
@@ -426,9 +426,6 @@ export default function ProductDetailPage() {
                   <div className="flex gap-2">
                     <Link href={`/satici/${product.seller.id}`}>
                       <Button variant="outline" size="sm" className="text-xs"><Store className="h-3.5 w-3.5 mr-1" />Mağaza</Button>
-                    </Link>
-                    <Link href="/mesajlar">
-                      <Button variant="outline" size="sm" className="text-xs"><MessageCircle className="h-3.5 w-3.5 mr-1" />Mesaj</Button>
                     </Link>
                   </div>
                 </div>

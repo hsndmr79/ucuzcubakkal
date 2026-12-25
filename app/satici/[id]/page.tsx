@@ -9,11 +9,11 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import {
-  MapPin, Star, MessageCircle, Package, ShoppingBag,
+  MapPin, Star, Package, ShoppingBag,
   Users, CheckCircle2, ShieldCheck, Globe, Calendar,
   Search, SlidersHorizontal, Heart, Share2, ChevronRight,
   TrendingUp, Award, Clock, Truck, BoxIcon, Sparkles,
-  Tag, Copy, Twitter, Facebook, Link2, Gift, ChevronDown, ChevronUp,
+  Twitter, Facebook, Link2, Gift, ChevronDown, ChevronUp,
   Headphones, BarChart3, Megaphone,
 } from "lucide-react";
 import { Header } from "@/components/header";
@@ -234,12 +234,6 @@ export default function SaticiProfilPage() {
     responseRate: 98,
   };
 
-  // Mock kupon/kampanya — gerçek uygulamada satıcı panelinden gelir
-  const campaigns = [
-    { id: 1, text: "3 ürün alana %10 Pi indirimi", code: "PI10", icon: Gift, color: "from-primary/10 to-primary/5 border-primary/20 text-primary" },
-    { id: 2, text: "İlk siparişe ücretsiz kargo", code: "UCUZ1", icon: Truck, color: "from-green-500/10 to-green-500/5 border-green-500/20 text-green-700 dark:text-green-400" },
-  ];
-
   const magazaKategorileri: string[] = [...new Set<string>(artisan.products.map((p: any) => String(p.category || "")).filter((k: string) => k.length > 0))];
   const filtered = artisan.products
     .filter((p: any) => p.name.toLowerCase().includes(search.toLowerCase()))
@@ -416,10 +410,6 @@ export default function SaticiProfilPage() {
 
           {/* Aksiyon butonları */}
           <div className="flex gap-2 flex-shrink-0 pb-1">
-            <Button size="sm" variant="outline" onClick={() => router.push("/mesajlar")}>
-              <MessageCircle className="h-4 w-4 mr-1.5" />
-              Mesaj
-            </Button>
             <FollowButton artisanId={artisanId} artisanName={artisan.name} size="sm" />
           </div>
         </div>
@@ -567,30 +557,6 @@ export default function SaticiProfilPage() {
 
           {/* ÜRÜNLER */}
           <TabsContent value="urunler" className="mt-0">
-
-            {/* Kupon & Kampanya Banner */}
-            {campaigns.length > 0 && (
-              <div className="flex flex-col sm:flex-row gap-3 mb-5">
-                {campaigns.map((c) => {
-                  const Icon = c.icon;
-                  return (
-                    <div key={c.id} className={`flex-1 flex items-center gap-3 px-4 py-3 rounded-xl bg-gradient-to-r border ${c.color}`}>
-                      <Icon className="h-5 w-5 flex-shrink-0" />
-                      <p className="text-sm font-medium flex-1">{c.text}</p>
-                      <button
-                        onClick={() => { navigator.clipboard.writeText(c.code); }}
-                        className="flex items-center gap-1.5 text-xs font-bold border border-current rounded-lg px-2.5 py-1 hover:opacity-70 transition-opacity"
-                        title="Kuponu kopyala"
-                      >
-                        <Tag className="h-3 w-3" />
-                        {c.code}
-                        <Copy className="h-3 w-3" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
 
             {/* Koleksiyonlar */}
             <div className="flex gap-1.5 overflow-x-auto scrollbar-hide mb-3 pb-1">
@@ -849,9 +815,6 @@ export default function SaticiProfilPage() {
       <div className="h-16 md:hidden" />
       {/* Mobil sabit aksiyon çubuğu */}
       <div className="fixed bottom-16 left-0 right-0 z-40 md:hidden bg-card/95 backdrop-blur border-t border-border px-4 py-2.5 flex gap-2">
-        <Button variant="outline" className="flex-1" onClick={() => router.push("/mesajlar")}>
-          <MessageCircle className="h-4 w-4 mr-1.5" /> Mesaj
-        </Button>
         <div className="flex-1 [&>button]:w-full">
           <FollowButton artisanId={artisanId} artisanName={artisan.name} size="sm" />
         </div>

@@ -19,7 +19,6 @@ import {
   donemKarsilastir,
 } from "@/lib/ai-araclar";
 import { urunleriBul, magazaBul, analizEt } from "@/lib/rakip-veri";
-import { uyeAracCevabi, uyeAracCevabiEn } from "@/lib/uye-araclar";
 
 // Umay bilgi motoru: harici API anahtarı gerektirmeyen, eğitilmiş cevaplar.
 // İki ayrı Umay vardır: satıcı Umay'ı (mağaza sahipleri) ve üye Umay'ı (üyeler); görevleri karıştırılmaz.
@@ -100,14 +99,8 @@ const KURALLAR: Kural[] = [
   {
     anahtarlar: ["satışlarımı nasıl artırabilirim", "satış yükselt", "mağazayı büyüt", "magazayi buyut", "daha çok satmak", "satış artır", "satis artir", "nasıl daha çok satarım"],
     cevap:
-      "Mağazayı büyütmek için sırayla şunlara odaklan:\n1. En çok satan ürününde stoğu ve görseli canlı tut (genel raporu isteyebilirsin)\n2. Başlık ve açıklamada anahtar kelimeler kullan, gerçek ve net fotoğraf yükle\n3. Fiyatı maliyetini ve kargo giderini hesaba katarak belirle; gerekiyorsa kupon/kampanya aç\n4. Yorumlara hızlı cevap ver; cevapsız yorum bırakma\n5. Siparişleri aynı gün kargoya ver\n6. Haftalık raporla hangi ürünün büyüdüğünü takip et\nİstersen şimdi sana genel rapor, stok ve kâr durumunu çıkarayım.",
+      "Mağazayı büyütmek için sırayla şunlara odaklan:\n1. En çok satan ürününde stoğu ve görseli canlı tut (genel raporu isteyebilirsin)\n2. Başlık ve açıklamada anahtar kelimeler kullan, gerçek ve net fotoğraf yükle\n3. Fiyatı maliyetini ve kargo giderini hesaba katarak belirle; gerekiyorsa fiyatında indirim yap\n4. Yorumlara hızlı cevap ver; cevapsız yorum bırakma\n5. Siparişleri aynı gün kargoya ver\n6. Haftalık raporla hangi ürünün büyüdüğünü takip et\nİstersen şimdi sana genel rapor, stok ve kâr durumunu çıkarayım.",
     rol: "satici",
-  },
-  {
-    anahtarlar: ["hediye kartı", "hediye karti", "kart bakiyesi"],
-    cevap:
-      "Hediye kartı bakiyeni Hediye Kartı sayfasından sorgulayabilirsin. Ödeme adımında sepetteki \"Kupon kodu\" alanına hediye kartı kodunu yazıp Uygula demen yeterli; indirim tutarı sipariş özetinde görünür.",
-    rol: "musteri",
   },
   {
     anahtarlar: ["fatura", "faturamı indir", "fatura indir"],
@@ -166,7 +159,7 @@ const KURALLAR: Kural[] = [
   {
     anahtarlar: ["kupon", "kampanya oluştur", "indirim kodu"],
     cevap:
-      "Kupon oluşturmak için paneldeki kupon üretici aracını kullanabilirsin. Oluşturduğun kuponlar kampanyalar sayfasında müşterilere görünür; oran ve geçerlilik tarihini sen belirlersin.",
+      "Kupon bölümü henüz açılmadı. İndirim yapmak için Ürünlerim sekmesinden ürünün fiyatını düşürebilirsin.",
     rol: "satici",
   },
   {
@@ -200,21 +193,9 @@ const KURALLAR: Kural[] = [
     rol: "musteri",
   },
   {
-    anahtarlar: ["puan", "bakkal puan"],
-    cevap:
-      "Puanlarım bölümünde alışverişlerinden kazandığın puanları ve geçmişini görürsün. Puanlar sonraki alışverişlerde avantaj sağlayabilir.",
-    rol: "musteri",
-  },
-  {
     anahtarlar: ["adres", "adresim"],
     cevap:
       "Teslimat adreslerini Adreslerim bölümünden ekleyebilir, düzenleyebilir ve varsayılan adresi seçebilirsin. Sipariş öncesi adresinin güncel olduğundan emin ol.",
-    rol: "musteri",
-  },
-  {
-    anahtarlar: ["mesaj", "satıcıya sor", "saticiya sor"],
-    cevap:
-      "Ürün sayfasından veya satıcı mağazasından satıcıya doğrudan mesaj gönderebilirsin. Mesajların Mesajlarım bölümünde toplanır; satıcı cevapları buraya düşer.",
     rol: "musteri",
   },
   {
@@ -226,7 +207,7 @@ const KURALLAR: Kural[] = [
   {
     anahtarlar: ["mağazayı takip", "satıcıyı takip", "takip et", "takip ederim", "takip ettiklerim"],
     cevap:
-      "Bir mağazayı takip etmek için mağaza sayfasındaki \"Takip Et\" düğmesine dokun. Takip ettiğin mağazaların yeni ürün ve kampanyaları sana gösterilir; mobilde mağaza sayfasının altında sabit Takip Et / Mesaj çubuğu bulunur.",
+      "Bir mağazayı takip etmek için mağaza sayfasındaki \"Takip Et\" düğmesine dokun. Takip ettiğin mağazaların yeni ürün ve kampanyaları sana gösterilir; mobilde mağaza sayfasının altında sabit Takip Et düğmesi bulunur.",
     rol: "musteri",
   },
   {
@@ -244,13 +225,13 @@ const KURALLAR: Kural[] = [
   {
     anahtarlar: ["bildirimlerim nerede", "bildirim mesaj", "okunmamış bildirim"],
     cevap:
-      "Bildirimlerin Bildirimler sayfasında toplanır; sipariş durumu, mesaj ve kampanya bildirimlerini buradan okuyabilirsin. Bildirim tercihlerini Profil > Ayarlar bölümünden açıp kapatabilirsin.",
+      "Bildirimlerin Bildirimler sayfasında toplanır; sipariş durumu ve kampanya bildirimlerini buradan okuyabilirsin. Bildirim tercihlerini Profil > Ayarlar bölümünden açıp kapatabilirsin.",
     rol: "musteri",
   },
   {
     anahtarlar: ["sen kimsin", "yapay zeka", "yapay zekâ", "asistan mısın"],
     cevap:
-      "Ben Umay, Ucuzcubakkal'ın yapay zekâ asistanıyım. Üyelerimize sipariş, kargo, iade, favori ve puan konularında; mağaza sahiplerimize ürün, muhasebe, sipariş ve mağaza yönetimi konularında yardımcı olurum.",
+      "Ben Umay, Ucuzcubakkal'ın yapay zekâ asistanıyım. Üyelerimize sipariş, kargo, iade ve favori konularında; mağaza sahiplerimize ürün, muhasebe, sipariş ve mağaza yönetimi konularında yardımcı olurum.",
     rol: "ikisi",
   },
   {
@@ -269,10 +250,10 @@ const KURALLAR: Kural[] = [
 // İki Umay'ın görev ayrımı: üye Umay'ı satıcı konularına, satıcı Umay'ı üye konularına karışmaz.
 function rolYonlendirmesi(soruNorm: string, rol: "satici" | "musteri"): string | null {
   if (rol === "musteri" && /muhasebe|envanter|stok durumum|stoklarım|komisyonum|ödenen komisyon|kâr zarar|kar zarar|xml feed|mağaza raporu|satış raporum|rakip anali|fiyatımı \d+.*yap|ürün eklemek istiyorum|yeni ürün ekle/.test(soruNorm)) {
-    return "Bu konu satıcı paneline ait; ben üye panelinde sipariş, kargo, iade, favori, puan ve adres konularında yardımcı olurum. Mağaza sahibiyseniz satıcı panelindeki Umay'a sorabilirsiniz.";
+    return "Bu konu satıcı paneline ait; ben üye panelinde sipariş, kargo, iade, favori ve adres konularında yardımcı olurum. Mağaza sahibiyseniz satıcı panelindeki Umay'a sorabilirsiniz.";
   }
   if (rol === "satici" && /puanım kaç|bakkal puanım|favorilerim nerede|adreslerim nerede|adresimi düzenle|kuponlarım nerede/.test(soruNorm)) {
-    return "Bu konu üye paneline ait; ben satıcı panelinde ürün, sipariş, muhasebe ve mağaza konularında yardımcı olurum. Kişisel puan, favori ve adres konuları için üye panelindeki Umay'a sorabilirsiniz.";
+    return "Bu konu üye paneline ait; ben satıcı panelinde ürün, sipariş, muhasebe ve mağaza konularında yardımcı olurum. Favori ve adres konuları için üye panelindeki Umay'a sorabilirsiniz.";
   }
   return null;
 }
@@ -295,7 +276,7 @@ export function bilgiCevabi(soruRaw: string, kisi: string, rol: "satici" | "must
   const konular =
     rol === "satici"
       ? "ürün ekleme, fiyat güncelleme, sipariş takibi, komisyonsuz satış, Pi ile ödeme, XML feed, mağaza düzeni, analitik ve panel girişi"
-      : "sipariş takibi, iade, Pi ile ödeme, favoriler, puanlar, adresler ve satıcıya mesaj";
+      : "sipariş takibi, iade, Pi ile ödeme, favoriler ve adresler";
   return (
     prefix +
     `Bu konuda elimde net bilgi yok; yine de yardımcı olmaya çalışırım. En iyi cevap verebildiğim konular: ${konular}. ` +
@@ -319,24 +300,31 @@ export function bilgiStreamResponse(cevap: string) {
 
 // ── Katman 3: Araçlar (canlı sorgu cevapları) ─────────────────────
 // Üye Umay'ı yalnızca üye araçlarını kullanır; satıcı araçları (muhasebe/stok/rakip…) üye panelinde çalışmaz.
-function aracCevabi(soruNorm: string, rol: "satici" | "musteri"): string | null {
-  if (rol === "musteri") {
-    const u = uyeAracCevabi(soruNorm);
-    if (u) return u;
-    const noM = soruNorm.match(/(\d{4,})/);
-    if (noM && /sipari|kargo|nerede|durum/.test(soruNorm)) {
-      const s = siparisBul(noM[1]);
-      if (s) {
-        return (
-          `${noM[1]} numaralı siparişin durumu: ${s.durum}. ` +
-          `Ürün: ${s.urun}, adet: ${s.adet}, tutar: ${s.tutar}π.` +
-          (s.takip ? ` Kargo takip numaran: ${s.takip}.` : "")
-        );
-      }
-      return `${noM[1]} numaralı sipariş bulunamadı. Numarayı kontrol edip tekrar sorabilirsin.`;
-    }
-    return null;
+// Üye Umay'ı kişisel veriye bakamaz: açılmamış bölümleri söyler, sipariş sorularını Siparişler sekmesine yönlendirir.
+function uyeCevabi(soruNorm: string): string | null {
+  if (/kupon|indirim kodu|hediye kart|bakkal puan|puanım|puanlar|puan kazan|davet|arkadaşını getir|fiyatını söyle|mesajlarım/.test(soruNorm)) {
+    return "Bu bölüm henüz açılmadı. Bir sorun varsa destek hattımız: 0543 202 78 08.";
   }
+  if (/satıcıya (mesaj|yaz|sor)/.test(soruNorm)) {
+    return "Satıcının mağaza sayfasındaki soru sekmesinden sorunu yazabilirsin; soru ekibimize ulaşır.";
+  }
+  if (/iptal/.test(soruNorm)) {
+    return "Kargoya verilmemiş siparişin için Profil > Siparişler sekmesinde siparişi açıp İptal Et düğmesiyle talep gönderebilirsin. Sipariş kargodaysa teslim aldıktan sonra iade talebi açman gerekir.";
+  }
+  if (/iade/.test(soruNorm)) {
+    return "Ürünü teslim aldıktan sonra 14 gün içinde iade talebi açabilirsin; kişiye özel üretilen ürünler bu kapsama girmez. Sayfanın altındaki İade & Değişim bağlantısından siparişini seçip nedenini yazman yeterli.";
+  }
+  if (/pi ile.*öde|nasıl öde|ödeme yap/.test(soruNorm)) {
+    return "Siteyi Pi Browser'da açıp Pi hesabınla giriş yap. Ürünleri sepete ekleyip Ödemeye Geç'e dokun, teslimat bilgilerini doldur ve ödemeyi Pi cüzdanında onayla. Ödeme tamamlanınca sipariş Profil > Siparişler sekmesinde görünür.";
+  }
+  if (/ord-?\d+|\d{4,}|kargo|sipariş(im|ler|in)|ne zaman (gelir|elimde)/.test(soruNorm)) {
+    return "Sipariş kayıtlarını buradan göremiyorum. Siparişinin durumunu ve kargo takip numarasını Profil > Siparişler sekmesinden görebilirsin.";
+  }
+  return null;
+}
+
+function aracCevabi(soruNorm: string, rol: "satici" | "musteri"): string | null {
+  if (rol === "musteri") return uyeCevabi(soruNorm);
   // Yoruma cevap taslağı
   if (/yoruma cevap|yorumuna cevap|cevaplansın|cevaplansin|cevap yaz/.test(soruNorm)) {
     const y =
@@ -739,8 +727,6 @@ export async function bilgiCevabiAsync(
   ) {
     const konuHaritasi: Array<[RegExp, string]> = [
       [/kargo|sipariş/, "kargo/sipariş takibi"],
-      [/puan/, "Bakkal puanları"],
-      [/kupon/, "kupon önerileri"],
       [/iade|iptal/, "iade/iptal"],
       [/favori/, "favoriler"],
       [/adres/, "adresler"],
@@ -757,12 +743,6 @@ export async function bilgiCevabiAsync(
         `Bugün konuştuklarımız: ${konular.length ? konular.join(", ") : "genel sohbet"}. Kaldığın yerden devam etmek istersen ilgili konuyu söylemen yeterli.`,
       bulundu: true,
     };
-  }
-
-  // Üye İngilizce soruyorsa İngilizce cevap ver (hitap öneki eklenmez)
-  if (rol === "musteri") {
-    const en = uyeAracCevabiEn(soruNorm);
-    if (en) return { cevap: en, bulundu: true };
   }
 
   // Üyenin tonuna göre üslup: acilse kısa özet girişi, detay isterse ayrıntılı giriş

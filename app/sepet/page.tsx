@@ -5,14 +5,12 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import {
   Trash2,
   Plus,
   Minus,
-  Tag,
   Truck,
   Shield,
   RefreshCw,
@@ -26,37 +24,14 @@ import { useAuth } from "@/lib/auth-context";
 import { Header } from "@/components/header";
 import { KARGO_UCRETI, kargoUcreti } from "@/lib/kargo";
 
-const VALID_COUPONS: Record<string, { discount: number; label: string }> = {
-  PI10: { discount: 10, label: "%10 Pi indirim" },
-  UCUZCU20: { discount: 20, label: "%20 Hoş geldin indirimi" },
-  HOSGELDIN: { discount: 15, label: "%15 İlk alışveriş" },
-  FLASH50: { discount: 50, label: "%50 Flash indirim" },
-};
-
 export default function CartPage() {
   const router = useRouter();
   const { items, removeItem, updateQuantity, totalPrice } = useCart();
   const { isLoggedIn } = useAuth();
-  const [couponCode, setCouponCode] = useState("");
-  const [appliedCoupon, setAppliedCoupon] = useState<null | { code: string; discount: number; label: string }>(null);
-  const [couponError, setCouponError] = useState("");
 
-  const discountAmount = appliedCoupon ? Math.round(totalPrice * (appliedCoupon.discount / 100)) : 0;
   const shipping = kargoUcreti(totalPrice);
-  const total = totalPrice - discountAmount + shipping;
-  const savedTotal = discountAmount + (shipping === 0 ? KARGO_UCRETI : 0);
-
-  const handleCoupon = () => {
-    const code = couponCode.trim().toUpperCase();
-    const coupon = VALID_COUPONS[code];
-    if (coupon) {
-      setAppliedCoupon({ code, ...coupon });
-      setCouponError("");
-    } else {
-      setCouponError("Geçersiz veya süresi dolmuş kupon kodu.");
-      setAppliedCoupon(null);
-    }
-  };
+  const total = totalPrice + shipping;
+  const savedTotal = shipping === 0 ? KARGO_UCRETI : 0;
 
   const handleCheckout = () => {
     if (!isLoggedIn) { router.push("/giris"); return; }
@@ -165,12 +140,6 @@ export default function CartPage() {
                     <span className="text-muted-foreground">Ürünler ({items.reduce((s, i) => s + i.quantity, 0)} adet)</span>
                     <span className="font-medium">{totalPrice.toLocaleString("tr-TR")}π</span>
                   </div>
-                  {discountAmount > 0 && (
-                    <div className="flex justify-between text-green-600">
-                      <span>Kupon ({appliedCoupon?.code})</span>
-                      <span className="font-medium">-{discountAmount.toLocaleString("tr-TR")}π</span>
-                    </div>
-                  )}
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Kargo</span>
                     {shipping === 0 ? (
@@ -189,28 +158,6 @@ export default function CartPage() {
                       Bu siparişle <span className="font-bold">{savedTotal}π</span> tasarruf ettiniz!
                     </div>
                   )}
-                </div>
-
-                {/* Coupon */}
-                <div className="mb-4">
-                  <div className="flex gap-2">
-                    <div className="relative flex-1">
-                      <Tag className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                      <Input
-                        placeholder="Kupon kodu"
-                        className="pl-8 h-9 text-sm"
-                        value={couponCode}
-                        onChange={(e) => { setCouponCode(e.target.value); setCouponError(""); }}
-                        onKeyDown={(e) => e.key === "Enter" && handleCoupon()}
-                      />
-                    </div>
-                    <Button variant="outline" size="sm" onClick={handleCoupon} className="h-9 px-3 text-xs font-semibold">
-                      Uygula
-                    </Button>
-                  </div>
-                  {appliedCoupon && <p className="text-xs text-green-600 mt-1 font-medium">{appliedCoupon.label} uygulandı!</p>}
-                  {couponError && <p className="text-xs text-destructive mt-1">{couponError}</p>}
-                  <p className="text-[11px] text-muted-foreground mt-1">Deneme: PI10 · UCUZCU20 · HOSGELDIN</p>
                 </div>
 
                 <Button className="w-full h-11 font-semibold text-base" onClick={handleCheckout}>
@@ -237,13 +184,9 @@ export default function CartPage() {
 
                 {/* Payment methods */}
                 <div className="mt-4 pt-4 border-t border-border">
-                  <p className="text-[11px] text-muted-foreground text-center mb-2">Ödeme yöntemleri</p>
+                  <p className="text-[11px] text-muted-foreground text-center mb-2">Ödeme yöntemi</p>
                   <div className="flex items-center justify-center gap-2 flex-wrap">
-                    {["π Pi", "Kredi Kartı", "Havale"].map((method) => (
-                      <Badge key={method} variant="outline" className="text-[10px] px-2 py-0.5 font-normal">
-                        {method}
-                      </Badge>
-                    ))}
+                    <Badge variant="outline" className="text-[10px] px-2 py-0.5 font-normal">π Pi</Badge>
                   </div>
                 </div>
               </CardContent>

@@ -24,6 +24,6 @@ sipariş sayısı görünür. Hızlı cevap ve hızlı gönderim karneyi yüksel
 - Ürün fotoğraflarını gerçek ve net çek; ilk görsel belirleyicidir.
 - Başlıklara ürünün önemli özelliklerini yaz (malzeme, ölçü, kullanım).
 - Stok uyarılarını beklemeden güncelle.
-- Kupon ve kampanya ile sepette avantaj sun.
+- Ürün fiyatında indirim yaparak avantaj sun.
 - Tatil modunu uzun yokluklarda aç; dönüşte kapatmayı unutma.
 - Aylık π hedefi koy ve ilerlemeyi panelden takip et.

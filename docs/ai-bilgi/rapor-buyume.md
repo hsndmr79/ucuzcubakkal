@@ -19,7 +19,7 @@ de düşerek gerçek kârı hesaplar. Marj = net kâr / gelir.
 1. En çok satan ürününde stoğu ve görseli canlı tut.
 2. Başlık ve açıklamada anahtar kelimeler kullan; gerçek fotoğraf yükle.
 3. Fiyatı maliyetini ve kargo giderini hesaba katarak belirle.
-4. Kupon ve kampanya ile sepette avantaj sun.
+4. Ürün fiyatında indirim yaparak avantaj sun.
 5. Yorumlara hızlı cevap ver; cevapsız yorum bırakma.
 6. Siparişleri aynı gün kargoya ver; hazırlık süresi puanı etkiler.
 7. Haftalık raporla büyüme trendini takip et, zayıflayan ürünün

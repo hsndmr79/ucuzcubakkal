@@ -39,7 +39,7 @@ Mağaza, Pi kullanıcı adıyla (@kullaniciadi) tanınır.
 
 ## Profil ve Araçlar
 Profil sekmesinden iletişim bilgileri güncellenir, tatil modu açılıp kapatılabilir.
-Panel araçları: CSV ile toplu içe aktarım, toplu fiyat güncelleme, kupon üretici,
+Panel araçları: CSV ile toplu içe aktarım, toplu fiyat güncelleme,
 mağaza videosu, satıcı sertifikası ve otomatik çeviri.
 
 ## Ekran Ekran Panel Rehberi
@@ -51,7 +51,7 @@ Her satırda kopyala, düzenle ve sil işlemleri vardır. Fiyat satır içinde
 düzenlenebilir. Birden fazla ürün seçilip toplu aktif/taslak/silme yapılabilir.
 Stok 5 altında olan ürünler için kritik stok uyarı bandı görünür.
 Alt bölümde toplu araçlar bulunur: CSV içe aktarım, toplu fiyat güncelleme,
-kupon üretici, paket ürünler ve SEO Meta editörü (mevcut ürünler için
+paket ürünler ve SEO Meta editörü (mevcut ürünler için
 meta başlık/açıklama/anahtar kelime düzeni ve Google önizlemesi).
 
 ### Yeni Ürün Penceresi

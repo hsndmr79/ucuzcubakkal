@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
   title: "Kampanyalar ve Fırsatlar",
-  description: "Ucuzcubakkal kampanyaları: flaş indirimler, kuponlar ve günlük fırsatlar Pi (π) ile.",
+  description: "Ucuzcubakkal kampanyaları: 200π üzeri siparişlerde ücretsiz kargo.",
   alternates: { canonical: "/kampanyalar" },
 };
 

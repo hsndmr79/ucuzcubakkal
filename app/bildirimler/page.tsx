@@ -126,7 +126,7 @@ export default function BildirimlerPage() {
                 {filter === "unread" ? "Okunmamış bildirim yok" : "Henüz bildirim yok"}
               </h3>
               <p className="text-muted-foreground mb-6">
-                Sipariş güncellemeleri ve mesajlar burada görünecek
+                Sipariş güncellemeleri burada görünecek
               </p>
               <Link href="/">
                 <Button>Ana Sayfaya Dön</Button>
