@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/lib/auth-context";
+import { useAuth, dbToken } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-context";
 import { uyeGunlukOzet, uyeHaftalikMektup } from "@/lib/uye-araclar";
 import { Header } from "@/components/header";
@@ -200,7 +200,7 @@ function ProfilePage() {
   // Veritabanındaki siparişleri üye paneline ekle (demo siparişlerle tekrar etmeden)
   useEffect(() => {
     let alive = true;
-    fetch("/api/db/siparisler")
+    fetch("/api/db/siparisler", { headers: { Authorization: `Bearer ${dbToken() ?? ""}` } })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!alive || !d?.siparisler?.length) return;

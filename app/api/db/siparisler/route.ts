@@ -1,9 +1,49 @@
 import { NextRequest, NextResponse } from "next/server";
-import { tekil, sorgu, calistir, saticiYetki, adminYetki } from "@/lib/db";
+import { tekil, sorgu, calistir, saticiYetki, adminYetki, sessionKullanici } from "@/lib/db";
+import { sinirAsildi, istemciIp } from "@/lib/hiz-siniri";
 
-export async function GET() {
-  const orders = (await sorgu("SELECT * FROM orders ORDER BY id ASC")) as any[];
-  const items = (await sorgu("SELECT * FROM order_items")) as any[];
+// Siparişler kişisel veri içerir; kapsam her zaman oturumdan belirlenir:
+//   ?takip=NO          → oturumsuz kargo takibi: tek sipariş, ad ve not olmadan
+//   ?kapsam=tumu       → yönetici: tümü
+//   ?kapsam=satici     → satıcının kendi mağazasına gelen siparişler
+//   (varsayılan)       → üyenin kendi verdiği siparişler
+export async function GET(request: NextRequest) {
+  const takip = (request.nextUrl.searchParams.get("takip") || "").trim().toUpperCase();
+  if (takip) {
+    if (sinirAsildi(`takip:${istemciIp(request)}`, 20, 60000)) {
+      return NextResponse.json({ ok: false, error: "Çok fazla istek; biraz bekleyin" }, { status: 429 });
+    }
+    // Yalnızca kargo takip numarası kabul edilir; sıralı sipariş numarası tahmin edilebilir.
+    const o: any =
+      takip.length >= 6
+        ? await tekil("SELECT id, total, status, tracking_no, created_at FROM orders WHERE UPPER(tracking_no) = $1", [takip])
+        : null;
+    if (!o) return NextResponse.json({ ok: true, siparisler: [] });
+    const kalemler = await sorgu("SELECT name, price, qty FROM order_items WHERE order_id = $1", [o.id]);
+    return NextResponse.json({ ok: true, siparisler: [{ ...o, items: kalemler }] });
+  }
+
+  const yetki = request.headers.get("authorization") || undefined;
+  const kapsam = request.nextUrl.searchParams.get("kapsam");
+  let orders: any[];
+  if (kapsam === "satici") {
+    const satici = await saticiYetki(yetki);
+    if (!satici) return NextResponse.json({ ok: false, error: "Satıcı girişi gerekli" }, { status: 401 });
+    orders = await sorgu("SELECT * FROM orders WHERE seller_id = $1 ORDER BY id ASC", [satici.sellerId]);
+  } else if (kapsam === "tumu") {
+    if (!(await adminYetki(yetki))) {
+      return NextResponse.json({ ok: false, error: "Admin yetkisi gerekli" }, { status: 401 });
+    }
+    orders = await sorgu("SELECT * FROM orders ORDER BY id ASC");
+  } else {
+    const u = yetki?.startsWith("Bearer ") ? await sessionKullanici(yetki.slice(7)) : null;
+    if (!u) return NextResponse.json({ ok: false, error: "Giriş gerekli" }, { status: 401 });
+    // Pi kullanıcı adı benzersizdir; görünen ada göre eşleştirme başkasının siparişini gösterebilir.
+    orders = u.pi_username
+      ? await sorgu("SELECT * FROM orders WHERE customer_name = $1 ORDER BY id ASC", [u.pi_username])
+      : [];
+  }
+  const items = (await sorgu("SELECT * FROM order_items WHERE order_id = ANY($1)", [orders.map((o) => o.id)])) as any[];
   const byOrder = new Map<number, any[]>();
   for (const it of items) {
     const arr = byOrder.get(it.order_id) || [];

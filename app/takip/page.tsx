@@ -13,6 +13,7 @@ import {
   MapPin, Phone, MessageCircle, ChevronRight, Copy, CheckCheck, Store, Home,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { dbToken } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 
 const MOCK_ORDERS: Record<string, {
@@ -75,10 +76,13 @@ export default function TakipPage() {
     const q = query.trim().toUpperCase();
     const found = MOCK_ORDERS[q];
     if (found) { setOrder(found); setNotFound(false); return; }
-    // Veritabanı siparişlerinde ara (numara veya takip no ile)
+    // Takip numarası herkese açık aranır; sipariş numarası yalnızca kişinin kendi siparişlerinde
     try {
-      const j = await (await fetch("/api/db/siparisler")).json();
-      const liste = j?.siparisler || [];
+      const [t, k] = await Promise.all([
+        fetch(`/api/db/siparisler?takip=${encodeURIComponent(q)}`).then((r) => r.json()),
+        fetch("/api/db/siparisler", { headers: { Authorization: `Bearer ${dbToken() ?? ""}` } }).then((r) => r.json()),
+      ]);
+      const liste = [...(t?.siparisler || []), ...(k?.siparisler || [])];
       const sayi = q.replace(/\D/g, "");
       const dbSiparis = liste.find(
         (o: any) => String(o.id) === sayi || (o.tracking_no && String(o.tracking_no).toUpperCase() === q)

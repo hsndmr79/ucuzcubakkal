@@ -2087,7 +2087,7 @@ type ForumMsg = {
 const CATEGORY_LABELS: Record<string, string> = { oneri:"Öneri", sikayet:"Şikayet", tesekkur:"Teşekkür", diger:"Diğer" };
 const CATEGORY_COLORS: Record<string, string> = { oneri:"bg-blue-100 text-blue-700", sikayet:"bg-red-100 text-red-700", tesekkur:"bg-green-100 text-green-700", diger:"bg-muted text-muted-foreground" };
 
-function AdminGoruslerSection() {
+function AdminGoruslerSection({ token }: { token: string }) {
   const [msgs, setMsgs] = useState<ForumMsg[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all"|"musteri"|"satici">("all");
@@ -2097,7 +2097,7 @@ function AdminGoruslerSection() {
   const load = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/forum-gorusu");
+      const res = await fetch("/api/forum-gorusu", { headers: { Authorization: `Bearer ${token}` } });
       if (res.ok) setMsgs(await res.json());
     } catch { /* ignore */ }
     setLoading(false);
@@ -2258,7 +2258,7 @@ export default function AdminPage() {
         }
       })
       .catch(() => {});
-    fetch("/api/db/siparisler")
+    fetch("/api/db/siparisler?kapsam=tumu", { headers: { Authorization: `Bearer ${adminToken}` } })
       .then((r) => r.json())
       .then((j) => {
         if (j?.ok && Array.isArray(j.siparisler) && j.siparisler.length) {
@@ -2788,7 +2788,7 @@ export default function AdminPage() {
               <AdminAIAssistant/>
             </div>
           )}
-          {section==="gorusler" && <AdminGoruslerSection/>}
+          {section==="gorusler" && <AdminGoruslerSection token={adminToken}/>}
         </main>
       </div>
 

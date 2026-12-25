@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Bell, Package, MessageCircle, Star, ShoppingBag, CheckCheck } from "lucide-react";
 import { Header } from "@/components/header";
-import { useAuth } from "@/lib/auth-context";
+import { useAuth, dbToken } from "@/lib/auth-context";
 
 type Notification = {
   id: string;
@@ -75,7 +75,7 @@ export default function BildirimlerPage() {
   useEffect(() => {
     const uid = (user as any)?.id;
     if (!uid) return;
-    fetch(`/api/db/bildirimler?userId=${uid}&role=${encodeURIComponent((user as any)?.role || "buyer")}`)
+    fetch("/api/db/bildirimler", { headers: { Authorization: `Bearer ${dbToken() ?? ""}` } })
       .then((r) => r.json())
       .then((j) => {
         if (j?.ok && Array.isArray(j.bildirimler) && j.bildirimler.length) {

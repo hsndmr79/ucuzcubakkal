@@ -1,6 +1,8 @@
 // Forum görüşlerini in-memory store'a kaydeder.
 // Admin paneli GET ile okur, müşteri/satıcı paneli POST ile gönderir.
 
+import { adminYetki } from "@/lib/db";
+
 export type ForumMessage = {
   id: string;
   from: "musteri" | "satici";
@@ -38,6 +40,9 @@ export async function POST(req: Request) {
   }
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  if (!(await adminYetki(req.headers.get("authorization") || undefined))) {
+    return Response.json({ success: false, error: "Admin yetkisi gerekli" }, { status: 401 });
+  }
   return Response.json(store.slice().reverse());
 }
