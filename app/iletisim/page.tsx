@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Header } from "@/components/header";
+import { KvkkNotu } from "@/components/kvkk-notu";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -90,8 +91,16 @@ export default function IletisimPage() {
       return;
     }
     setSending(true);
-    await new Promise((r) => setTimeout(r, 1500));
+    const ok = await fetch("/api/forum-gorusu", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ from: "iletisim", userName: form.name, email: form.email, subject: form.subject || "Genel Bilgi", message: form.message }),
+    }).then((r) => r.ok).catch(() => false);
     setSending(false);
+    if (!ok) {
+      toast({ title: "Mesaj gönderilemedi", description: "Lütfen biraz sonra tekrar deneyin veya bize WhatsApp'tan yazın.", variant: "destructive" });
+      return;
+    }
     setSent(true);
     toast({ title: "Mesajınız gönderildi!", description: "En kısa sürede size dönüş yapacağız.", duration: 4000 });
   };
@@ -233,6 +242,7 @@ export default function IletisimPage() {
                   <Textarea
                     id="message"
                     rows={5}
+                    maxLength={1000}
                     placeholder="Mesajınızı buraya yazın..."
                     value={form.message}
                     onChange={(e) => handleChange("message", e.target.value)}
@@ -240,6 +250,7 @@ export default function IletisimPage() {
                   <p className="text-xs text-muted-foreground text-right">{form.message.length}/1000</p>
                 </div>
 
+                <KvkkNotu />
                 <Button type="submit" className="w-full gap-2" disabled={sending}>
                   {sending ? (
                     <><Loader2 className="h-4 w-4 animate-spin" />Gönderiliyor...</>

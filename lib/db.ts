@@ -188,6 +188,8 @@ const YEDEK_TABLOLARI = [
   "search_logs",
   "emails_outbox",
   "admin_permissions",
+  "gelen_mesajlar",
+  "satici_basvurulari",
 ];
 
 export async function yedekAl(): Promise<{ dosya: string; boyut: number }> {

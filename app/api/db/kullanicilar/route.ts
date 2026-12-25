@@ -19,13 +19,14 @@ export async function GET(request: NextRequest) {
 
   const kullanicilar = await Promise.all(
     users.map(async (u) => {
-      const sip: any = await tekil("SELECT COUNT(*) AS n, COALESCE(SUM(total), 0) AS t FROM orders WHERE customer_name = $1", [
+      const sip: any = await tekil("SELECT COUNT(*) AS n, COALESCE(SUM(total), 0) AS t FROM orders WHERE odeme = 'odendi' AND (buyer_id = $1 OR (buyer_id IS NULL AND customer_name = $2))", [
+        u.id,
         u.name,
       ]);
       const urun: any = await tekil("SELECT COUNT(*) AS n, COALESCE(SUM(sold), 0) AS s FROM products WHERE seller_id = $1", [
         u.id,
       ]);
-      const satis: any = await tekil("SELECT COALESCE(SUM(total), 0) AS t FROM orders WHERE seller_id = $1", [u.id]);
+      const satis: any = await tekil("SELECT COALESCE(SUM(total), 0) AS t FROM orders WHERE seller_id = $1 AND odeme = 'odendi'", [u.id]);
       return {
         ...u,
         orders: Number(sip?.n ?? 0),

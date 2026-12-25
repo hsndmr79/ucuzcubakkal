@@ -10,7 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/lib/auth-context";
+import { useAuth, dbToken } from "@/lib/auth-context";
+import { KvkkNotu } from "@/components/kvkk-notu";
 import {
   CheckCircle2, ChevronRight, Wallet, Mail, Phone, MessageCircle,
   Shield, Camera, AlertTriangle, Loader2, Globe, Sparkles, Users,
@@ -346,38 +347,27 @@ export default function BasvuruPage() {
   const handleSubmit = async () => {
     if (!validateStep3()) return;
     setIsLoading(true);
-    await new Promise((r) => setTimeout(r, 2000));
-    setIsLoading(false);
-    // Başvuruyu admin panelin okuyacağı kayda yaz (aynı tarayıcıda localStorage)
+    // Selfie, vergi/TC numarası ve ürün fotoğrafları gönderilmez; bu cihazda kalır
+    let hata = "";
     try {
-      const yeni = {
-        id: `BASV-${Date.now()}`,
-        name: form.storeName || "Başvuru Sahibi",
-        email: form.email || (user as any)?.email || "",
-        phone: form.phone || "",
-        city: form.city || "",
-        country: form.country || "Türkiye",
-        category: form.craft || "",
-        date: new Date().toISOString().slice(0, 10),
-        status: "bekliyor",
-        bio: form.bio || "",
-        experience: "",
-        piUsername: form.piUsername || user?.piUsername || "",
-        piUid: form.piUid || user?.piUid || "",
-        walletAddress: form.walletAddress || "",
-        kycStatus: "pending",
-        livenessPhoto: form.livenessPhoto || "",
-        sellerType: form.sellerType === "corporate" ? "corporate" : "individual",
-        taxId: form.taxId || "",
-        storeName: form.storeName || "",
-        shippingCountries: form.shippingCountries || ["Türkiye"],
-        ownCargo: !!form.ownCargo,
-        portfolioImages: form.portfolioImages || [],
-      };
-      const ham = localStorage.getItem("seller_applications");
-      const liste = ham ? JSON.parse(ham) : [];
-      localStorage.setItem("seller_applications", JSON.stringify([yeni, ...liste]));
-    } catch {}
+      const r = await fetch("/api/db/basvurular", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${dbToken() ?? ""}` },
+        body: JSON.stringify({
+          email: form.email, phone: form.phone, city: form.city, country: form.country,
+          category: form.craft, bio: form.bio, storeName: form.storeName, sellerType: form.sellerType,
+          shippingCountries: form.shippingCountries, ownCargo: form.ownCargo,
+        }),
+      });
+      if (!r.ok) hata = (await r.json().catch(() => ({})))?.error || "Lütfen tekrar deneyin.";
+    } catch {
+      hata = "Bağlantı kurulamadı. Lütfen tekrar deneyin.";
+    }
+    setIsLoading(false);
+    if (hata) {
+      toast({ title: "Başvuru gönderilemedi", description: hata, variant: "destructive" });
+      return;
+    }
     localStorage.removeItem(DRAFT_KEY);
     router.push("/basvuru/tamamlandi");
   };
@@ -1164,6 +1154,7 @@ export default function BasvuruPage() {
                   ))}
                 </div>
 
+                <KvkkNotu />
                 {/* Kurallar onayı */}
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input type="checkbox" className="mt-1 h-4 w-4 accent-primary flex-shrink-0" checked={form.agreeTerms} onChange={(e) => update("agreeTerms", e.target.checked)} />

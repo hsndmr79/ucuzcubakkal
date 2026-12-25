@@ -67,7 +67,7 @@ type Order = {
   quantity: number; total: number;
   status: "pending" | "shipped" | "delivered";
   date: string; customerNote?: string;
-  productImage: string; trackingNo?: string;
+  productImage: string; trackingNo?: string; teslimat?: string;
 };
 
 const STATUS_MAP = {
@@ -318,6 +318,9 @@ function ArtisanPanel() {
           customerNote: o.note || undefined,
           productImage: o.items?.[0]?.image || "",
           trackingNo: o.tracking_no || undefined,
+          teslimat: o.teslimat
+            ? [o.teslimat.ad, o.teslimat.telefon, o.teslimat.adres, `${o.teslimat.postaKodu} ${o.teslimat.sehir}`.trim(), o.teslimat.ulke].filter(Boolean).join(", ")
+            : undefined,
         }));
         setOrders(mapped);
       })
@@ -2112,6 +2115,12 @@ function ArtisanPanel() {
                                 })}
                               </div>
                             </div>
+                            {order.teslimat && (
+                              <div className="bg-muted/50 border border-border rounded-lg p-3 mt-3">
+                                <p className="text-xs font-semibold text-muted-foreground mb-1">Teslimat Adresi</p>
+                                <p className="text-sm break-words">{order.teslimat}</p>
+                              </div>
+                            )}
                             {order.customerNote && (
                               <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 mt-3">
                                 <p className="text-xs font-semibold text-amber-700 mb-1">Müşteri Notu</p>
