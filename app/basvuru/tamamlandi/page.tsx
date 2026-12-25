@@ -8,8 +8,8 @@ import { Header } from "@/components/header";
 
 const STEPS = [
   { step: "1", title: "Başvuru Alındı", desc: "Başvurunuz sisteme kaydedildi ve inceleme kuyruğuna alındı.", done: true },
-  { step: "2", title: "KYC Doğrulama", desc: "Kimlik ve adres bilgileriniz Pi Network ekibi tarafından doğrulanır.", done: false },
-  { step: "3", title: "Mağaza Onayı", desc: "Satıcı ekibimiz mağaza bilgilerinizi ve portföyünüzü değerlendirir.", done: false },
+  { step: "2", title: "Görüşme", desc: "Ekibimiz bıraktığınız e-posta veya telefondan sizinle iletişime geçer.", done: false },
+  { step: "3", title: "Mağaza Onayı", desc: "Satıcı ekibimiz mağaza bilgilerinizi değerlendirir.", done: false },
   { step: "4", title: "Aktivasyon", desc: "Onay sonrası mağazanız yayına girer ve ürün eklemeye başlayabilirsiniz.", done: false },
 ];
 

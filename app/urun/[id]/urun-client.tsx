@@ -14,12 +14,13 @@ import { ImageLightbox } from "@/components/image-lightbox";
 import { RelatedProducts } from "@/components/related-products";
 import { ProductRecommendations } from "@/components/product-recommendations";
 import { useCart } from "@/lib/cart-context";
+import { useFavoriler } from "@/lib/favoriler";
 import { useAuth } from "@/lib/auth-context";
 import { useRecentlyViewed } from "@/hooks/use-recently-viewed";
 import {
   Heart, ShoppingBag, Star, MessageCircle, Truck, Shield, CheckCircle2,
   Minus, Plus, Share2, Store, ChevronRight, Package, Flag,
-  MapPin, Zap, Languages, ThumbsUp, BadgeCheck, RotateCcw,
+  MapPin, Zap, ThumbsUp, BadgeCheck, RotateCcw,
   Headphones, Camera,
 } from "lucide-react";
 import { VerifiedBadge } from "@/components/verified-badge";
@@ -36,16 +37,13 @@ export default function ProductDetailPage() {
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [isFavorite, setIsFavorite] = useState(false);
+  const { favoriMi, degistir } = useFavoriler();
   const [sikayetAcik, setSikayetAcik] = useState(false);
   const [sikayetSebep, setSikayetSebep] = useState("Ürün sahte/benzeri");
   const [sikayetDetay, setSikayetDetay] = useState("");
   const [sikayetGonderildi, setSikayetGonderildi] = useState(false);
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
   const [addedToCart, setAddedToCart] = useState(false);
-  const [translated, setTranslated] = useState(false);
-  const [translating, setTranslating] = useState(false);
-  const [translatedDesc, setTranslatedDesc] = useState("");
   const [helpfulVotes, setHelpfulVotes] = useState<Record<number, boolean>>({});
   const [reviewPhotoIndex, setReviewPhotoIndex] = useState<{ reviewId: number; photoIdx: number } | null>(null);
 
@@ -133,29 +131,6 @@ export default function ProductDetailPage() {
 
   const selectVariant = (name: string, val: string) =>
     setSelectedVariants((prev) => ({ ...prev, [name]: val }));
-
-  // Basit simüle çeviri — gerçek uygulamada Google Translate API / DeepL kullanılır
-  const handleTranslate = async () => {
-    if (translated) { setTranslated(false); return; }
-    setTranslating(true);
-    await new Promise((r) => setTimeout(r, 900));
-    const userLang = navigator.language?.slice(0, 2) ?? "en";
-    const translations: Record<string, string> = {
-      en: "High quality product compatible with iPhone 15 Pro Max. Supports MagSafe charging, anti-yellowing technology with 4-corner air cushion protection for maximum drop protection.",
-      es: "Producto de alta calidad compatible con iPhone 15 Pro Max. Admite carga MagSafe, tecnología anti-amarillamiento con protección de cojín de aire en 4 esquinas.",
-      pt: "Produto de alta qualidade compatível com iPhone 15 Pro Max. Suporta carregamento MagSafe, tecnologia anti-amarelamento com proteção de almofada de ar de 4 cantos.",
-      de: "Hochwertiges Produkt kompatibel mit iPhone 15 Pro Max. Unterstützt MagSafe-Laden, Anti-Vergilbungs-Technologie mit 4-Ecken-Luftkissenschutz.",
-      fr: "Produit de haute qualité compatible avec iPhone 15 Pro Max. Prend en charge la charge MagSafe, technologie anti-jaunissement avec protection par coussin d'air à 4 coins.",
-      ar: "منتج عالي الجودة متوافق مع iPhone 15 Pro Max. يدعم شحن MagSafe وتقنية مضادة للاصفرار مع حماية وسادة هوائية بأربع زوايا.",
-      zh: "高品质产品，与iPhone 15 Pro Max完全兼容。支持MagSafe充电，防黄变技术，四角气囊防护最大限度地防摔。",
-      ja: "iPhone 15 Pro Maxに完全対応した高品質製品。MagSafe充電対応、黄変防止技術、4コーナーエアクッション保護で最大限の落下保護を実現。",
-      ru: "Высококачественный продукт, совместимый с iPhone 15 Pro Max. Поддерживает зарядку MagSafe, технологию защиты от пожелтения с защитой воздушной подушкой в 4 углах.",
-      ko: "iPhone 15 Pro Max와 완벽하게 호환되는 고품질 제품. MagSafe 충전 지원, 황변 방지 기술, 4코너 에어쿠션 보호로 최대한 낙하 보호.",
-    };
-    setTranslatedDesc(translations[userLang] ?? translations["en"]);
-    setTranslated(true);
-    setTranslating(false);
-  };
 
   const stockStatus =
     product.stock === 0 ? "Tükendi" :
@@ -344,15 +319,15 @@ export default function ProductDetailPage() {
             </div>
 
             {/* Action buttons */}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button className="flex-1 h-11 font-semibold" size="lg" onClick={handleAddToCart} disabled={product.stock === 0}>
                 {addedToCart ? <><CheckCircle2 className="h-4 w-4 mr-2" />Eklendi!</> : <><ShoppingBag className="h-4 w-4 mr-2" />{product.stock === 0 ? "Tükendi" : "Sepete Ekle"}</>}
               </Button>
               <Button variant="outline" className="flex-1 h-11 font-semibold border-primary text-primary hover:bg-primary hover:text-primary-foreground" size="lg" onClick={handleBuyNow} disabled={product.stock === 0}>
                 Hemen Al
               </Button>
-              <Button variant="outline" size="icon" className="h-11 w-11 flex-shrink-0" onClick={() => setIsFavorite(!isFavorite)} aria-label="Favorilere ekle">
-                <Heart className={`h-4 w-4 ${isFavorite ? "fill-destructive text-destructive" : ""}`} />
+              <Button variant="outline" size="icon" className="h-11 w-11 flex-shrink-0" onClick={() => degistir({ id: String(product.id), name: product.name, artisan: product.seller.name, price: product.price, image: product.images[0], rating: product.rating, reviews: product.reviews })} aria-label="Favorilere ekle">
+                <Heart className={`h-4 w-4 ${favoriMi(String(product.id)) ? "fill-destructive text-destructive" : ""}`} />
               </Button>
               <Button variant="outline" size="icon" className="h-11 w-11 flex-shrink-0" onClick={handleShare} aria-label="Paylaş">
                 <Share2 className="h-4 w-4" />
@@ -431,7 +406,7 @@ export default function ProductDetailPage() {
             {/* Seller card */}
             <Card className="border-border">
               <CardContent className="p-4 space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between flex-wrap gap-3">
                   <Link href={`/satici/${product.seller.id}`} className="flex items-center gap-3 hover:opacity-80 transition-opacity">
                     <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold text-sm">
                       {product.seller.name[0]}
@@ -484,30 +459,15 @@ export default function ProductDetailPage() {
             </TabsList>
 
             <TabsContent value="description" className="mt-5 space-y-3">
-              {/* Translate button */}
               <div className="flex items-center justify-between">
                 <p className="text-xs text-muted-foreground flex items-center gap-1">
                   <MapPin className="h-3.5 w-3.5" /> Türkiye &nbsp;·&nbsp;
                   <Package className="h-3.5 w-3.5" /> UCB-{product.id}-{product.brand?.toUpperCase().slice(0, 3)}
                 </p>
-                <button
-                  onClick={handleTranslate}
-                  disabled={translating}
-                  className="flex items-center gap-1.5 text-xs font-medium text-primary hover:underline disabled:opacity-60 transition-opacity"
-                >
-                  <Languages className="h-3.5 w-3.5" />
-                  {translating ? "Çevriliyor..." : translated ? "Orijinal Göster" : "Otomatik Çevir"}
-                </button>
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                {translated ? translatedDesc : product.description}
+                {product.description}
               </p>
-              {translated && (
-                <p className="text-[11px] text-muted-foreground bg-muted/50 rounded-lg px-3 py-1.5 flex items-center gap-1.5">
-                  <Languages className="h-3 w-3" />
-                  Tarayıcı dilinize otomatik çevrildi. Hatalar içerebilir.
-                </p>
-              )}
             </TabsContent>
 
             <TabsContent value="features" className="mt-5">

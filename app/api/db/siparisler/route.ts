@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import { tekil, sorgu, calistir, saticiYetki, adminYetki, sessionKullanici } from "@/lib/db";
 import { sinirAsildi, istemciIp } from "@/lib/hiz-siniri";
+import { kargoUcreti } from "@/lib/kargo";
 
 // Siparişler kişisel veri içerir; kapsam her zaman oturumdan belirlenir:
 //   ?takip=NO          → oturumsuz kargo takibi: tek sipariş, ad ve not olmadan
@@ -103,7 +104,7 @@ export async function POST(request: NextRequest) {
     gruplar.set(satici, [...(gruplar.get(satici) || []), { urunId: kayitli?.id ?? null, ad, fiyat, adet }]);
     araToplam += fiyat * adet;
   }
-  const kargo = araToplam > 200 ? 0 : 15;
+  const kargo = kargoUcreti(araToplam);
   const grup = `UCB-${Date.now()}-${randomBytes(4).toString("hex")}`;
   let ilk = true;
   for (const [saticiId, kalemler] of gruplar) {

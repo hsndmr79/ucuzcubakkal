@@ -29,33 +29,19 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth, dbToken } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-context";
+import { useFavoriler } from "@/lib/favoriler";
 import { uyeGunlukOzet, uyeHaftalikMektup } from "@/lib/uye-araclar";
 import { Header } from "@/components/header";
 import dynamic from "next/dynamic";
 const AiChatPanel        = dynamic(() => import("@/components/ai-chat-panel").then(m => ({ default: m.AiChatPanel })), { ssr: false });
 const ForumGorusPanel    = dynamic(() => import("@/components/forum-gorus-panel").then(m => ({ default: m.ForumGorusPanel })), { ssr: false });
-const EscrowPaymentPanel = dynamic(() => import("@/components/escrow-payment").then(m => ({ default: m.EscrowPaymentPanel })), { ssr: false });
-const QuickReorder       = dynamic(() => import("@/components/quick-reorder").then(m => ({ default: m.QuickReorder })), { ssr: false });
 const SecuritySettings   = dynamic(() => import("@/components/security-settings").then(m => ({ default: m.SecuritySettings })), { ssr: false });
 
-// ─── Mock veri ────────────────────────────────────────────────────────────────
-const MOCK_ORDERS = [
-  {
-    id: "ORD-001", date: "28 Şubat 2026", status: "kargoda", statusLabel: "Kargoda",
-    items: [{ name: "El Dokuma Kilim Yastık", qty: 2, price: 125 }],
-    total: 265, trackingNo: "TR123456789", artisan: "Ayşe Hanım Atölyesi",
-  },
-  {
-    id: "ORD-002", date: "20 Şubat 2026", status: "teslim_edildi", statusLabel: "Teslim Edildi",
-    items: [{ name: "Seramik Vazo - Turkuaz", qty: 1, price: 89 }],
-    total: 104, trackingNo: "TR987654321", artisan: "Çömlek Sanatı",
-  },
-  {
-    id: "ORD-003", date: "10 Şubat 2026", status: "hazirlaniyor", statusLabel: "Hazırlanıyor",
-    items: [{ name: "Ahşap Tepsi", qty: 1, price: 156 }],
-    total: 171, trackingNo: null, artisan: "Ahşap Dünyası",
-  },
-];
+type Siparis = {
+  id: string; date: string; status: string; statusLabel: string;
+  items: Array<{ name: string; qty: number; price: number }>;
+  total: number; trackingNo: string | null; artisan: string;
+};
 
 const statusColors: Record<string, string> = {
   hazirlaniyor: "bg-yellow-100 text-yellow-800",
@@ -64,16 +50,7 @@ const statusColors: Record<string, string> = {
   iptal:        "bg-red-100 text-red-800",
 };
 
-const MOCK_REVIEWS = [
-  { id: "r1", product: "El Dokuma Kilim Yastık", artisan: "Ayşe Hanım Atölyesi", rating: 5, text: "Harika kalite, tam beklediğim gibi geldi. Teşekkürler!", date: "1 Mart 2026" },
-  { id: "r2", product: "Seramik Vazo - Turkuaz", artisan: "Çömlek Sanatı", rating: 4, text: "Güzel ürün, kargo biraz uzun sürdü ama değdi.", date: "20 Şubat 2026" },
-];
-
-const MOCK_PROFILE_FAVORITES = [
-  { id: "1", name: "El Dokuma Kilim Yastık",  artisan: "Ayşe Hanım Atölyesi", price: 125, image: "https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=800&q=80", rating: 4.9 },
-  { id: "3", name: "Seramik Kupa",  artisan: "Toprak & Ateş",        price: 45,  image: "https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=800&q=80", rating: 4.8 },
-  { id: "5", name: "Geleneksel Bakır Tabak",  artisan: "Bakırcı Mehmet Usta",  price: 210, image: "https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?auto=format&fit=crop&w=800&q=80", rating: 4.7 },
-];
+type Yorum = { id: string; product: string; artisan: string; rating: number; text: string; date: string };
 
 type Address = {
   id: string;
@@ -85,11 +62,6 @@ type Address = {
   line: string;
   isDefault: boolean;
 };
-
-const MOCK_ADDRESSES: Address[] = [
-  { id: "a1", label: "Ev", fullName: "Ahmet Yılmaz", phone: "+90 532 000 0000", city: "İstanbul", district: "Kadıköy", line: "Moda Cad. No:12 D:5", isDefault: true },
-  { id: "a2", label: "İş", fullName: "Ahmet Yılmaz", phone: "+90 532 000 0000", city: "İstanbul", district: "Beşiktaş", line: "Barbaros Blv. No:44 K:3", isDefault: false },
-];
 
 // ─── Suspense wrapper ─────────────────────────────────────────────────────────
 export default function ProfilePageWrapper() {
@@ -117,12 +89,12 @@ function ProfilePage() {
   }, [urlTab]);
 
   const [activeOrder, setActiveOrder]         = useState<string | null>(null);
-  const [profileFavorites, setProfileFavorites] = useState(MOCK_PROFILE_FAVORITES);
+  const { favoriler: profileFavorites, degistir: favoriDegistir } = useFavoriler();
   const [notifications, setNotifications] = useState({
     siparis: true, mesaj: true, kampanya: false, haftalik: false,
   });
   const [cancelOrderId, setCancelOrderId]     = useState<string | null>(null);
-  const [orders, setOrders]                   = useState(MOCK_ORDERS);
+  const [orders, setOrders]                   = useState<Siparis[]>([]);
   const [orderStatusFilter, setOrderStatusFilter] = useState<string>("all");
   const [avatarUrl, setAvatarUrl]             = useState<string | null>(null);
 
@@ -131,19 +103,19 @@ function ProfilePage() {
   const [profileName, setProfileName]         = useState(user?.name ?? user?.piUsername ?? "");
 
   // Yorum yazma
-  const [reviewOrder, setReviewOrder]     = useState<typeof MOCK_ORDERS[0] | null>(null);
+  const [reviewOrder, setReviewOrder]     = useState<Siparis | null>(null);
   const [reviewRating, setReviewRating]   = useState(5);
   const [reviewText, setReviewText]       = useState("");
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
 
   // Yorum geçmişi düzenleme
-  const [reviews, setReviews] = useState(MOCK_REVIEWS);
-  const [editReview, setEditReview] = useState<typeof MOCK_REVIEWS[0] | null>(null);
+  const [reviews, setReviews] = useState<Yorum[]>([]);
+  const [editReview, setEditReview] = useState<Yorum | null>(null);
   const [editReviewText, setEditReviewText] = useState("");
   const [editReviewRating, setEditReviewRating] = useState(5);
 
   // Adres defteri
-  const [addresses, setAddresses]         = useState<Address[]>(MOCK_ADDRESSES);
+  const [addresses, setAddresses]         = useState<Address[]>([]);
   const [addressDialog, setAddressDialog] = useState(false);
   const [editAddress, setEditAddress]     = useState<Address | null>(null);
   const [newAddress, setNewAddress]       = useState<Omit<Address, "id" | "isDefault">>({
@@ -165,17 +137,11 @@ function ProfilePage() {
       const ham = localStorage.getItem(uyeKey);
       if (ham) {
         const k: any = JSON.parse(ham);
-        if (Array.isArray(k.adresler)) setAddresses(k.adresler);
-        if (Array.isArray(k.favoriler)) setProfileFavorites(k.favoriler);
-        if (Array.isArray(k.yorumlar)) setReviews(k.yorumlar);
+        if (Array.isArray(k.adresler)) setAddresses(k.adresler.filter((a: Address) => a.id !== "a1" && a.id !== "a2"));
+        if (Array.isArray(k.yorumlar)) setReviews(k.yorumlar.filter((y: Yorum) => y.id !== "r1" && y.id !== "r2"));
         if (k.bildirimler) setNotifications(k.bildirimler);
         if (typeof k.profilAdi === "string" && k.profilAdi) setProfileName(k.profilAdi);
         if (typeof k.avatar === "string" && k.avatar) setAvatarUrl(k.avatar);
-        if (Array.isArray(k.iptalEdilenler) && k.iptalEdilenler.length) {
-          setOrders((prev) => prev.map((o) =>
-            k.iptalEdilenler.includes(o.id) ? { ...o, status: "iptal", statusLabel: "İptal Edildi" } : o
-          ));
-        }
       }
     } catch { /* kayıt okunamazsa demo veriyle devam et */ }
     setKayitYuklendi(true);
@@ -186,16 +152,14 @@ function ProfilePage() {
     try {
       const kayit = {
         adresler: addresses,
-        favoriler: profileFavorites,
         yorumlar: reviews,
         bildirimler: notifications,
         profilAdi: profileName,
         avatar: avatarUrl,
-        iptalEdilenler: orders.filter((o) => o.status === "iptal").map((o) => o.id),
       };
       localStorage.setItem(uyeKey, JSON.stringify(kayit));
     } catch { /* kota doluysa sessiz geç */ }
-  }, [kayitYuklendi, uyeKey, addresses, profileFavorites, reviews, notifications, profileName, avatarUrl, orders]);
+  }, [kayitYuklendi, uyeKey, addresses, reviews, notifications, profileName, avatarUrl]);
 
   // Veritabanındaki siparişleri üye paneline ekle (demo siparişlerle tekrar etmeden)
   useEffect(() => {
@@ -204,13 +168,6 @@ function ProfilePage() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!alive || !d?.siparisler?.length) return;
-        let iptaller: string[] = [];
-        try {
-          if (uyeKey) {
-            const k: any = JSON.parse(localStorage.getItem(uyeKey) || "{}");
-            if (Array.isArray(k.iptalEdilenler)) iptaller = k.iptalEdilenler;
-          }
-        } catch { /* yoksay */ }
         const durumMap: Record<string, { status: string; statusLabel: string }> = {
           pending: { status: "hazirlaniyor", statusLabel: "Hazırlanıyor" },
           shipped: { status: "kargoda", statusLabel: "Kargoda" },
@@ -220,19 +177,18 @@ function ProfilePage() {
         const mapped = d.siparisler.map((o: any) => {
           const id = `UB-${o.id}`;
           const dm = durumMap[o.status] || durumMap.pending;
-          const iptalMi = iptaller.includes(id);
           return {
             id,
             date: (o.created_at || "").slice(0, 10) ? new Date(o.created_at).toLocaleDateString("tr-TR") : "",
-            status: iptalMi ? "iptal" : dm.status,
-            statusLabel: iptalMi ? "İptal Edildi" : dm.statusLabel,
+            status: dm.status,
+            statusLabel: dm.statusLabel,
             items: (o.items || []).map((it: any) => ({ name: it.name, qty: it.qty, price: it.price })),
             total: o.total,
             trackingNo: o.tracking_no || null,
             artisan: "Ucuzcubakkal Satıcısı",
           };
         });
-        setOrders((prev) => [...mapped.filter((m: any) => !prev.some((p) => p.id === m.id)), ...prev]);
+        setOrders(mapped.reverse());
       })
       .catch(() => {});
     return () => { alive = false; };
@@ -280,12 +236,24 @@ function ProfilePage() {
     toast({ title: "Hesap silindi", duration: 4000 });
   };
 
-  const handleCancelOrder = (orderId: string) => {
-    setOrders((prev) => prev.map((o) =>
-      o.id === orderId ? { ...o, status: "iptal", statusLabel: "İptal Edildi" } : o
-    ));
+  const handleCancelOrder = async (orderId: string) => {
     setCancelOrderId(null);
-    toast({ title: "Sipariş iptal edildi", duration: 3000 });
+    const siparis = orders.find((o) => o.id === orderId);
+    if (!siparis) return;
+    const ok = await fetch("/api/db/iadeler", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${dbToken() ?? ""}` },
+      body: JSON.stringify({
+        orderId: Number(orderId.replace("UB-", "")),
+        productName: siparis.items.map((i) => i.name).join(", ") || "Sipariş",
+        customerName: user?.name || user?.piUsername || "Üye",
+        amount: siparis.total,
+        reason: "Sipariş iptal talebi",
+      }),
+    }).then((r) => r.ok).catch(() => false);
+    toast(ok
+      ? { title: "İptal talebiniz iletildi", description: "Onaylanınca sipariş durumu güncellenir.", duration: 4000 }
+      : { title: "İptal talebi gönderilemedi", description: "Lütfen biraz sonra tekrar deneyin.", variant: "destructive" });
   };
 
   const handleSubmitReview = () => {
@@ -313,7 +281,7 @@ function ProfilePage() {
     toast({ title: "Yorum silindi", duration: 2000 });
   };
 
-  const handleEditReviewOpen = (review: typeof MOCK_REVIEWS[0]) => {
+  const handleEditReviewOpen = (review: Yorum) => {
     setEditReview(review);
     setEditReviewText(review.text);
     setEditReviewRating(review.rating);
@@ -337,7 +305,7 @@ function ProfilePage() {
   const profileCompletion = Math.round((profileFields.filter(Boolean).length / profileFields.length) * 100);
 
   // Fatura indirme
-  const handleDownloadInvoice = (order: typeof MOCK_ORDERS[0]) => {
+  const handleDownloadInvoice = (order: Siparis) => {
     const lines = [
       "UCUZCU BAKKAL - SİPARİŞ FATURASI",
       "=".repeat(40),
@@ -499,7 +467,7 @@ function ProfilePage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Siparişi iptal etmek istediğinizden emin misiniz?</AlertDialogTitle>
             <AlertDialogDescription>
-              Sipariş hazırlanma aşamasındadır. İptal sonrası para iadesi 3-5 iş günü içinde yapılır.
+              Sipariş hazırlanma aşamasındadır. İptal talebiniz ekibimize iletilir, onaylanınca ödemeniz iade edilir.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -727,9 +695,7 @@ function ProfilePage() {
                   >
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <Link href={`/siparis/${order.id}`} onClick={(e) => e.stopPropagation()} className="font-semibold text-sm text-primary hover:underline">
-                        {order.id}
-                      </Link>
+                        <span className="font-semibold text-sm text-primary">{order.id}</span>
                         <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusColors[order.status] ?? "bg-muted text-muted-foreground"}`}>
                           {order.statusLabel}
                         </span>
@@ -842,12 +808,6 @@ function ProfilePage() {
               </Card>
             )}
 
-            {/* Guvenli Emanet Sistemi */}
-            <EscrowPaymentPanel />
-
-            {/* Hizli Yeniden Siparis */}
-            <QuickReorder />
-
           </TabsContent>
 
           {/* Favoriler */}
@@ -899,7 +859,7 @@ function ProfilePage() {
                               <ShoppingBag className="h-3.5 w-3.5" />
                             </Button>
                             <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                              onClick={() => setProfileFavorites((prev) => prev.filter((f) => f.id !== fav.id))}
+                              onClick={() => favoriDegistir(fav)}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>

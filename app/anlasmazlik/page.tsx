@@ -13,10 +13,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import {
   ShieldAlert, Clock, CheckCircle2, AlertTriangle, MessageSquare,
-  Upload, ChevronRight, Scale, FileText, HeartHandshake,
+  Scale, FileText, HeartHandshake,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/lib/auth-context";
+import { mesajGonder } from "@/lib/mesaj-gonder";
+import { KvkkNotu } from "@/components/kvkk-notu";
 
 const DISPUTE_REASONS = [
   "Ürün teslim edilmedi",
@@ -27,18 +30,7 @@ const DISPUTE_REASONS = [
   "Diğer",
 ];
 
-const MOCK_DISPUTES = [
-  { id: "DSP-001", order: "UCB-2026-3102", issue: "Ürün hasarlı geldi", status: "incelemede", date: "10 Mart 2026", amount: 89 },
-  { id: "DSP-002", order: "UCB-2026-2741", issue: "Ürün teslim edilmedi", status: "cozuldu", date: "2 Mart 2026", amount: 125 },
-];
-
-const STATUS_CONFIG = {
-  acildi:     { label: "Açıldı",       color: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400" },
-  incelemede: { label: "İncelemede",   color: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400" },
-  cevap_bekleniyor: { label: "Cevap Bekleniyor", color: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400" },
-  cozuldu:    { label: "Çözüldü",      color: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" },
-  reddedildi: { label: "Reddedildi",   color: "bg-destructive/10 text-destructive" },
-};
+const COZUMLER: Record<string, string> = { iade: "Tam iade", degisim: "Ürün değişimi", kismi: "Kısmi iade", diger: "Diğer" };
 
 const PROCESS_STEPS = [
   { icon: FileText,      title: "Başvuru",      desc: "Anlaşmazlığı belgeleyerek başvurun" },
@@ -49,18 +41,43 @@ const PROCESS_STEPS = [
 
 export default function AnlasmazlikPage() {
   const { toast } = useToast();
-  const [tab, setTab] = useState<"yeni" | "gecmis" | "nasil">("yeni");
+  const [tab, setTab] = useState<"yeni" | "nasil">("yeni");
   const [step, setStep] = useState<"form" | "success">("form");
   const [orderId, setOrderId] = useState("");
   const [reason, setReason] = useState("");
   const [detail, setDetail] = useState("");
   const [claimAmount, setClaimAmount] = useState("");
+  const [cozum, setCozum] = useState("");
+  const [iletisim, setIletisim] = useState("");
+  const [gonderiliyor, setGonderiliyor] = useState(false);
+  const [referans, setReferans] = useState("");
+  const { user } = useAuth();
 
-  const handleSubmit = () => {
-    if (!orderId.trim() || !reason || !detail.trim()) {
+  const handleSubmit = async () => {
+    if (!orderId.trim() || !reason || !detail.trim() || !iletisim.trim()) {
       toast({ title: "Tüm zorunlu alanları doldurun", variant: "destructive" });
       return;
     }
+    setGonderiliyor(true);
+    const no = await mesajGonder({
+      from: "musteri",
+      userName: user?.piUsername || user?.name || "Üye",
+      subject: `Anlaşmazlık: ${reason}`,
+      category: "sikayet",
+      message: [
+        `Sipariş no: ${orderId.trim()}`,
+        cozum && `İstenen çözüm: ${COZUMLER[cozum]}`,
+        claimAmount && `Talep tutarı: ${claimAmount}π`,
+        `İletişim: ${iletisim.trim()}`,
+        detail.trim(),
+      ].filter(Boolean).join("\n"),
+    });
+    setGonderiliyor(false);
+    if (!no) {
+      toast({ title: "Başvuru gönderilemedi", description: "Lütfen biraz sonra tekrar deneyin.", variant: "destructive" });
+      return;
+    }
+    setReferans(no);
     setStep("success");
     toast({ title: "Anlaşmazlık başvurusu alındı", description: "48 saat içinde dönüş yapılacak." });
   };
@@ -81,7 +98,7 @@ export default function AnlasmazlikPage() {
 
         {/* Sekmeler */}
         <div className="flex rounded-xl bg-muted p-1 gap-1">
-          {([["yeni", "Yeni Başvuru"], ["gecmis", "Geçmiş"], ["nasil", "Nasıl Çalışır?"]] as const).map(([val, label]) => (
+          {([["yeni", "Yeni Başvuru"], ["nasil", "Nasıl Çalışır?"]] as const).map(([val, label]) => (
             <button key={val} onClick={() => setTab(val)}
               className={cn("flex-1 py-2 rounded-lg text-xs font-medium transition-all",
                 tab === val ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"
@@ -130,7 +147,7 @@ export default function AnlasmazlikPage() {
                   </div>
                   <div className="space-y-1.5">
                     <Label className="text-xs">Talep Ettiğiniz Çözüm</Label>
-                    <Select>
+                    <Select onValueChange={setCozum}>
                       <SelectTrigger className="text-sm h-9"><SelectValue placeholder="Seçin..." /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="iade" className="text-sm">Tam iade</SelectItem>
@@ -145,14 +162,15 @@ export default function AnlasmazlikPage() {
                     <Input type="number" placeholder="0" value={claimAmount}
                       onChange={(e) => setClaimAmount(e.target.value)} className="text-sm" />
                   </div>
-                  <div className="border-2 border-dashed border-border rounded-xl p-4 text-center cursor-pointer hover:border-primary/50 transition-colors">
-                    <Upload className="h-5 w-5 mx-auto text-muted-foreground mb-1" />
-                    <p className="text-xs text-muted-foreground">Kanıt yükle (fotoğraf, ekran görüntüsü)</p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">Maks. 5 dosya, 10MB</p>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">E-posta veya Telefon *</Label>
+                    <Input placeholder="Size nereden ulaşalım?" value={iletisim} maxLength={200}
+                      onChange={(e) => setIletisim(e.target.value)} className="text-sm" />
                   </div>
-                  <Button className="w-full gap-2" onClick={handleSubmit}>
+                  <KvkkNotu />
+                  <Button className="w-full gap-2" onClick={handleSubmit} disabled={gonderiliyor}>
                     <ShieldAlert className="h-4 w-4" />
-                    Başvuruyu Gönder
+                    {gonderiliyor ? "Gönderiliyor..." : "Başvuruyu Gönder"}
                   </Button>
                 </CardContent>
               </Card>
@@ -163,43 +181,18 @@ export default function AnlasmazlikPage() {
                 <CheckCircle2 className="h-12 w-12 text-green-600 mx-auto" />
                 <div>
                   <p className="font-bold text-lg">Başvurunuz Alındı</p>
-                  <p className="text-sm text-muted-foreground mt-1">Referans No: <span className="font-mono font-bold">DSP-{Math.floor(Math.random() * 900) + 100}</span></p>
+                  <p className="text-sm text-muted-foreground mt-1">Referans No: <span className="font-mono font-bold">{referans}</span></p>
                 </div>
                 <div className="text-sm text-muted-foreground space-y-1 text-left bg-background rounded-xl p-4 border">
                   <div className="flex items-center gap-2"><Clock className="h-4 w-4 text-primary flex-shrink-0" /><span>48 saat içinde incelemeye alınacak</span></div>
-                  <div className="flex items-center gap-2"><MessageSquare className="h-4 w-4 text-primary flex-shrink-0" /><span>Bildirim ve mesajları takip edin</span></div>
+                  <div className="flex items-center gap-2"><MessageSquare className="h-4 w-4 text-primary flex-shrink-0" /><span>Yazdığınız iletişim bilgisinden dönüş yapılacak</span></div>
                 </div>
-                <Button variant="outline" className="w-full" onClick={() => { setStep("form"); setOrderId(""); setReason(""); setDetail(""); setClaimAmount(""); }}>
+                <Button variant="outline" className="w-full" onClick={() => { setStep("form"); setOrderId(""); setReason(""); setDetail(""); setClaimAmount(""); setCozum(""); }}>
                   Yeni Başvuru
                 </Button>
               </CardContent>
             </Card>
           )
-        )}
-
-        {/* Geçmiş */}
-        {tab === "gecmis" && (
-          <div className="space-y-3">
-            {MOCK_DISPUTES.map((d) => (
-              <Card key={d.id} className="cursor-pointer hover:border-primary/30 transition-colors">
-                <CardContent className="pt-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-xs text-muted-foreground font-mono">{d.id} · {d.order}</p>
-                      <p className="font-medium text-sm mt-0.5">{d.issue}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">{d.date}</p>
-                    </div>
-                    <div className="flex flex-col items-end gap-1.5">
-                      <Badge className={cn("text-xs border-0", STATUS_CONFIG[d.status as keyof typeof STATUS_CONFIG].color)}>
-                        {STATUS_CONFIG[d.status as keyof typeof STATUS_CONFIG].label}
-                      </Badge>
-                      <span className="text-sm font-bold text-primary">{d.amount}π</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
         )}
 
         {/* Nasıl çalışır */}

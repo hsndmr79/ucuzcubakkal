@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Tag, Clock, ShieldCheck, TrendingDown, CheckCircle2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
-  seedTalepler,
   teklifleriYukle,
   teklifleriKaydet,
   otomatikTeklifler,
@@ -24,7 +23,7 @@ import {
 // Veriler lib/teklifler.ts üzerinden satıcı paneliyle paylaşılır (aynı kayıt).
 
 export default function FiyatiniSoylePage() {
-  const [talepler, setTalepler] = useState<Talep[]>(() => seedTalepler());
+  const [talepler, setTalepler] = useState<Talep[]>([]);
   const [kabul, setKabul] = useState<Record<string, TeklifKabul>>({});
   const [yuklendi, setYuklendi] = useState(false);
   const [simdi, setSimdi] = useState(() => Date.now());

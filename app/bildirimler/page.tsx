@@ -19,55 +19,8 @@ type Notification = {
   link?: string;
 };
 
-const MOCK_NOTIFICATIONS: Notification[] = [
-  {
-    id: "n1",
-    type: "order",
-    title: "Siparişiniz Kargoya Verildi",
-    message: "El Dokuma Kilim Yastık siparişiniz kargoya verildi. Takip no: TRK123456",
-    read: false,
-    created_at: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
-    link: "/profil",
-  },
-  {
-    id: "n2",
-    type: "message",
-    title: "Yeni Mesaj: Ayşe Hanım Atölyesi",
-    message: "Mavi-krem kombinasyonu yapabiliriz, nasıl istersiniz?",
-    read: false,
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(),
-    link: "/mesajlar",
-  },
-  {
-    id: "n3",
-    type: "review",
-    title: "Değerlendirmeniz Onaylandı",
-    message: "Seramik Vazo için yazdığınız değerlendirme yayınlandı.",
-    read: true,
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
-  },
-  {
-    id: "n4",
-    type: "product",
-    title: "Favori Ürününüzde İndirim",
-    message: "Favorilerinize eklediğiniz Seramik Kupa %15 indirime girdi!",
-    read: true,
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 48).toISOString(),
-    link: "/urun/3",
-  },
-  {
-    id: "n5",
-    type: "system",
-    title: "Hoş Geldiniz!",
-    message: "Ucuzcubakkal'a üye olduğunuz için teşekkürler. Keşfetmeye başlayın!",
-    read: true,
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 72).toISOString(),
-    link: "/",
-  },
-];
-
 export default function BildirimlerPage() {
-  const [notifications, setNotifications] = useState<Notification[]>(MOCK_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const { user } = useAuth();
 

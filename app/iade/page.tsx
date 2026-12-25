@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Header } from "@/components/header";
 import { Button } from "@/components/ui/button";
@@ -17,26 +17,10 @@ import {
   AlertCircle, Clock, Truck,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/lib/auth-context";
+import { useAuth, dbToken } from "@/lib/auth-context";
 
-const RETURNABLE_ORDERS = [
-  {
-    id: "ORD-001",
-    date: "28 Şubat 2026",
-    items: [
-      { id: "i1", name: "El Dokuma Kilim Yastık", artisan: "Ayşe Hanım", price: 125, qty: 2, image: "https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=800&q=80" },
-    ],
-    total: 265,
-  },
-  {
-    id: "ORD-002",
-    date: "20 Şubat 2026",
-    items: [
-      { id: "i2", name: "Seramik Vazo - Turkuaz", artisan: "Mehmet Usta", price: 89, qty: 1, image: "https://images.unsplash.com/photo-1526198049595-f32cde2a219d?auto=format&fit=crop&w=800&q=80" },
-    ],
-    total: 104,
-  },
-];
+type Kalem = { id: string; name: string; price: number; qty: number };
+type Siparis = { id: string; no: number; date: string; items: Kalem[]; total: number };
 
 const RETURN_REASONS = [
   "Ürün açıklamayla uyuşmuyor",
@@ -58,7 +42,28 @@ type Step = "select" | "form" | "success";
 
 export default function IadePage() {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, isLoggedIn } = useAuth();
+  const [siparisler, setSiparisler] = useState<Siparis[]>([]);
+  const [yukleniyor, setYukleniyor] = useState(true);
+  useEffect(() => {
+    fetch("/api/db/siparisler", { headers: { Authorization: `Bearer ${dbToken() ?? ""}` } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        setSiparisler(
+          (d?.siparisler || [])
+            .filter((o: any) => o.status === "shipped" || o.status === "delivered")
+            .map((o: any) => ({
+              id: `UB-${o.id}`,
+              no: o.id,
+              date: new Date(o.created_at.replace(" ", "T") + "Z").toLocaleDateString("tr-TR"),
+              items: (o.items || []).map((it: any) => ({ id: String(it.id), name: it.name, price: Number(it.price), qty: it.qty })),
+              total: o.total,
+            }))
+        );
+      })
+      .catch(() => {})
+      .finally(() => setYukleniyor(false));
+  }, [user]);
   const [step, setStep] = useState<Step>("select");
   const [selectedOrder, setSelectedOrder] = useState<string>("");
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
@@ -68,7 +73,7 @@ export default function IadePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [referenceNo, setReferenceNo] = useState("");
 
-  const order = RETURNABLE_ORDERS.find((o) => o.id === selectedOrder);
+  const order = siparisler.find((o) => o.id === selectedOrder);
 
   const toggleItem = (itemId: string) => {
     setSelectedItems((prev) =>
@@ -82,30 +87,28 @@ export default function IadePage() {
       return;
     }
     setIsSubmitting(true);
-    await new Promise((r) => setTimeout(r, 1500));
-    // Talebi admin iade kuyruğuna yaz (seçili her ürün için kayıt)
-    try {
-      const ogeler = order
-        ? order.items.filter((i) => selectedItems.length === 0 || selectedItems.includes(i.id))
-        : [];
-      await Promise.all(
-        ogeler.map((i) =>
-          fetch("/api/db/iadeler", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              orderId: null,
-              productName: i.name,
-              customerName: user?.name || user?.piUsername || "Üye",
-              amount: i.price * (i.qty || 1),
-              reason: `${returnType === "iade" ? "İade" : "Değişim"}: ${reason}${description ? " — " + description : ""}`,
-            }),
-          }).catch(() => null)
-        )
-      );
-    } catch {}
-    const ref = `RET-${Date.now().toString().slice(-6)}`;
-    setReferenceNo(ref);
+    const secili = order ? order.items.filter((i) => selectedItems.includes(i.id)) : [];
+    const sonuclar = await Promise.all(
+      secili.map((i) =>
+        fetch("/api/db/iadeler", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${dbToken() ?? ""}` },
+          body: JSON.stringify({
+            orderId: order?.no,
+            productName: i.name,
+            customerName: user?.name || user?.piUsername || "Üye",
+            amount: i.price * i.qty,
+            reason: `${returnType === "iade" ? "İade" : "Değişim"}: ${reason}${description ? " — " + description : ""}`,
+          }),
+        }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      )
+    );
+    if (!sonuclar.length || sonuclar.some((r) => !r?.ok)) {
+      setIsSubmitting(false);
+      toast({ title: "Talep gönderilemedi", description: "Lütfen biraz sonra tekrar deneyin.", variant: "destructive" });
+      return;
+    }
+    setReferenceNo(`RET-${sonuclar[0].id}`);
     setIsSubmitting(false);
     setStep("success");
   };
@@ -188,10 +191,19 @@ export default function IadePage() {
                 <CardTitle className="text-base">Hangi Sipariş?</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                {RETURNABLE_ORDERS.map((o) => (
+                {siparisler.length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    {yukleniyor
+                      ? "Siparişleriniz yükleniyor..."
+                      : isLoggedIn
+                        ? "İade edilebilecek siparişiniz yok. Kargoya verilen siparişleriniz burada görünür."
+                        : <>Siparişlerinizi görmek için <Link href="/giris" className="text-primary underline">giriş yapın</Link>.</>}
+                  </p>
+                )}
+                {siparisler.map((o) => (
                   <button
                     key={o.id}
-                    onClick={() => setSelectedOrder(o.id)}
+                    onClick={() => { setSelectedOrder(o.id); setSelectedItems([]); }}
                     className={`w-full flex items-center justify-between p-3 rounded-xl border-2 transition-all text-left ${
                       selectedOrder === o.id
                         ? "border-primary bg-primary/5"
@@ -251,14 +263,9 @@ export default function IadePage() {
                         : "border-border hover:border-primary/40"
                     }`}
                   >
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      className="h-12 w-12 rounded-lg object-cover flex-shrink-0"
-                    />
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-sm truncate">{item.name}</p>
-                      <p className="text-xs text-muted-foreground">{item.artisan} · {item.qty} adet · {item.price * item.qty}π</p>
+                      <p className="text-xs text-muted-foreground">{item.qty} adet · {item.price * item.qty}π</p>
                     </div>
                     {selectedItems.includes(item.id) && (
                       <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" />

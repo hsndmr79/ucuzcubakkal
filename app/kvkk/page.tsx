@@ -28,7 +28,7 @@ const SECTIONS = [
 
 **İade ve ürün şikâyeti:** Adınız veya Pi kullanıcı adınız, ürün, tutar, seçtiğiniz neden ve yazdığınız açıklama.
 
-**İletişim ve görüş mesajları:** Adınız, iletişim formunda yazdığınız e-posta adresi, konu ve mesajınız.
+**İletişim ve görüş mesajları:** Adınız, konu ve mesajınız ile formda yazdığınız e-posta, telefon, sipariş numarası, şirket adı, teslim tarihi ve bütçe bilgileri. İletişim, toplu sipariş, anlaşmazlık ve satıcıya soru formları bu kapsamdadır.
 
 **Satıcı başvurusu:** Pi kullanıcı adınız, e-posta, telefon, şehir, ülke, mağaza adı, satıcı tipi, kategori, tanıtım yazısı ve kargo bölgeleri.
 
@@ -42,7 +42,7 @@ const SECTIONS = [
 
 **Profil bilgileri:** Profil adı, profil fotoğrafı, adres defteri ve yorumlarınız.
 
-**Satıcı başvurusunun hassas kısmı:** Vergi/kimlik numarası, doğrulama fotoğrafı ve ürün fotoğrafları. Başvurunun taslağı da siz gönderene kadar cihazınızda durur.
+**Satıcı başvurusu taslağı:** Başvuru formuna yazdıklarınız, siz gönderene kadar cihazınızda durur ve gönderince silinir.
 
 Bu bilgiler tarayıcınızın yerel deposunda durur ve oradan sunucumuza gönderilmez. Tarayıcınızın site verilerini temizlediğinizde silinir. Ortak kullanılan bir cihazda işiniz bitince site verilerini temizleyin.`,
   },

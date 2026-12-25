@@ -36,6 +36,7 @@ import {
 import { Header } from "@/components/header";
 import { generateCategorySchema, generateBreadcrumbSchema } from "@/lib/seo";
 import { useCart } from "@/lib/cart-context";
+import { useFavoriler } from "@/lib/favoriler";
 import { CATEGORY_MAP, SEED_PRODUCTS, TAG_LABELS } from "./data";
 
 export default function CategoryPage() {
@@ -51,7 +52,7 @@ export default function CategoryPage() {
   const [onlyFreeShip, setOnlyFreeShip] = useState(false);
   const [onlyDiscount, setOnlyDiscount] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
-  const [favorites, setFavorites] = useState<string[]>([]);
+  const { favoriMi, degistir } = useFavoriler();
   const [activeSubcat, setActiveSubcat] = useState<string | null>(null);
 
   const activeFilterCount =
@@ -88,7 +89,8 @@ export default function CategoryPage() {
   const toggleFav = (id: string, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setFavorites((prev) => prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id]);
+    const urun = SEED_PRODUCTS.find((p) => p.id === id);
+    if (urun) degistir({ id: urun.id, name: urun.name, artisan: urun.seller, price: urun.price, image: urun.image, rating: urun.rating, reviews: urun.reviews });
   };
 
   const IconComponent = category.icon;
@@ -334,7 +336,7 @@ export default function CategoryPage() {
                             onClick={(e) => toggleFav(product.id, e)}
                             aria-label="Favorilere ekle"
                           >
-                            <Heart className={`h-3.5 w-3.5 ${favorites.includes(product.id) ? "fill-destructive text-destructive" : "text-foreground"}`} />
+                            <Heart className={`h-3.5 w-3.5 ${favoriMi(product.id) ? "fill-destructive text-destructive" : "text-foreground"}`} />
                           </button>
                         </div>
                         <CardContent className="p-3 flex flex-col gap-1 flex-1">

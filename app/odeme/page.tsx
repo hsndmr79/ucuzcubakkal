@@ -16,6 +16,7 @@ import { useCart } from "@/lib/cart-context";
 import { useAuth, dbToken } from "@/lib/auth-context";
 import { usePiPayment } from "@/hooks/use-pi-payment";
 import { Header } from "@/components/header";
+import { kargoUcreti } from "@/lib/kargo";
 import { KvkkNotu } from "@/components/kvkk-notu";
 
 type Step = "address" | "payment" | "confirm";
@@ -39,7 +40,7 @@ export default function CheckoutPage() {
     country: "Türkiye",
   });
 
-  const shipping = totalPrice > 200 ? 0 : 15;
+  const shipping = kargoUcreti(totalPrice);
   const total = totalPrice + shipping;
   const [orderId, setOrderId] = useState("");
   const [siparisHatasi, setSiparisHatasi] = useState("");
