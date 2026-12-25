@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { tekil, sorgu, calistir, adminYetki } from "@/lib/db";
+import { tekil, sorgu, calistir, adminYetki, sessionKullanici } from "@/lib/db";
 import { epostaKuyrugaEkle } from "@/lib/eposta";
 
 // Bildirimler: admin duyurusu gönderir, üyeler kendine uygunları görür.
-// GET: admin başlıklarıyla (tümü) veya ?userId=&role= ile üye görünümü.
+// GET: admin başlıklarıyla (tümü) veya oturum sahibinin görünümü. Kişiye özel kayıtlar
+// istemcinin gönderdiği kimliğe göre değil, yalnızca oturuma göre açılır.
 // POST: admin yetkisiyle yeni duyuru/bildirim oluşturur.
 
 // Zamanı gelen planlı duyuruları yayına al (her istekte tembel zamanlayıcı)
@@ -27,9 +28,9 @@ async function isAdminHeader(request: NextRequest): Promise<boolean> {
 
 export async function GET(request: NextRequest) {
   const isAdmin = await isAdminHeader(request);
-  const userId = request.nextUrl.searchParams.get("userId");
-  const role = request.nextUrl.searchParams.get("role") || "";
-  if (!isAdmin && !userId) {
+  const yetki = request.headers.get("authorization") || "";
+  const u = !isAdmin && yetki.startsWith("Bearer ") ? await sessionKullanici(yetki.slice(7)) : null;
+  if (!isAdmin && !u) {
     return NextResponse.json({ ok: false, error: "Yetki gerekli" }, { status: 401 });
   }
   await planlilariYayinla();
@@ -39,9 +40,9 @@ export async function GET(request: NextRequest) {
     : rows.filter(
         (r) =>
           r.status === "gonderildi" &&
-          (r.user_id === Number(userId) ||
-            r.target === "all" ||
-            (r.target === "sellers" && (role === "artisan" || role === "admin")))
+          (r.user_id != null
+            ? r.user_id === u!.id
+            : r.target === "all" || (r.target === "sellers" && (u!.role === "artisan" || u!.role === "admin")))
       );
   return NextResponse.json({ ok: true, bildirimler: filtered });
 }

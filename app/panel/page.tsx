@@ -303,7 +303,7 @@ function ArtisanPanel() {
         setProducts(mapped);
       })
       .catch(() => {});
-    fetch("/api/db/siparisler")
+    fetch("/api/db/siparisler?kapsam=satici", { headers: { Authorization: `Bearer ${dbToken() ?? ""}` } })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!alive || !d?.siparisler?.length) return;

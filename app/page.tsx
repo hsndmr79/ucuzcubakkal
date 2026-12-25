@@ -47,7 +47,7 @@ import {
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useCart } from "@/lib/cart-context";
-import { useAuth } from "@/lib/auth-context";
+import { useAuth, dbToken } from "@/lib/auth-context";
 import { Header } from "@/components/header";
 import { cn } from "@/lib/utils";
 import { UYE_PUAN, UYE_KARGODA_SAYI } from "@/lib/uye-araclar";
@@ -429,7 +429,8 @@ export default function HomePage() {
         }
       })
       .catch(() => {});
-    fetch("/api/db/siparisler")
+    // Kişinin kendi siparişleri; giriş yoksa sunucu 401 döner ve örnek ürün gösterilir
+    fetch("/api/db/siparisler", { headers: { Authorization: `Bearer ${dbToken() ?? ""}` } })
       .then((r) => r.json())
       .then((j) => {
         const sonTeslim = j?.ok && Array.isArray(j.siparisler) ? [...j.siparisler].reverse().find((o: any) => o.status === "delivered") : null;

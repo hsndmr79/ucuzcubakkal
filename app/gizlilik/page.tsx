@@ -65,13 +65,11 @@ Verileriniz hiçbir koşulda üçüncü taraflara ticari amaçla satılmamakta v
   {
     id: "veri-guvenligi",
     title: "5. Veri Güvenliği",
-    content: `Verilerinizin güvenliğini sağlamak amacıyla endüstri standardı önlemler uygulanmaktadır:
+    content: `Verilerinizin güvenliğini sağlamak amacıyla aşağıdaki önlemler uygulanmaktadır:
 
-• TLS/SSL şifrelemesi ile tüm veri transferleri korunmaktadır
-• Hassas veriler AES-256 şifrelemesiyle depolanmaktadır
+• Site ile tarayıcınız arasındaki bağlantı şifrelidir (HTTPS)
 • Erişim kontrolleri ve yetkilendirme sistemleri uygulanmaktadır
-• Düzenli güvenlik denetimleri ve sızma testleri gerçekleştirilmektedir
-• Veri ihlali durumunda 72 saat içinde ilgili otoritelere ve etkilenen kullanıcılara bildirim yapılmaktadır`,
+• Bir veri ihlali tespit edilirse Kişisel Verileri Koruma Kurulu'na ve etkilenen kişilere mevzuatın öngördüğü şekilde bildirim yapılır`,
   },
   {
     id: "saklama-suresi",
