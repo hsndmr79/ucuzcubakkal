@@ -77,6 +77,7 @@ type OrderStatus  = "hazirlaniyor"|"kargoda"|"teslim_edildi"|"iptal";
 type UserStatus   = "aktif"|"askida"|"yasakli";
 type ProductStatus = "aktif"|"taslak"|"beklemede";
 
+const ODENMEDI = "Pi (ödenmedi)";
 interface Order   { id:string; user:string; product:string; seller:string; amount:number; status:OrderStatus; date:string; trackingNo?:string; address?:string; payMethod?:string; items?:number; city?:string; saat?:string; }
 interface Member  { id:string; name:string; email:string; role:string; orders:number; joinDate:string; status:UserStatus; totalSpent:number; city:string; phone?:string; segment?:string; }
 interface Seller  { id:string; name:string; category:string; city:string; joinDate:string; status:UserStatus; products:number; sales:number; rating:number; verified:boolean; commission:number; totalRevenue:number; badge:string; phone?:string; bank?:string; }
@@ -1138,6 +1139,13 @@ function ApplicationsSection({ applications, setApplications, token }: { applica
   const updateStatus = (id:string, status: Application["status"], adminNote?:string) => {
     setApplications(prev => prev.map(a => a.id===id ? { ...a, status, adminNote: adminNote ?? a.adminNote } : a));
     if (detail?.id === id) setDetail(prev => prev ? { ...prev, status, adminNote: adminNote ?? prev.adminNote } : prev);
+    if (id.startsWith("DB-") && token) {
+      fetch("/api/db/basvurular", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ id: Number(id.slice(3)), durum: status }),
+      }).catch(() => {});
+    }
     // Onayda satıcı hesabını gerçekten oluştur (mevcutsa dokunma)
     if (status === "onaylandi" && token) {
       const basvuru = applications.find(a => a.id === id);
@@ -1195,7 +1203,8 @@ function ApplicationsSection({ applications, setApplications, token }: { applica
   const hasMinPortfolio = (a:Application) => a.portfolioImages.length >= 3;
   const hasKyc          = (a:Application) => a.kycStatus === "verified";
   const hasLiveness     = (a:Application) => !!a.livenessPhoto;
-  const canApprove      = (a:Application) => hasKyc(a) && hasLiveness(a) && hasMinPortfolio(a);
+  // Siteden gelen başvurularda selfie ve fotoğraf sunucuya alınmaz; kontrolü yönetici kendisi yapar
+  const canApprove      = (a:Application) => a.id.startsWith("DB-") || (hasKyc(a) && hasLiveness(a) && hasMinPortfolio(a));
 
   return (
     <div className="space-y-4">
@@ -1356,7 +1365,7 @@ function ApplicationsSection({ applications, setApplications, token }: { applica
                     </div>
                     <div>
                       <p className={`text-sm font-semibold ${kycColor[detail.kycStatus]}`}>{kycLabel[detail.kycStatus]}</p>
-                      <p className="text-xs text-muted-foreground">Pi Network SDK üzerinden sorgulandı</p>
+                      <p className="text-xs text-muted-foreground">{detail.id.startsWith("DB-") ? "Otomatik sorgulanmaz, satıcıdan teyit edin" : "Pi Network SDK üzerinden sorgulandı"}</p>
                     </div>
                   </div>
                   {detail.livenessPhoto ? (
@@ -1368,7 +1377,7 @@ function ApplicationsSection({ applications, setApplications, token }: { applica
                     </div>
                   ) : (
                     <div className="flex items-center gap-2 p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 text-xs">
-                      <AlertTriangle className="h-4 w-4 flex-shrink-0"/>Canlılık selfie yüklenmemiş — onay verilemez.
+                      <AlertTriangle className="h-4 w-4 flex-shrink-0"/>{detail.id.startsWith("DB-") ? "Selfie, vergi/TC no ve ürün fotoğrafı sunucuya alınmaz. Onaydan önce satıcıyla görüşüp kendiniz doğrulayın." : "Canlılık selfie yüklenmemiş — onay verilemez."}
                     </div>
                   )}
                 </section>
@@ -2080,7 +2089,7 @@ function SettingsSection({ token }: { token?: string }) {
 
 // ─── Görüş & Öneriler ─────────────────────────────────────────────────────────
 type ForumMsg = {
-  id: string; from: "musteri" | "satici"; userName: string; userId: string;
+  id: string; from: "musteri" | "satici" | "iletisim"; userName: string; email?: string;
   subject: string; message: string;
   category: "oneri" | "sikayet" | "tesekkur" | "diger"; createdAt: string; read: boolean;
 };
@@ -2140,7 +2149,7 @@ function AdminGoruslerSection({ token }: { token: string }) {
               onClick={() => { setSelected(m); markRead(m.id); }}>
               <CardContent className="p-4 flex items-start gap-3">
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-bold ${m.from==="musteri" ? "bg-blue-100 text-blue-600" : "bg-orange-100 text-orange-600"}`}>
-                  {m.from==="musteri" ? "M" : "S"}
+                  {m.from==="musteri" ? "M" : m.from==="iletisim" ? "İ" : "S"}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -2171,8 +2180,9 @@ function AdminGoruslerSection({ token }: { token: string }) {
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${CATEGORY_COLORS[selected.category]}`}>{CATEGORY_LABELS[selected.category]}</span>
-              <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${selected.from==="musteri" ? "bg-blue-100 text-blue-600" : "bg-orange-100 text-orange-600"}`}>{selected.from==="musteri" ? "Müşteri" : "Satıcı"}</span>
+              <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${selected.from==="musteri" ? "bg-blue-100 text-blue-600" : "bg-orange-100 text-orange-600"}`}>{selected.from==="musteri" ? "Müşteri" : selected.from==="iletisim" ? "İletişim formu" : "Satıcı"}</span>
               <span className="text-xs text-muted-foreground">{selected.userName}</span>
+              {selected.email && <a href={`mailto:${selected.email}`} className="text-xs text-primary underline break-all">{selected.email}</a>}
             </div>
             <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">{selected.message}</p>
             <p className="text-xs text-muted-foreground">{new Date(selected.createdAt).toLocaleString("tr-TR")}</p>
@@ -2221,7 +2231,9 @@ export default function AdminPage() {
     return () => window.removeEventListener("keydown", handler);
   }, []);
 
-  const [orders,       setOrders]       = useState<Order[]>(INIT_ORDERS);
+  const [tumSiparisler, setOrders]      = useState<Order[]>(INIT_ORDERS);
+  // Ödemesi tamamlanmayanlar yalnızca Siparişler listesinde görünür; ciro ve sayılara girmez
+  const orders = useMemo(() => tumSiparisler.filter((o) => o.payMethod !== ODENMEDI), [tumSiparisler]);
   const [products,     setProducts]     = useState<Product[]>(INIT_PRODUCTS);
   const [sellers,      setSellers]      = useState<Seller[]>(INIT_SELLERS);
   const [members,      setMembers]      = useState<Member[]>(INIT_MEMBERS);
@@ -2275,9 +2287,28 @@ export default function AdminPage() {
               saat: (o.created_at || "").slice(11, 16),
               trackingNo: o.tracking_no || undefined,
               items: o.items?.length || 1,
+              city: o.teslimat?.sehir || undefined,
+              payMethod: o.odeme === "bekliyor" ? ODENMEDI : "Pi",
+              address: o.teslimat
+                ? [o.teslimat.ad, o.teslimat.telefon, o.teslimat.adres, `${o.teslimat.postaKodu} ${o.teslimat.sehir}`.trim(), o.teslimat.ulke].filter(Boolean).join(", ")
+                : undefined,
             }))
           );
         }
+      })
+      .catch(() => {});
+    fetch("/api/db/basvurular", { headers: { Authorization: `Bearer ${adminToken}` } })
+      .then((r) => r.json())
+      .then((j) => {
+        if (!j?.ok || !j.basvurular?.length) return;
+        const gelen: Application[] = j.basvurular.map((b: any) => ({
+          id: `DB-${b.id}`, name: b.storeName, email: b.email, phone: b.phone, city: b.city, country: b.country,
+          category: b.category, date: b.tarih, status: b.durum, bio: b.bio, experience: "",
+          piUsername: b.piUsername, piUid: "—", walletAddress: "—", kycStatus: "pending", livenessPhoto: "",
+          sellerType: b.sellerType, storeName: b.storeName, shippingCountries: b.shippingCountries, ownCargo: b.ownCargo,
+          portfolioImages: [],
+        }));
+        setApplications(gelen);
       })
       .catch(() => {});
     // Kullanıcılar (üyeler + satıcılar tek uçtan; yetki başlıklarıyla)
@@ -2398,24 +2429,8 @@ export default function AdminPage() {
         }
       })
       .catch(() => {});
-    try {
-      const raw = localStorage.getItem("seller_applications");
-      if (raw) {
-        const kayitlar = JSON.parse(raw);
-        if (Array.isArray(kayitlar) && kayitlar.length) {
-          setApplications((prev) => [...kayitlar, ...prev.filter((a) => !kayitlar.some((k: any) => k.id === a.id))]);
-        }
-      }
-    } catch {}
   }, [authed]);
 
-  // Başvuru durum değişikliklerini kalıcılaştır (BASV- kayıtları)
-  useEffect(() => {
-    try {
-      const kayitli = applications.filter((a) => a.id.startsWith("BASV-"));
-      if (kayitli.length) localStorage.setItem("seller_applications", JSON.stringify(kayitli));
-    } catch {}
-  }, [applications]);
   const [logs]                          = useState<LogEntry[]>(INIT_LOGS);
   const [notifs,       setNotifs]       = useState<Notif[]>(INIT_NOTIFS);
 
@@ -2751,7 +2766,7 @@ export default function AdminPage() {
               <DashboardSection orders={orders} products={products} sellers={sellers} members={members} applications={applications} onNav={navigate} hiddenWidgets={hiddenWidgets} />
             </div>
           )}
-          {section==="orders"        && <OrdersSection       orders={orders}       setOrders={setOrders} onDbStatus={dbSiparisGuncelle}/>}
+          {section==="orders"        && <OrdersSection       orders={tumSiparisler}       setOrders={setOrders} onDbStatus={dbSiparisGuncelle}/>}
           {section==="products"      && <div className="space-y-4"><ProductsSection products={products} setProducts={setProducts} onDbStatus={dbUrunDurumGuncelle} sikayetler={sikayetler}/><AdminProductModeration /></div>}
           {section==="sellers"       && <div className="space-y-4"><SellersSection sellers={sellers} setSellers={setSellers}/><AdminSellerComparison /><AdminPaymentCalendar /></div>}
           {section==="members"       && <div className="space-y-4"><MembersSection members={members} setMembers={setMembers} onOpenDetail={(m)=>{ setSelectedMember(m); setMemberDetailOpen(true); }}/><AdminCustomerLifecycle /><AdminHelpdesk /></div>}

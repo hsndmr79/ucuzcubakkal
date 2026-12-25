@@ -13,9 +13,10 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Badge } from "@/components/ui/badge";
 import { Wallet, CreditCard, CheckCircle2, Loader2, ShieldCheck, AlertCircle } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
-import { useAuth } from "@/lib/auth-context";
+import { useAuth, dbToken } from "@/lib/auth-context";
 import { usePiPayment } from "@/hooks/use-pi-payment";
 import { Header } from "@/components/header";
+import { KvkkNotu } from "@/components/kvkk-notu";
 
 type Step = "address" | "payment" | "confirm";
 
@@ -40,7 +41,8 @@ export default function CheckoutPage() {
 
   const shipping = totalPrice > 200 ? 0 : 15;
   const total = totalPrice + shipping;
-  const orderId = `ORD-${Date.now()}`;
+  const [orderId, setOrderId] = useState("");
+  const [siparisHatasi, setSiparisHatasi] = useState("");
 
   if (!isLoggedIn) {
     return (
@@ -62,29 +64,32 @@ export default function CheckoutPage() {
 
   const handlePayment = async () => {
     setIsProcessing(true);
+    setSiparisHatasi("");
     try {
-      if (paymentMethod === "pi") {
-        // Pi Network SDK ile gerçek ödeme girişimi
-        const result = await initializePayment({
-          amount: total,
-          memo: `Ucuzcubakkal Siparişi — ${items.map((i) => i.name).join(", ").slice(0, 80)}`,
-          metadata: {
-            orderId,
-            itemCount: items.length,
-            buyerAddress: shippingInfo.city,
-          },
+        // Adres ve ürünler ödemeden önce kaydedilir ki ödenen sipariş adressiz kalmasın
+        const r = await fetch("/api/db/siparisler", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${dbToken() ?? ""}` },
+          body: JSON.stringify({ items, teslimat: shippingInfo }),
         });
-        if (!result && !piError) {
-          // SDK mevcut değil (tarayıcı ortamı) — simülasyon moduna geç
-          await new Promise((r) => setTimeout(r, 2000));
+        const kayit = await r.json().catch(() => ({}));
+        if (!r.ok || !kayit?.ok) throw new Error(kayit?.error || "Sipariş kaydedilemedi. Lütfen tekrar deneyin.");
+        if (Math.abs(kayit.toplam - total) > 0.001) {
+          throw new Error(`Ürün fiyatı değişmiş. Güncel toplam ${kayit.toplam}π. Lütfen sepetinizi yenileyin.`);
         }
-      } else {
-        await new Promise((r) => setTimeout(r, 2000));
-      }
-      setIsProcessing(false);
-      setIsSuccess(true);
-      clearCart();
-    } catch {
+        const odendi = await initializePayment({
+          amount: kayit.toplam,
+          memo: `Ucuzcubakkal Siparişi — ${items.map((i) => i.name).join(", ").slice(0, 80)}`,
+          metadata: { orderId: kayit.grup, itemCount: items.length },
+        });
+        if (odendi) {
+          setOrderId(kayit.grup);
+          setIsSuccess(true);
+          clearCart();
+        }
+    } catch (e) {
+      setSiparisHatasi(e instanceof Error ? e.message : "Sipariş kaydedilemedi. Lütfen tekrar deneyin.");
+    } finally {
       setIsProcessing(false);
     }
   };
@@ -201,6 +206,7 @@ export default function CheckoutPage() {
                         onChange={(e) => setShippingInfo({ ...shippingInfo, country: e.target.value })} />
                     </div>
                   </div>
+                  <KvkkNotu />
                   <Button className="w-full h-11 mt-2"
                     onClick={() => setStep("payment")}
                     disabled={!shippingInfo.fullName || !shippingInfo.address || !shippingInfo.city}>
@@ -277,10 +283,10 @@ export default function CheckoutPage() {
                       Ödemeniz Pi Network güvenlik protokolleri ile korunmaktadır.
                     </p>
                   </div>
-                  {piError && (
+                  {(siparisHatasi || piError) && (
                     <div className="bg-destructive/10 border border-destructive/20 rounded-xl p-3 flex items-center gap-2">
                       <AlertCircle className="h-4 w-4 text-destructive flex-shrink-0" />
-                      <p className="text-xs text-destructive">{piError}</p>
+                      <p className="text-xs text-destructive">{siparisHatasi || piError}</p>
                     </div>
                   )}
                   <div className="flex gap-3">

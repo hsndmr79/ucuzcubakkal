@@ -24,11 +24,13 @@ const SECTIONS = [
 
 **Satıcı hesabı:** Yönetici tarafından açılan satıcı hesaplarında ad, e-posta adresi, Pi kullanıcı adı, ürünler ve satıcıya yapılacak ödemelerin kaydı.
 
-**Sipariş kayıtları:** Alıcı adı, ürünler, tutar, sipariş durumu, kargo takip numarası ve sipariş notu.
+**Sipariş kayıtları:** Ad soyad, telefon, teslimat adresi, ürünler, tutar, ödeme numarası, sipariş durumu, kargo takip numarası ve sipariş notu. Ödeme adımına geçtiğinizde bu bilgiler, ödeme tamamlanmasa da kaydedilir.
 
 **İade ve ürün şikâyeti:** Adınız veya Pi kullanıcı adınız, ürün, tutar, seçtiğiniz neden ve yazdığınız açıklama.
 
-**Görüş mesajları:** Adınız, kullanıcı kimliğiniz, konu ve mesajınız.
+**İletişim ve görüş mesajları:** Adınız, iletişim formunda yazdığınız e-posta adresi, konu ve mesajınız.
+
+**Satıcı başvurusu:** Pi kullanıcı adınız, e-posta, telefon, şehir, ülke, mağaza adı, satıcı tipi, kategori, tanıtım yazısı ve kargo bölgeleri.
 
 **Arama ve asistan:** Arama kutusuna yazdığınız kelimeler ile asistanın cevaplayamadığı sorular, adınız eklenmeden kaydedilir. Bu alanlara kişisel bilgi yazmamanızı öneririz.
 
@@ -40,11 +42,9 @@ const SECTIONS = [
 
 **Profil bilgileri:** Profil adı, profil fotoğrafı, adres defteri ve yorumlarınız.
 
-**Satıcı başvurusu:** Başvuru formuna yazdığınız iletişim, mağaza ve vergi/kimlik numarası bilgileri ile çektiğiniz doğrulama fotoğrafı.
+**Satıcı başvurusunun hassas kısmı:** Vergi/kimlik numarası, doğrulama fotoğrafı ve ürün fotoğrafları. Başvurunun taslağı da siz gönderene kadar cihazınızda durur.
 
-Bu bilgiler tarayıcınızın yerel deposunda durur ve oradan sunucumuza gönderilmez. Tarayıcınızın site verilerini temizlediğinizde silinir. Ortak kullanılan bir cihazda işiniz bitince site verilerini temizleyin.
-
-**Ödeme ekranı:** Yazdığınız ad, telefon ve açık adres veritabanımıza kaydedilmez. Şehir bilgisi, sipariş numarası ve ürün adları Pi ödeme kaydına eklenir.`,
+Bu bilgiler tarayıcınızın yerel deposunda durur ve oradan sunucumuza gönderilmez. Tarayıcınızın site verilerini temizlediğinizde silinir. Ortak kullanılan bir cihazda işiniz bitince site verilerini temizleyin.`,
   },
   {
     id: "toplama-yontemi",
@@ -59,11 +59,12 @@ WhatsApp, telefon veya e-posta ile bize ulaşırsanız paylaştığınız bilgil
     content: `| Amaç | İşlenen veri | Hukuki sebep |
 | Pi hesabıyla giriş ve üyelik | Hesap ve oturum bilgileri | Sözleşmenin kurulması ve ifası (KVKK m.5/2-c) |
 | Sipariş, ödeme ve satıcı ödemesi | Sipariş, ödeme ve satıcı kayıtları | Sözleşmenin kurulması ve ifası (m.5/2-c) |
+| Satıcı başvurusunun değerlendirilmesi | Satıcı başvurusu | Sözleşmenin kurulması (m.5/2-c) |
 | İade ve şikâyetlerin sonuçlandırılması | İade ve şikâyet kayıtları | Sözleşmenin ifası (m.5/2-c), bir hakkın tesisi, kullanılması veya korunması (m.5/2-e) |
 | Yasal kayıt ve bilgi verme yükümlülükleri | Sipariş ve ödeme kayıtları | Hukuki yükümlülük (m.5/2-ç) |
 | Kötüye kullanımın önlenmesi | IP adresi, oturum bilgisi | Meşru menfaat (m.5/2-f) |
 | Arama ve asistanın geliştirilmesi | Arama kelimeleri, cevaplanamayan sorular | Meşru menfaat (m.5/2-f) |
-| Görüş ve soruların yanıtlanması | Görüş mesajları, yazışmalar | Meşru menfaat (m.5/2-f) |
+| Görüş ve soruların yanıtlanması | İletişim ve görüş mesajları, yazışmalar | Meşru menfaat (m.5/2-f) |
 
 Sitede reklam veya ziyaretçi izleme çerezi kullanılmaz.`,
   },
@@ -72,13 +73,13 @@ Sitede reklam veya ziyaretçi izleme çerezi kullanılmaz.`,
     title: "5. Kişisel Verilerin Aktarımı",
     content: `Kişisel verileriniz satılmaz. Yukarıdaki amaçlarla sınırlı olarak şu taraflara aktarılabilir:
 
-**Pi Network:** Giriş ve ödemenin doğrulanması için. Ödemede tutar, sipariş numarası, ürün adları ve şehir bilgisi Pi ödeme kaydına yazılır. Pi ödemeleri blok zincirine işlenir ve oradan silinemez.
+**Pi Network:** Giriş ve ödemenin doğrulanması için. Ödemede tutar, sipariş numarası ve ürün adları Pi ödeme kaydına yazılır. Pi ödemeleri blok zincirine işlenir ve oradan silinemez.
 
-**Neon:** Veritabanı hizmeti için. Hesap, sipariş, iade, şikâyet ve arama kayıtları burada tutulur.
+**Neon:** Veritabanı hizmeti için. Hesap, sipariş, başvuru, mesaj, iade, şikâyet ve arama kayıtları burada tutulur.
 
 **Vercel:** Sitenin barındırılması için. Siteye yaptığınız istekler ve IP adresiniz bu hizmetten geçer.
 
-**Satıcılar:** Siparişinizi hazırlayabilmeleri için sipariş bilgileriniz.
+**Satıcılar:** Siparişinizi hazırlayıp gönderebilmeleri için sipariş bilgileriniz, ad soyad, telefon ve teslimat adresiniz.
 
 **Yetkili kurumlar:** Kanunen zorunlu olduğunda, istenen bilgiyle sınırlı olarak.
 
@@ -93,8 +94,10 @@ Pi Network, Neon, Vercel ve Unsplash yurt dışında bulunan hizmetlerdir; bu hi
 | Oturum | 8 saat sonra geçersiz olur |
 | Hesap bilgileri | Hesabınız açık olduğu sürece; silme talebinizde silinir |
 | Sipariş ve ödeme kayıtları | İlgili mevzuattaki zorunlu saklama süresi boyunca |
+| Ödemesi tamamlanmayan siparişler | Amaç için gerekli olduğu sürece; silme talebinizde silinir |
+| Satıcı başvurusu | Başvuru sonuçlanana kadar; onaylanırsa satıcı hesabı açık olduğu sürece |
 | İade ve şikâyet kayıtları | Talep sonuçlanana ve olası uyuşmazlıklar için yasal süreler dolana kadar |
-| Görüş mesajları, arama kelimeleri, asistan soruları | Amaç için gerekli olduğu sürece |
+| İletişim ve görüş mesajları, arama kelimeleri, asistan soruları | Amaç için gerekli olduğu sürece |
 | Cihazınızdaki veriler | Siz silene kadar |
 
 Saklama sebebi ortadan kalkan veriler silinir, yok edilir veya anonim hâle getirilir. Silme talebinizi bilgi@kozaajans.com adresine iletebilirsiniz.`,

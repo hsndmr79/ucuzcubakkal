@@ -60,7 +60,7 @@ export function usePiPayment() {
 
     try {
       if (typeof window === 'undefined' || !(window as any).Pi) {
-        throw new Error('Pi Browser gerekli. Lutfen Pi Browser ile acan.');
+        throw new Error('Ödeme için siteyi Pi Browser ile açın.');
       }
 
       const Pi = (window as any).Pi;
@@ -78,7 +78,7 @@ export function usePiPayment() {
       setPaymentStatus('pending');
 
       // Odeme olustur
-      await new Promise<void>((resolve, reject) => {
+      const tamamlandi = await new Promise<boolean>((resolve, reject) => {
         Pi.createPayment(
           {
             amount: paymentData.amount,
@@ -114,7 +114,7 @@ export function usePiPayment() {
                 const data = await res.json();
                 if (!data.success) throw new Error(data.error || 'Tamamlama basarisiz');
                 setPaymentStatus('done');
-                resolve();
+                resolve(true);
               } catch (err: any) {
                 reject(err);
               }
@@ -122,8 +122,8 @@ export function usePiPayment() {
 
             onCancel: (_paymentId: string) => {
               setPaymentStatus('cancelled');
-              setError('Odeme iptal edildi');
-              resolve();
+              setError('Ödeme iptal edildi');
+              resolve(false);
             },
 
             onError: (err: Error) => {
@@ -135,7 +135,7 @@ export function usePiPayment() {
       });
 
       setIsLoading(false);
-      return paymentStatus === 'done';
+      return tamamlandi;
 
     } catch (err: any) {
       setError(err.message || 'Odeme baslatılamadı');
