@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { UcbLogo } from "@/components/ucb-logo";
+import { KozaImza } from "@/components/koza-imza";
 
 const FOOTER_COLS = [
   {
@@ -64,9 +65,9 @@ export function SiteFooter() {
   if (sadeMod) {
     return (
       <footer className="border-t border-border py-4 pb-24 md:pb-4">
-        <p className="text-center text-xs text-muted-foreground px-4">
-          © Copyright 2026 H&amp;A Sanal Ofis Tüm Hakları Saklıdır.
-        </p>
+        <div className="flex justify-center px-4">
+          <KozaImza />
+        </div>
       </footer>
     );
   }
@@ -122,9 +123,7 @@ export function SiteFooter() {
 
         {/* Alt çizgi */}
         <div className="border-t border-border pt-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p className="text-xs text-muted-foreground">
-            © Copyright 2026 H&amp;A Sanal Ofis Tüm Hakları Saklıdır.
-          </p>
+          <KozaImza />
           <div className="flex items-center gap-4">
             <Link href="/gizlilik" className="text-xs text-muted-foreground hover:text-primary transition-colors">
               Gizlilik

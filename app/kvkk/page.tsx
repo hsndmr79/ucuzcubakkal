@@ -3,141 +3,127 @@
 import Link from "next/link";
 import { Header } from "@/components/header";
 import { Badge } from "@/components/ui/badge";
-import { Scale, ChevronRight, Mail, Phone } from "lucide-react";
+import { Scale, ChevronRight, Mail } from "lucide-react";
 
 const SECTIONS = [
   {
     id: "veri-sorumlusu",
-    title: "1. Veri Sorumlusunun Kimliği",
-    content: `6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") uyarınca, kişisel verileriniz aşağıda kimlik bilgileri verilen veri sorumlusu tarafından işlenmektedir:
+    title: "1. Veri Sorumlusu",
+    content: `6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") uyarınca, ucuzcubakkal.com üzerinden işlenen kişisel verileriniz bakımından veri sorumlusu Koza Ajans'tır.
 
-**Ünvan:** Seyirevi Reklam ve Bilişim San. Tic. Ltd. Şti.
-**Merkez:** Konak Mah. Lefkoşe Cad. Barış Sok. No: 3 Kat:1 Nilüfer / Bursa
-**Telefon:** 0543 202 78 08
-**KVKK Başvuru E-posta:** kvkk@ucuzcubakkal.com
-**Web Sitesi:** ucuzcubakkal.com
-
-Şirketimiz, KVKK kapsamında Kişisel Verileri Koruma Kurumu'na (KVKK) veri sorumlusu sıfatıyla kayıtlıdır.`,
+**Veri sorumlusu:** Koza Ajans
+**E-posta:** bilgi@kozaajans.com
+**Web sitesi:** kozaajans.com`,
   },
   {
     id: "islenen-veriler",
     title: "2. İşlenen Kişisel Veriler",
-    content: `Platformumuz aracılığıyla aşağıdaki kategorilerde kişisel veriler işlenmektedir:
+    content: `**Sunucumuzda ve veritabanımızda tutulanlar**
 
-**Kimlik Verileri:** Ad, soyad, doğum tarihi, T.C. kimlik numarası (fatura düzenleme durumunda), Pi Network kullanıcı kimliği.
+**Hesap:** Pi kullanıcı adınız, Pi kullanıcı kimliğiniz (uid), görünen adınız, hesap türünüz (alıcı veya satıcı), kayıt tarihiniz ve oturum kaydınız. Pi şifrenizi veya cüzdan anahtarlarınızı görmeyiz ve istemeyiz.
 
-**İletişim Verileri:** E-posta adresi, telefon numarası, teslimat ve fatura adresi.
+**Satıcı hesabı:** Yönetici tarafından açılan satıcı hesaplarında ad, e-posta adresi, Pi kullanıcı adı, ürünler ve satıcıya yapılacak ödemelerin kaydı.
 
-**Finansal Veriler:** Pi Network cüzdan adresi, sipariş tutarları, ödeme geçmişi. Banka/kart bilgileri tarafımızca depolanmaz.
+**Sipariş kayıtları:** Alıcı adı, ürünler, tutar, sipariş durumu, kargo takip numarası ve sipariş notu.
 
-**Müşteri İşlem Verileri:** Sipariş geçmişi, iade talepleri, değerlendirmeler, şikayet kayıtları.
+**İade ve ürün şikâyeti:** Adınız veya Pi kullanıcı adınız, ürün, tutar, seçtiğiniz neden ve yazdığınız açıklama.
 
-**Dijital İz Verileri:** IP adresi, cihaz kimliği, tarayıcı türü, ziyaret geçmişi, çerez verileri.
+**Görüş mesajları:** Adınız, kullanıcı kimliğiniz, konu ve mesajınız.
 
-**Satıcı Özel Verileri:** Vergi kimlik numarası, ticaret unvanı, banka IBAN bilgisi (ödeme aktarımları için), belge ve portföy görselleri.`,
+**Arama ve asistan:** Arama kutusuna yazdığınız kelimeler ile asistanın cevaplayamadığı sorular, adınız eklenmeden kaydedilir. Bu alanlara kişisel bilgi yazmamanızı öneririz.
+
+**IP adresi:** Art arda çok sayıda istek gönderilmesini önlemek için kısa süreli olarak sunucu belleğinde kullanılır, veritabanımıza yazılmaz.
+
+**Yalnızca kendi cihazınızda tutulanlar**
+
+**Alışveriş tercihleri:** Sepet, favoriler, takip ettiğiniz mağazalar, son baktığınız ürünler, arama geçmişi, fiyat teklifleri, dil ve tema seçimi.
+
+**Profil bilgileri:** Profil adı, profil fotoğrafı, adres defteri ve yorumlarınız.
+
+**Satıcı başvurusu:** Başvuru formuna yazdığınız iletişim, mağaza ve vergi/kimlik numarası bilgileri ile çektiğiniz doğrulama fotoğrafı.
+
+Bu bilgiler tarayıcınızın yerel deposunda durur ve oradan sunucumuza gönderilmez. Tarayıcınızın site verilerini temizlediğinizde silinir. Ortak kullanılan bir cihazda işiniz bitince site verilerini temizleyin.
+
+**Ödeme ekranı:** Yazdığınız ad, telefon ve açık adres veritabanımıza kaydedilmez. Şehir bilgisi, sipariş numarası ve ürün adları Pi ödeme kaydına eklenir.`,
+  },
+  {
+    id: "toplama-yontemi",
+    title: "3. Verilerin Toplanma Yöntemi",
+    content: `Kişisel verileriniz; Pi hesabınızla giriş yaptığınızda Pi Network üzerinden, sitedeki formları doldurduğunuzda, arama yaptığınızda, asistana yazdığınızda ve ödeme yaptığınızda elektronik ortamda, tamamen veya kısmen otomatik yollarla toplanır.
+
+WhatsApp, telefon veya e-posta ile bize ulaşırsanız paylaştığınız bilgiler de talebinizi yanıtlamak için işlenir.`,
   },
   {
     id: "isleme-amaci",
-    title: "3. Kişisel Verilerin İşlenme Amacı",
-    content: `Kişisel verileriniz KVKK'nın 5. ve 6. maddeleri kapsamında aşağıdaki amaçlarla işlenmektedir:
+    title: "4. İşleme Amaçları ve Hukuki Sebepler",
+    content: `| Amaç | İşlenen veri | Hukuki sebep |
+| Pi hesabıyla giriş ve üyelik | Hesap ve oturum bilgileri | Sözleşmenin kurulması ve ifası (KVKK m.5/2-c) |
+| Sipariş, ödeme ve satıcı ödemesi | Sipariş, ödeme ve satıcı kayıtları | Sözleşmenin kurulması ve ifası (m.5/2-c) |
+| İade ve şikâyetlerin sonuçlandırılması | İade ve şikâyet kayıtları | Sözleşmenin ifası (m.5/2-c), bir hakkın tesisi, kullanılması veya korunması (m.5/2-e) |
+| Yasal kayıt ve bilgi verme yükümlülükleri | Sipariş ve ödeme kayıtları | Hukuki yükümlülük (m.5/2-ç) |
+| Kötüye kullanımın önlenmesi | IP adresi, oturum bilgisi | Meşru menfaat (m.5/2-f) |
+| Arama ve asistanın geliştirilmesi | Arama kelimeleri, cevaplanamayan sorular | Meşru menfaat (m.5/2-f) |
+| Görüş ve soruların yanıtlanması | Görüş mesajları, yazışmalar | Meşru menfaat (m.5/2-f) |
 
-**Sözleşmenin Kurulması ve İfası (m.5/2-c):**
-• Üyelik sözleşmesinin kurulması
-• Sipariş süreçlerinin yürütülmesi
-• Teslimat ve kargo operasyonları
-• Pi Network üzerinden ödeme işlemleri
-
-**Hukuki Yükümlülüklerin Yerine Getirilmesi (m.5/2-ç):**
-• Vergi ve muhasebe kayıtlarının tutulması
-• Yetkili kurum bilgi talepleri
-• Tüketici mevzuatı kapsamındaki yükümlülükler
-
-**Meşru Menfaat (m.5/2-f):**
-• Platform güvenliğinin sağlanması
-• Dolandırıcılık tespiti ve önlenmesi
-• Hizmet kalitesinin ölçülmesi ve iyileştirilmesi
-
-**Açık Rıza (m.5/1):**
-• E-posta ve SMS pazarlama iletişimleri
-• Kişiselleştirilmiş reklam gösterimi
-• Üçüncü taraf analitik araçlarının kullanımı`,
+Sitede reklam veya ziyaretçi izleme çerezi kullanılmaz.`,
   },
   {
     id: "aktarim",
-    title: "4. Kişisel Verilerin Aktarımı",
-    content: `Kişisel verileriniz KVKK'nın 8. ve 9. maddeleri kapsamında aşağıdaki taraflara aktarılabilmektedir:
+    title: "5. Kişisel Verilerin Aktarımı",
+    content: `Kişisel verileriniz satılmaz. Yukarıdaki amaçlarla sınırlı olarak şu taraflara aktarılabilir:
 
-**Yurt İçi Aktarım:**
-• Kargo ve lojistik firmaları (teslimat için)
-• Ödeme altyapı sağlayıcıları (finansal işlemler için)
-• Hukuk büroları ve muhasebe firmaları (yasal yükümlülükler için)
-• Bulut altyapı sağlayıcıları (sistem barındırma için)
+**Pi Network:** Giriş ve ödemenin doğrulanması için. Ödemede tutar, sipariş numarası, ürün adları ve şehir bilgisi Pi ödeme kaydına yazılır. Pi ödemeleri blok zincirine işlenir ve oradan silinemez.
 
-**Yurt Dışı Aktarım:**
-• Pi Network (kimlik doğrulama ve ödeme; ABD merkezli, yeterli koruma güvencesi kapsamında)
-• Uluslararası kargo firmaları (sınır ötesi teslimatlar için)
-• Analitik hizmet sağlayıcıları (açık rıza ile)
+**Neon:** Veritabanı hizmeti için. Hesap, sipariş, iade, şikâyet ve arama kayıtları burada tutulur.
 
-Yurt dışına aktarım yalnızca KVKK'nın 9. maddesi kapsamında gerekli güvenceler sağlandığında gerçekleştirilmektedir.`,
+**Barındırma sağlayıcısı:** Sitenin çalışması için.
+
+**Satıcılar:** Siparişinizi hazırlayabilmeleri için sipariş bilgileriniz.
+
+**Yetkili kurumlar:** Kanunen zorunlu olduğunda, istenen bilgiyle sınırlı olarak.
+
+**Tarayıcınızın doğrudan bağlandığı hizmetler:** Pi Network yazılımı ve Unsplash'ta duran bazı görseller yüklenirken IP adresiniz bu hizmetlere iletilir. Asistanda sesle soru sorarsanız sesinizi yazıya tarayıcınızın kendi ses tanıma hizmeti çevirir; bize yalnızca yazı ulaşır.
+
+Pi Network, Neon ve Unsplash yurt dışında bulunan hizmetlerdir; bu hizmetler kullanılırken verileriniz yurt dışına aktarılabilir.`,
   },
   {
     id: "saklama",
-    title: "5. Saklama Süreleri",
-    content: `Kişisel veriler, işlenme amacı ortadan kalktığında ve yasal saklama süreleri dolduğunda silinmekte, yok edilmekte veya anonim hale getirilmektedir:
+    title: "6. Saklama Süreleri",
+    content: `| Veri | Saklama süresi |
+| Oturum | 8 saat sonra geçersiz olur |
+| Hesap bilgileri | Hesabınız açık olduğu sürece; silme talebinizde silinir |
+| Sipariş ve ödeme kayıtları | İlgili mevzuattaki zorunlu saklama süresi boyunca |
+| İade ve şikâyet kayıtları | Talep sonuçlanana ve olası uyuşmazlıklar için yasal süreler dolana kadar |
+| Görüş mesajları, arama kelimeleri, asistan soruları | Amaç için gerekli olduğu sürece |
+| Cihazınızdaki veriler | Siz silene kadar |
 
-| Veri Kategorisi | Saklama Süresi |
-| Hesap ve üyelik verileri | Hesap silinmesinden itibaren 3 yıl |
-| Sipariş ve fatura kayıtları | 10 yıl (TTK gereği) |
-| Müşteri hizmetleri yazışmaları | 3 yıl |
-| Çerez ve log verileri | 1 yıl |
-| Pazarlama onay kayıtları | Rıza geri alınana kadar + 3 yıl ispat süresi |
-| Satıcı finansal kayıtları | 10 yıl (vergi mevzuatı gereği) |`,
+Saklama sebebi ortadan kalkan veriler silinir, yok edilir veya anonim hâle getirilir. Silme talebinizi bilgi@kozaajans.com adresine iletebilirsiniz.`,
   },
   {
     id: "haklariniz",
-    title: "6. İlgili Kişi Hakları",
-    content: `KVKK'nın 11. maddesi uyarınca aşağıdaki haklara sahipsiniz:
+    title: "7. Haklarınız (KVKK m.11)",
+    content: `Bize başvurarak şunları isteyebilirsiniz:
 
-**(a) Bilgi Edinme Hakkı:** Kişisel verilerinizin işlenip işlenmediğini ve hangi verilerinizin işlendiğini öğrenme.
-
-**(b) Amaç Öğrenme Hakkı:** Kişisel verilerinizin hangi amaçla işlendiğini ve bu amaca uygun kullanılıp kullanılmadığını öğrenme.
-
-**(c) Aktarım Bilgisi Hakkı:** Yurt içinde ve yurt dışında kişisel verilerinizin aktarıldığı üçüncü kişileri bilme.
-
-**(d) Düzeltme Hakkı:** Eksik veya yanlış işlenen kişisel verilerin düzeltilmesini talep etme.
-
-**(e) Silme/Yok Etme Hakkı:** KVKK'nın 7. maddesi kapsamındaki şartlar çerçevesinde kişisel verilerinizin silinmesini veya yok edilmesini talep etme.
-
-**(f) İtiraz Hakkı:** Kişisel verilerinizin otomatik sistemler vasıtasıyla işlenmesi sonucu aleyhinize bir sonucun ortaya çıkmasına itiraz etme.
-
-**(g) Tazminat Hakkı:** KVKK hükümlerinin ihlali nedeniyle zarara uğramanız halinde zararın giderilmesini talep etme.`,
+• Kişisel verilerinizin işlenip işlenmediğini öğrenme
+• İşlenmişse buna ilişkin bilgi talep etme
+• İşlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme
+• Yurt içinde veya yurt dışında aktarıldığı üçüncü kişileri bilme
+• Eksik veya yanlış işlenmişse düzeltilmesini isteme
+• KVKK m.7'deki şartlarla silinmesini veya yok edilmesini isteme
+• Düzeltme, silme ve yok etme işlemlerinin verilerin aktarıldığı üçüncü kişilere bildirilmesini isteme
+• Yalnızca otomatik sistemlerle yapılan analiz sonucunda aleyhinize bir sonuç çıkmasına itiraz etme
+• Kanuna aykırı işleme nedeniyle zarara uğrarsanız zararın giderilmesini talep etme`,
   },
   {
     id: "basvuru",
-    title: "7. Başvuru Yöntemi",
-    content: `KVKK kapsamındaki haklarınızı kullanmak için aşağıdaki yollarla başvurabilirsiniz:
+    title: "8. Başvuru Yolu",
+    content: `Başvurunuzu **bilgi@kozaajans.com** adresine, konu satırına "KVKK Başvurusu" yazarak gönderebilirsiniz. Kimliğinizi doğrulayabilmemiz için kayıtlı Pi kullanıcı adınızı da yazın.
 
-**E-posta Başvurusu:** kvkk@ucuzcubakkal.com adresine, konu satırına "KVKK Başvurusu" yazarak güvenli elektronik imzalı e-posta gönderebilirsiniz.
+Başvurunuzda ad ve soyadınız, size ulaşabileceğimiz bir adres ve talebinizin konusu bulunmalıdır. Başvuru usulüne ilişkin mevzuatın aradığı diğer bilgileri gerekirse sizden isteriz.
 
-**Yazılı Başvuru:** Kimliğinizi ispatlayan belgelerle birlikte ıslak imzalı dilekçenizi kayıtlı adresimize gönderebilirsiniz.
+Başvurular en geç **30 gün** içinde ücretsiz sonuçlandırılır. İşlem ayrıca bir maliyet gerektirirse Kişisel Verileri Koruma Kurulu'nun belirlediği tarifedeki ücret istenebilir.
 
-**Başvuruda Bulunması Gereken Bilgiler:**
-• Ad, soyad ve T.C. kimlik numarası (veya pasaport numarası)
-• Tebligata esas yerleşim yeri veya iş yeri adresi
-• Bildirime esas e-posta adresi veya telefon numarası
-• Talep konusu
-
-Başvurularınız, talebin niteliğine göre en geç **30 gün** içinde ücretsiz olarak yanıtlanmaktadır. Yanıtın ayrıca bir maliyet gerektirmesi halinde Kişisel Verileri Koruma Kurumu tarafından belirlenen tarife esas alınır.`,
-  },
-  {
-    id: "kvkk-kurumu",
-    title: "8. KVKK Kurumu'na Başvuru",
-    content: `Başvurunuzun reddedilmesi, verilen yanıtı yetersiz bulmanız veya 30 gün içinde yanıt alınamaması halinde Kişisel Verileri Koruma Kurumu'na şikayette bulunma hakkınız saklıdır:
-
-**Kişisel Verileri Koruma Kurumu**
-Adres: Nasuh Akar Mah. Ziyabey Cad. No:1407 Balgat/Ankara
-Web: kvkk.gov.tr
-Telefon: +90 312 216 50 00`,
+Başvurunuz reddedilirse, cevabı yetersiz bulursanız veya süresinde cevap alamazsanız Kişisel Verileri Koruma Kurulu'na şikâyette bulunabilirsiniz: kvkk.gov.tr`,
   },
 ];
 
@@ -153,10 +139,9 @@ export default function KvkkPage() {
             <Scale className="h-6 w-6 text-primary" />
           </div>
           <h1 className="font-serif text-2xl md:text-3xl font-bold mb-2">KVKK Aydınlatma Metni</h1>
-          <p className="text-sm text-muted-foreground">Son güncelleme: 13 Aralık 2026</p>
+          <p className="text-sm text-muted-foreground">Son güncelleme: 25 Aralık 2026</p>
           <div className="flex items-center justify-center gap-2 mt-3">
             <Badge variant="secondary" className="text-xs">6698 Sayılı KVKK</Badge>
-            <Badge variant="secondary" className="text-xs">GDPR Uyumlu</Badge>
           </div>
           <p className="text-sm text-muted-foreground mt-3 max-w-xl mx-auto text-pretty">
             Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında kişisel verilerinizin
@@ -189,13 +174,9 @@ export default function KvkkPage() {
               {/* Hizli iletisim */}
               <div className="border-t border-border pt-4 space-y-2">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">KVKK Başvuru</p>
-                <a href="mailto:kvkk@ucuzcubakkal.com" className="flex items-center gap-2 text-xs text-muted-foreground hover:text-primary transition-colors">
+                <a href="mailto:bilgi@kozaajans.com" className="flex items-center gap-2 text-xs text-muted-foreground hover:text-primary transition-colors">
                   <Mail className="h-3 w-3" />
-                  kvkk@ucuzcubakkal.com
-                </a>
-                <a href="tel:+905432027808" className="flex items-center gap-2 text-xs text-muted-foreground hover:text-primary transition-colors">
-                  <Phone className="h-3 w-3" />
-                  +90 543 202 78 08
+                  bilgi@kozaajans.com
                 </a>
               </div>
             </div>
