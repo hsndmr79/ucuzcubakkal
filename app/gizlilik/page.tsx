@@ -100,7 +100,7 @@ Saklama süresinin dolması veya amacın ortadan kalkması halinde verileriniz g
 • **İtiraz:** Meşru menfaate dayalı işlemelere itiraz etme hakkı
 • **Rızayı geri alma:** Pazarlama iletişimlerine verdiğiniz rızayı geri alma hakkı
 
-Haklarınızı kullanmak için kvkk@ucuzcubakkal.com adresine e-posta gönderebilirsiniz.`,
+Haklarınızı kullanmak için bilgi@kozaajans.com adresine e-posta gönderebilirsiniz.`,
   },
   {
     id: "cerezler",
@@ -122,11 +122,8 @@ Haklarınızı kullanmak için kvkk@ucuzcubakkal.com adresine e-posta gönderebi
     title: "9. İletişim",
     content: `Gizlilik politikamız veya kişisel verilerinizle ilgili sorularınız için:
 
-**Veri Sorumlusu:** Seyirevi Reklam ve Bilişim San. Tic. Ltd. Şti.
-**E-posta:** gizlilik@ucuzcubakkal.com
-**KVKK Başvuruları:** kvkk@ucuzcubakkal.com
-**Adres:** Konak Mah. Lefkoşe Cad. Barış Sok. No: 3 Kat:1 Nilüfer / Bursa
-**Telefon:** 0543 202 78 08
+**Veri Sorumlusu:** Koza Ajans
+**E-posta:** bilgi@kozaajans.com
 
 Kişisel Verileri Koruma Kurumu'na (KVKK) şikayette bulunma hakkınız saklıdır.`,
   },
@@ -154,7 +151,7 @@ export default function GizlilikPage() {
             <Shield className="h-6 w-6 text-primary" />
           </div>
           <h1 className="font-serif text-2xl md:text-3xl font-bold mb-2">Gizlilik Politikası</h1>
-          <p className="text-sm text-muted-foreground">Son güncelleme: 13 Aralık 2026</p>
+          <p className="text-sm text-muted-foreground">Son güncelleme: 25 Aralık 2026</p>
           <p className="text-sm text-muted-foreground mt-2 max-w-xl mx-auto text-pretty">
             Bu politika, Ucuzcubakkal platformunda kişisel verilerinizin nasıl toplandığını, kullanıldığını ve
             korunduğunu açıklamaktadır.
