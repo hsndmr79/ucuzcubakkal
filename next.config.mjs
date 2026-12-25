@@ -12,6 +12,14 @@ const nextConfig = {
     remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }],
     formats: ["image/webp"],
   },
+  // Henüz çalışmayan bölümler gizli: sayfa dosyaları duruyor, bölüm hazır olunca satırı silmek yeterli
+  async redirects() {
+    return ["/hediye-karti", "/puanlar", "/referans", "/mesajlar", "/fiyatini-soyle"].map((source) => ({
+      source,
+      destination: "/",
+      permanent: false,
+    }));
+  },
   async headers() {
     return [
       {

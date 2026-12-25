@@ -19,17 +19,6 @@ const SLIDES = [
     bg: "from-primary/20 to-secondary",
   },
   {
-    id: 2,
-    badge: "Yeni Kampanya",
-    title: "İlk Siparişte %20 İndirim",
-    description: "HOSGELDIN kupon koduyla ilk alışverişinizde %20 indirim kazanın. Fırsatı kaçırmayın!",
-    cta: "Kampanyaları Gör",
-    ctaLink: "/kampanyalar",
-    secondaryCta: "Kupon Al",
-    secondaryLink: "/giris",
-    bg: "from-violet-500/20 to-secondary",
-  },
-  {
     id: 3,
     badge: "Satıcı Olmak İster misiniz?",
     title: "Ürünlerinizi Dünyaya Satın",

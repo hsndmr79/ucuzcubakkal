@@ -50,7 +50,6 @@ import { useCart } from "@/lib/cart-context";
 import { useAuth, dbToken } from "@/lib/auth-context";
 import { Header } from "@/components/header";
 import { cn } from "@/lib/utils";
-import { UYE_PUAN, UYE_KARGODA_SAYI } from "@/lib/uye-araclar";
 import {
   HIKAYE_MAGAZALARI,
   seedDurumlar,
@@ -84,9 +83,9 @@ const CATEGORIES = [
 const HERO_BANNERS = [
   {
     id: 1,
-    badge:    "Büyük İndirim Günleri",
-    title:    "Sepette Ekstra %5 İndirim",
-    subtitle: "Tüm siparişlerde geçerli fırsatları kaçırmayın",
+    badge:    "Kargo Bizden",
+    title:    "200π Üzeri Kargo Ücretsiz",
+    subtitle: "Sepette kendiliğinden uygulanır, kod gerekmez",
     cta:      "Kampanyalara Git",
     href:     "/kampanyalar",
     from:     "#3B0764", to: "#6D28D9",
@@ -428,7 +427,7 @@ export default function HomePage() {
         }
       })
       .catch(() => {});
-    // Kişinin kendi siparişleri; giriş yoksa sunucu 401 döner ve örnek ürün gösterilir
+    // Kişinin kendi siparişleri; giriş ya da sipariş yoksa bölüm gösterilmez
     fetch("/api/db/siparisler", { headers: { Authorization: `Bearer ${dbToken() ?? ""}` } })
       .then((r) => r.json())
       .then((j) => {
@@ -438,9 +437,9 @@ export default function HomePage() {
           price: Number(i.price) || 0,
           image: i.image || undefined,
         }));
-        setHizliKalemler(kalemler.length ? kalemler : [{ name: "Seramik Vazo - Turkuaz", price: 104 }]);
+        setHizliKalemler(kalemler);
       })
-      .catch(() => setHizliKalemler([{ name: "Seramik Vazo - Turkuaz", price: 104 }]));
+      .catch(() => {});
   }, []);
   const tumUrunler = useMemo(() => {
     const dbIds = new Set(dbUrunleri.map((p) => p.id));
@@ -470,7 +469,6 @@ export default function HomePage() {
     { id: "gunun", baslik: "Günün Fırsatı" },
     { id: "flash", baslik: "Flaş İndirim" },
     { id: "yeni", baslik: "Yeni Gelenler" },
-    { id: "fiyatini", baslik: "Fiyatını Söyle" },
     ...halkaMagazalari.map((m) => ({ id: `magaza-${m.id}`, baslik: m.ad, harf: m.harf })),
   ];
   const hikayeAc = (id: string) => {
@@ -482,7 +480,6 @@ export default function HomePage() {
       case "gunun": return Zap;
       case "flash": return Flame;
       case "yeni": return Sparkles;
-      case "fiyatini": return Percent;
       default: return null;
     }
   };
@@ -542,7 +539,7 @@ export default function HomePage() {
             Bugün fiyatı düşenler tükenmeden yakala. Bitiş: <span className="tabular-nums font-bold">{gunSayim}</span>
           </p>
           <div className="space-y-2">{FLASH_SALE_PRODUCTS.slice(0, 3).map((p) => urunSatiri(p))}</div>
-          <Link href="/kampanyalar" onClick={() => setAcikHikaye(null)} className="block mt-4 text-center pi-gradient text-white font-black rounded-full py-3">
+          <Link href="/kategori/tumu?sort=discount" onClick={() => setAcikHikaye(null)} className="block mt-4 text-center pi-gradient text-white font-black rounded-full py-3">
             Tüm Flaş Ürünler
           </Link>
         </div>
@@ -556,22 +553,6 @@ export default function HomePage() {
           </p>
           <p className="text-xs text-muted-foreground mt-1 mb-3">Taze fırsatları ilk sen keşfet.</p>
           <div className="space-y-2">{FEATURED_PRODUCTS.filter((p) => p.badge === "yeni").slice(0, 3).map((p) => urunSatiri(p))}</div>
-        </div>
-      );
-    }
-    if (id === "fiyatini") {
-      return (
-        <div className="p-4 text-center">
-          <div className="mx-auto h-16 w-16 rounded-full pi-gradient text-white flex items-center justify-center">
-            <Percent className="h-8 w-8" />
-          </div>
-          <p className="font-black text-lg mt-3">Fiyatını Sen Söyle</p>
-          <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-            Bütçeni yaz, satıcılar senin için yarışsın. En ucuz teklifi kabul et; paran Güvenli Emanet&apos;te güvende bekler.
-          </p>
-          <Link href="/fiyatini-soyle" onClick={() => setAcikHikaye(null)} className="block mt-4 pi-gradient text-white font-black rounded-full py-3">
-            Teklif Ver
-          </Link>
         </div>
       );
     }
@@ -675,7 +656,7 @@ export default function HomePage() {
                 </span>
                 <span className="text-white/85 text-sm">Taze fırsatları ilk sen keşfet</span>
               </Link>
-              <Link href="/kampanyalar" className="bg-destructive flex-1 rounded-2xl p-5 text-white flex flex-col justify-center hover:opacity-95 transition-opacity">
+              <Link href="/kategori/tumu?sort=discount" className="bg-destructive flex-1 rounded-2xl p-5 text-white flex flex-col justify-center hover:opacity-95 transition-opacity">
                 <span className="font-black text-base leading-tight flex items-center gap-2">
                   <Flame className="h-5 w-5 fill-white" /> Flaş Ürünler
                 </span>
@@ -690,10 +671,10 @@ export default function HomePage() {
           <div className="grid grid-cols-5 gap-x-1 gap-y-3 px-4 pt-2 pb-2 sm:gap-x-2 lg:flex lg:flex-nowrap lg:justify-between lg:gap-2.5">
             {[
               { icon: Compass,      label: "Ürünleri Keşfet",       sub: "Tüm kategoriler", href: "/kategoriler", cls: "from-violet-500 to-purple-700 shadow-violet-500/40" },
-              { icon: TrendingDown, label: "Bugün Fiyatı Düşenler", sub: "Flaş indirimler", href: "/kampanyalar", cls: "from-orange-500 to-red-600 shadow-orange-500/40" },
-              { icon: Percent,      label: "İyi Fiyatlı Ürünler",   sub: "Hesaplı fırsatlar", href: "/kampanyalar", cls: "from-amber-400 to-orange-600 shadow-amber-500/40" },
+              { icon: TrendingDown, label: "Bugün Fiyatı Düşenler", sub: "Flaş indirimler", href: "/kategori/tumu?sort=discount", cls: "from-orange-500 to-red-600 shadow-orange-500/40" },
+              { icon: Percent,      label: "İyi Fiyatlı Ürünler",   sub: "Hesaplı fırsatlar", href: "/kategori/tumu?sort=price-low", cls: "from-amber-400 to-orange-600 shadow-amber-500/40" },
               { icon: Sparkles,     label: "Yeni Gelen Ürünler",    sub: "Taze ürünler",    href: "/kategoriler", cls: "from-fuchsia-500 to-purple-600 shadow-fuchsia-500/40" },
-              { icon: Flame,        label: "Çok Satanlar",          sub: "En popülerler",   href: "/kampanyalar", cls: "from-red-500 to-rose-700 shadow-red-500/40" },
+              { icon: Flame,        label: "Çok Satanlar",          sub: "En popülerler",   href: "/kategori/tumu?sort=popular", cls: "from-red-500 to-rose-700 shadow-red-500/40" },
             ].map(({ icon: Icon, label, sub, href, cls }) => (
               <Link key={label} href={href} className="min-w-0 group">
                 <div className="flex flex-col items-center gap-1.5 w-full lg:w-[80px]">
@@ -807,7 +788,7 @@ export default function HomePage() {
               </div>
               <div className="flex items-center gap-3">
                 <FlashCountdown />
-                <Link href="/kampanyalar" className="text-[11px] text-white/90 underline underline-offset-2 font-semibold whitespace-nowrap">
+                <Link href="/kategori/tumu?sort=discount" className="text-[11px] text-white/90 underline underline-offset-2 font-semibold whitespace-nowrap">
                   Tümünü Gör
                 </Link>
               </div>
@@ -901,22 +882,6 @@ export default function HomePage() {
           </section>
         )}
 
-        {/* ── İndirim Kuponları Bandı ── */}
-        <section className="px-4 py-2">
-          <div className="rounded-2xl p-5 text-white flex flex-col sm:flex-row sm:items-center gap-4 shadow-lg shadow-orange-900/10" style={{ background: "linear-gradient(135deg, #9a3412, #ea580c)" }}>
-            <div className="h-12 w-12 rounded-2xl bg-white/15 flex items-center justify-center flex-shrink-0">
-              <Percent className="h-6 w-6" />
-            </div>
-            <div className="flex-1">
-              <h2 className="font-black text-base">İndirim Kuponlarım</h2>
-              <p className="text-white/85 text-sm leading-snug">Sepette ekstra indirim için kuponları keşfet, kaçırdığın fırsatı yakala.</p>
-            </div>
-            <Link href="/kampanyalar" className="bg-white text-orange-700 font-bold text-sm px-5 py-3 rounded-xl hover:bg-orange-50 active:scale-95 transition text-center flex-shrink-0">
-              Kuponları Gör
-            </Link>
-          </div>
-        </section>
-
         {/* ── Öne Çıkan Satıcılar ── */}
         <section className="px-4 py-2">
           <div className="flex items-center justify-between mb-3">
@@ -999,17 +964,6 @@ export default function HomePage() {
         <div className="px-4 pb-2">
           <RecentlyViewed />
         </div>
-
-        {/* Fiyatını Sen Söyle bannerı */}
-        <section className="px-4 pt-6">
-          <Link href="/fiyatini-soyle" className="pi-gradient text-white rounded-2xl px-5 py-5 flex items-center gap-4">
-            <div className="flex-1 min-w-0">
-              <p className="font-black text-lg leading-tight">Fiyatını Sen Söyle</p>
-              <p className="text-sm text-white/85 leading-snug mt-1">Bütçeni belirle, satıcılar senin için yarışsın. En ucuz teklifi kabul et!</p>
-            </div>
-            <span className="bg-white text-primary text-sm font-black px-4 py-2.5 rounded-full flex-shrink-0">Teklif Ver</span>
-          </Link>
-        </section>
 
         {/* ── Keşif / SEO Metni (Trendyol düzeni) ── */}
         <section className="px-4 py-6">

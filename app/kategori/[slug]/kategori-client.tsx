@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -48,6 +48,11 @@ export default function CategoryPage() {
   const category = CATEGORY_MAP[slug] ?? CATEGORY_MAP["tumu"];
 
   const [sortBy, setSortBy] = useState("popular");
+  // Ana sayfa ve alt menü sıralamayı bağlantıda (?sort=) gönderir
+  useEffect(() => {
+    const istenen = new URLSearchParams(window.location.search).get("sort");
+    if (istenen) setSortBy(istenen);
+  }, []);
   const [priceRange, setPriceRange] = useState([0, 1200]);
   const [onlyFreeShip, setOnlyFreeShip] = useState(false);
   const [onlyDiscount, setOnlyDiscount] = useState(false);

@@ -18,19 +18,6 @@ Varsayılan adres seçilebilir; sipariş öncesi adresin güncel olduğundan emi
 Beğenilen ürünler kalp simgesiyle favorilere eklenir.
 Favorilerim bölümünden tek dokunuşla sepete ekleme yapılabilir.
 
-## Puanlarım
-Alışverişlerden kazanılan puanlar ve puan geçmişi Puanlarım bölümünde görünür.
-Puanlar kampanya ve avantajlara dönüşebilir.
-
-## Mesajlarım
-Satıcılarla doğrudan mesajlaşma buradan yapılır. Ürün sayfasından da
-satıcıya soru sorulabilir.
-
-## Hediye Kartı ve Kuponlar
-Hediye kartı bakiyesi Hediye Kartı sayfasından sorgulanır.
-Kupon kodu, sepetteki "Kupon kodu" alanına yazılarak uygulanır;
-indirim tutarı sipariş özetinde ayrıca gösterilir.
-
 ## Bildirimler
 Sipariş, kargo ve kampanya bildirimleri Bildirimler bölümünden takip edilir;
 tercihler ayarlardan yönetilir.

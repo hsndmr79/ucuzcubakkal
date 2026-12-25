@@ -21,7 +21,7 @@ import {
   AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import {
-  Package, Heart, MessageCircle, Bell, Settings,
+  Package, Heart, Bell, Settings,
   ChevronRight, ChevronDown, Star, MapPin, LogOut, ShoppingBag, Camera, Trash2,
   Download, AlertTriangle, Share2, Wallet, Edit, Plus, Home, Sparkles, MessageSquarePlus,
 } from "lucide-react";
@@ -30,7 +30,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth, dbToken } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-context";
 import { useFavoriler } from "@/lib/favoriler";
-import { uyeGunlukOzet, uyeHaftalikMektup } from "@/lib/uye-araclar";
 import { Header } from "@/components/header";
 import dynamic from "next/dynamic";
 const AiChatPanel        = dynamic(() => import("@/components/ai-chat-panel").then(m => ({ default: m.AiChatPanel })), { ssr: false });
@@ -595,11 +594,9 @@ function ProfilePage() {
                 <Wallet className="h-4 w-4 text-primary" />
                 <span className="text-sm font-semibold">Pi Cüzdanı</span>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid gap-3">
                 {[
                   { label: "Toplam Harcanan", value: `${orders.reduce((s, o) => s + o.total, 0)}π` },
-                  { label: "Bakkal Puanı",    value: "1.250" },
-                  { label: "Aktif Kupon",     value: "2 adet" },
                 ].map((item) => (
                   <div key={item.label} className="bg-muted/40 rounded-lg p-2.5 text-center">
                     <p className="font-bold text-sm text-primary">{item.value}</p>
@@ -610,42 +607,6 @@ function ProfilePage() {
             </div>
           </CardContent>
         </Card>
-
-        {/* Umay brifingi */}
-        <div className="pi-gradient text-white rounded-2xl px-4 py-3 flex items-center gap-3">
-          <img src="/asistan-profil.jpg" alt="Umay" className="h-11 w-11 rounded-full object-cover ring-2 ring-white/60 flex-shrink-0" />
-          <div className="flex-1 min-w-0">
-            <p className="text-[11px] font-black text-[#FDBA42] leading-tight">UMAY'IN GÜNÜN ÖZETİ</p>
-            <p className="text-xs leading-snug text-white/90 line-clamp-2">{uyeGunlukOzet().join(" • ")}</p>
-          </div>
-          <Button
-            size="sm"
-            variant="secondary"
-            className="flex-shrink-0 h-8 text-xs"
-            onClick={() => {
-              if (!("speechSynthesis" in window)) return;
-              window.speechSynthesis.cancel();
-              const u = new SpeechSynthesisUtterance("Günaydın! " + uyeGunlukOzet().join(". "));
-              u.lang = "tr-TR";
-              window.speechSynthesis.speak(u);
-            }}
-          >
-            Sesli Dinle
-          </Button>
-          <Button size="sm" variant="secondary" className="flex-shrink-0 h-8 text-xs" onClick={() => setActiveTab("ai-asistan")}>
-            Umay'a Sor
-          </Button>
-        </div>
-
-        {/* Umay haftalık mektubu */}
-        <div className="rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3">
-          <p className="text-[11px] font-black text-primary">UMAY'IN HAFTALIK MEKTUBU</p>
-          <ul className="mt-1 space-y-0.5">
-            {uyeHaftalikMektup().map((satir) => (
-              <li key={satir} className="text-xs text-foreground/80 leading-snug">• {satir}</li>
-            ))}
-          </ul>
-        </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="flex w-full overflow-x-auto mb-4 gap-0.5 [&>button]:shrink-0 [&>button]:px-3 [&>button]:text-xs sm:[&>button]:text-sm">
@@ -992,9 +953,8 @@ function ProfilePage() {
               <CardContent className="space-y-3 pt-0">
                 {[
                   { key: "siparis" as const,  label: "Sipariş Güncellemeleri", desc: "Kargo ve teslimat bildirimleri" },
-                  { key: "mesaj"   as const,  label: "Yeni Mesaj",             desc: "Satıcıdan gelen mesajlar"       },
                   { key: "kampanya" as const, label: "Kampanyalar",             desc: "İndirim ve fırsat bildirimleri" },
-                  { key: "haftalik" as const, label: "Haftalık Özet",           desc: "Sipariş ve puan özeti maili"   },
+                  { key: "haftalik" as const, label: "Haftalık Özet",           desc: "Sipariş özeti maili"   },
                 ].map(({ key, label, desc }) => (
                   <div key={key} className="flex items-center justify-between">
                     <div>
@@ -1014,10 +974,7 @@ function ProfilePage() {
             </Card>
 
             {[
-              { icon: MessageCircle, label: "Mesajlarım",         href: "/mesajlar"    },
-              { icon: Star,          label: "Bakkal Puanlarım",   href: "/puanlar"     },
               { icon: Package,       label: "İade ve Değişim",    href: "/iade"        },
-              { icon: Heart,         label: "Arkadaşını Getir",   href: "/referans"    },
             ].map(({ icon: Icon, label, href }) => (
               <Link key={label} href={href}>
                 <Card className="hover:shadow-md transition-shadow cursor-pointer">
@@ -1069,7 +1026,7 @@ function ProfilePage() {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Hesabınızı silmek istediğinizden emin misiniz?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Bu işlem geri alınamaz. Tüm siparişleriniz, favorileriniz ve puan geçmişiniz kalıcı olarak silinecektir.
+                    Bu işlem geri alınamaz. Tüm siparişleriniz ve favorileriniz kalıcı olarak silinecektir.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -1097,7 +1054,6 @@ function ProfilePage() {
                     "İade nasıl yapabilirim?",
                     "Pi ile nasıl ödeme yaparım?",
                     "Favorilerimi nasıl yönetirim?",
-                    "Bakkal puanlarım nerede?",
                     "Hesabımı nasıl güvence altına alırım?",
                   ]}
                 />
