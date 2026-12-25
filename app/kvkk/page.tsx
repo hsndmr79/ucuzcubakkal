@@ -76,7 +76,7 @@ Sitede reklam veya ziyaretçi izleme çerezi kullanılmaz.`,
 
 **Neon:** Veritabanı hizmeti için. Hesap, sipariş, iade, şikâyet ve arama kayıtları burada tutulur.
 
-**Barındırma sağlayıcısı:** Sitenin çalışması için.
+**Vercel:** Sitenin barındırılması için. Siteye yaptığınız istekler ve IP adresiniz bu hizmetten geçer.
 
 **Satıcılar:** Siparişinizi hazırlayabilmeleri için sipariş bilgileriniz.
 
@@ -84,7 +84,7 @@ Sitede reklam veya ziyaretçi izleme çerezi kullanılmaz.`,
 
 **Tarayıcınızın doğrudan bağlandığı hizmetler:** Pi Network yazılımı ve Unsplash'ta duran bazı görseller yüklenirken IP adresiniz bu hizmetlere iletilir. Asistanda sesle soru sorarsanız sesinizi yazıya tarayıcınızın kendi ses tanıma hizmeti çevirir; bize yalnızca yazı ulaşır.
 
-Pi Network, Neon ve Unsplash yurt dışında bulunan hizmetlerdir; bu hizmetler kullanılırken verileriniz yurt dışına aktarılabilir.`,
+Pi Network, Neon, Vercel ve Unsplash yurt dışında bulunan hizmetlerdir; bu hizmetler kullanılırken verileriniz yurt dışına aktarılabilir.`,
   },
   {
     id: "saklama",
